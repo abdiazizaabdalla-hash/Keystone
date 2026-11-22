@@ -67,3 +67,29 @@ describe('event filter', () => {
     expect(endpointWants(['date_changed'], 'date_changed')).toBe(true);
   });
 });
+
+import { validateDefinition } from '@/lib/automation/library';
+import { stepToRequest } from '@/lib/automation/stepRequest';
+import { ACTION_KINDS, RESTRICTED_ACTIONS, EXTERNAL_ACTIONS } from '@/lib/automation/types';
+import { cleanEvents } from '@/lib/webhooks/core';
+
+describe('the webhook automation step', () => {
+  const def = (message: unknown) => ({ name: 'x', description: '', category: 'transaction', triggerType: 'contract_uploaded', steps: [{ id: 's1', type: 'send_webhook', when: { days: 0, direction: 'after' }, message }] });
+  it('needs a message, and keeps it short', () => {
+    expect(validateDefinition(def('')).ok).toBe(false);
+    const ok = validateDefinition(def('x'.repeat(400)));
+    expect(ok.ok && ok.value.steps[0].message?.length).toBe(300);
+  });
+  it('becomes a send_webhook action with the message and address filled in', () => {
+    const r = stepToRequest({ id: 's1', type: 'send_webhook', when: { days: 0, direction: 'after' }, message: 'Inspection at {{address}}' }, { address: '12 Oak St' }, [], 'America/Los_Angeles', new Date('2026-11-22T12:00:00Z'));
+    expect(r).toEqual({ kind: 'send_webhook', inputs: { message: 'Inspection at 12 Oak St', address: '12 Oak St' } });
+  });
+  it('is a known action, never a restricted one, and not an email-style external send', () => {
+    expect(ACTION_KINDS).toContain('send_webhook');
+    expect((RESTRICTED_ACTIONS as readonly string[]).includes('send_webhook')).toBe(false);
+    expect(EXTERNAL_ACTIONS.includes('send_webhook')).toBe(false);
+  });
+  it('lets an endpoint ask for these steps, and drops event names Relay does not send', () => {
+    expect(cleanEvents(['automation_step', 'deal_closed', 'made_up', 5])).toEqual(['automation_step', 'deal_closed']);
+  });
+});

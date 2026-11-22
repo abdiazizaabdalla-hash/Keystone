@@ -12,7 +12,7 @@ import { TRIGGERS, type Category, type Step } from '@/lib/automation/library';
 interface Row { id: string; name: string; description: string; trigger_type: string; steps: Step[]; active: boolean }
 
 export function summarizeSteps(steps: Step[]): string {
-  const names: Record<string, string> = { send_email: 'email', create_task: 'checklist step', notify_me: 'notification', add_note: 'note' };
+  const names: Record<string, string> = { send_email: 'email', create_task: 'checklist step', notify_me: 'notification', add_note: 'note', send_webhook: 'webhook' };
   const counts = new Map<string, number>();
   for (const s of steps) counts.set(s.type, (counts.get(s.type) ?? 0) + 1);
   return [...counts].map(([t, n]) => `${n} ${names[t] ?? t}${n === 1 ? '' : 's'}`).join(', ');

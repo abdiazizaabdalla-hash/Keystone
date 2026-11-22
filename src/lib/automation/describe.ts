@@ -13,6 +13,7 @@ const KIND_LABELS: Record<string, string> = {
   send_deal_email: 'Send an email',
   send_briefing: 'Send your daily briefing',
   notify_user: 'Notify you',
+  send_webhook: 'Send to a webhook',
 };
 
 const REFUSALS: Record<string, string> = {
@@ -66,6 +67,8 @@ export function summarizeAction(kind: string, inputs: Record<string, unknown>): 
       return `Reopen "${str(inputs.taskName)}"`;
     case 'notify_user':
       return str(inputs.title) || 'Notification';
+    case 'send_webhook':
+      return str(inputs.message) || 'Webhook message';
     case 'send_briefing':
       return str(inputs.subject) || 'Daily briefing';
     default:

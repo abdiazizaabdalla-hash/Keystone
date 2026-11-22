@@ -39,7 +39,7 @@ export const TRIGGERS: readonly TriggerDef[] = [
   { id: 'listing_expiration', category: 'listing', kind: 'date', label: 'Listing expiration date', help: "Counted from the listing's expiration date." },
 ];
 
-export type StepType = 'send_email' | 'create_task' | 'notify_me' | 'add_note' | 'set_task_due' | 'reopen_task';
+export type StepType = 'send_email' | 'create_task' | 'notify_me' | 'add_note' | 'set_task_due' | 'reopen_task' | 'send_webhook';
 
 export const STEP_TYPES: readonly { id: StepType; label: string; categories: Category[]; help: string }[] = [
   { id: 'send_email', label: 'Send an email', categories: ['transaction', 'listing'], help: 'To people on the deal or listing, by role. Drafts wait for your approval unless the deal is on Auto.' },
@@ -47,6 +47,7 @@ export const STEP_TYPES: readonly { id: StepType; label: string; categories: Cat
   { id: 'notify_me', label: 'Notify me', categories: ['transaction', 'listing'], help: 'Puts a notification in your Relay bell.' },
   { id: 'add_note', label: 'Add a note', categories: ['transaction', 'listing'], help: 'Writes a note on the Activity list.' },
   { id: 'set_task_due', label: 'Set a step due date', categories: ['transaction'], help: 'Sets the due date of an existing checklist step you name. A date already set by hand is left alone.' },
+  { id: 'send_webhook', label: 'Send to Zapier or a webhook', categories: ['transaction', 'listing'], help: 'Sends your message and the property address to the webhooks you added in Settings (Zapier, Make, Slack automations). Needs a webhook set up first.' },
   { id: 'reopen_task', label: 'Reopen a step', categories: ['transaction'], help: 'Unticks a completed checklist step you name so it is open again.' },
 ];
 
@@ -215,6 +216,9 @@ export function validateDefinition(input: unknown): Validated {
     } else if (spec.id === 'reopen_task') {
       step.taskName = str(r.taskName, 80);
       if (step.taskName.length < 2) return { ok: false, error: `Step ${n}: name the checklist step to reopen.` };
+    } else if (spec.id === 'send_webhook') {
+      step.message = str(r.message, 300);
+      if (!step.message) return { ok: false, error: `Step ${n}: write the message to send.` };
     } else if (spec.id === 'notify_me') {
       step.title = str(r.title, 160);
       if (!step.title) return { ok: false, error: `Step ${n}: write the notification.` };

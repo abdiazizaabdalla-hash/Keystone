@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
+import { EVENT_TYPES } from '../automation/types';
 
 // Pure part of API keys and webhooks (no database, no network) so it is unit-testable. The store is in store.ts.
 
@@ -118,4 +119,9 @@ export function buildWebhookBody(e: WebhookEvent): string {
 /** Does this endpoint want this event type? An empty list means all. */
 export function endpointWants(events: string[] | null | undefined, type: string): boolean {
   return !events || events.length === 0 || events.includes(type);
+}
+
+/** Keeps only event types Relay actually sends. An empty list means "all". */
+export function cleanEvents(raw: unknown): string[] {
+  return Array.isArray(raw) ? raw.filter((e): e is string => typeof e === 'string' && ((EVENT_TYPES as readonly string[]).includes(e) || e === 'automation_step')) : [];
 }

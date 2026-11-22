@@ -26,6 +26,8 @@ export function stepToRequest(step: Step, vars: Record<string, string>, people: 
       return { kind: 'set_task_due', inputs: { taskName: fillVars(step.taskName ?? '', vars), dueDate: dueDateFor(step, vars, timeZone, now) ?? '' } };
     case 'reopen_task':
       return { kind: 'reopen_task', inputs: { taskName: fillVars(step.taskName ?? '', vars) } };
+    case 'send_webhook':
+      return { kind: 'send_webhook', inputs: { message: fillVars(step.message ?? '', vars), address: vars.address ?? '' } };
     case 'notify_me':
       return { kind: 'notify_user', inputs: { title: fillVars(step.title ?? '', vars), body: fillVars(step.body ?? '', vars) } };
     default:

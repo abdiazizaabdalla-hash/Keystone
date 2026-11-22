@@ -11,9 +11,4 @@ export async function requireIntegrationsOwner(request: NextRequest) {
   return user;
 }
 
-import { EVENT_TYPES } from '../automation/types';
-
-/** Keeps only event types Relay actually sends. An empty list means "all". */
-export function cleanEvents(raw: unknown): string[] {
-  return Array.isArray(raw) ? raw.filter((e): e is string => typeof e === 'string' && (EVENT_TYPES as readonly string[]).includes(e)) : [];
-}
+export { cleanEvents } from './core';
