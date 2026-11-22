@@ -163,3 +163,22 @@ describe('AI read cache keys', () => {
     expect(isFresh('not a date', now)).toBe(false);
   });
 });
+
+import { signOAuthState, verifyOAuthState } from '@/lib/oauthState';
+
+describe('OAuth state keeps Slack apart from Google and QuickBooks', () => {
+  it('round-trips a Slack state as slack (not settings), and still refuses tampering', () => {
+    const keep = process.env.GOOGLE_CLIENT_SECRET;
+    process.env.GOOGLE_CLIENT_SECRET = 'test-secret';
+    try {
+      const s = signOAuthState('user-1', 'slack');
+      expect(verifyOAuthState(s)).toEqual({ userId: 'user-1', from: 'slack' });
+      expect(verifyOAuthState(signOAuthState('user-1', 'quickbooks'))?.from).toBe('quickbooks');
+      expect(verifyOAuthState(signOAuthState('user-1', 'settings'))?.from).toBe('settings');
+      expect(verifyOAuthState(s.slice(0, -2) + 'xx')).toBeNull();
+    } finally {
+      if (keep === undefined) delete process.env.GOOGLE_CLIENT_SECRET;
+      else process.env.GOOGLE_CLIENT_SECRET = keep;
+    }
+  });
+});

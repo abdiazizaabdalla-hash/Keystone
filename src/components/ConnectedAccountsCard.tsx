@@ -40,7 +40,17 @@ export default function ConnectedAccountsCard() {
     void Promise.resolve().then(async () => {
       const result = new URLSearchParams(window.location.search).get('slack');
       if (result === 'connected') setMessage('Slack is connected. Pick a channel below.');
-      if (result === 'error') setMessage('Slack did not connect. Try again.');
+      const why = new URLSearchParams(window.location.search).get('why');
+      const reasons: Record<string, string> = {
+        denied: 'You chose not to allow Slack.',
+        state: 'The sign-in took too long or was started from another page. Click Connect Slack again.',
+        redirect: 'Slack does not recognise this address as a sign-in return address.',
+        client: 'The Slack keys on this server are wrong.',
+        code: 'That Slack sign-in was already used. Click Connect Slack again.',
+        exchange: 'Slack did not accept the sign-in.',
+        save: 'Slack accepted the sign-in but Relay could not save the connection.',
+      };
+      if (result === 'error') setMessage(`Slack did not connect. ${(why && reasons[why]) || 'Try again.'}`);
       await load();
     }).catch(() => {});
   }, [ready, allowed, load]);
