@@ -19,10 +19,42 @@ import DueDateControl from '@/components/DueDateControl';
 import CalendarConnectCard from '@/components/CalendarConnectCard';
 import QuickBooksConnectCard from '@/components/QuickBooksConnectCard';
 
+type SettingsTab = 'profile' | 'payments' | 'workflow' | 'connections';
+
+// Which tab holds each deep-linkable section (hashes used by links elsewhere in the app).
+const HASH_TAB: Record<string, SettingsTab> = {
+  'getting-paid': 'payments',
+  'due-date-workflow': 'workflow',
+  'checklist-templates': 'workflow',
+  integrations: 'connections',
+  quickbooks: 'connections',
+  'calendar-settings': 'connections',
+};
+
+function initialTab(params: URLSearchParams): SettingsTab {
+  if (params.get('stripe')) return 'payments';
+  if (params.get('slack') || params.get('googleCalendar') || params.get('quickbooks')) return 'connections';
+  const t = params.get('tab');
+  if (t === 'profile' || t === 'payments' || t === 'workflow' || t === 'connections') return t;
+  if (typeof window !== 'undefined') {
+    const h = window.location.hash.replace('#', '');
+    if (HASH_TAB[h]) return HASH_TAB[h];
+  }
+  return 'profile';
+}
+
+const TAB_INFO: { id: SettingsTab; label: string; hint: string; icon: string }[] = [
+  { id: 'profile', label: 'Profile', hint: 'Name and branding', icon: 'M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z' },
+  { id: 'payments', label: 'Payments', hint: 'Fees, invoices, getting paid', icon: 'M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4zm14 6H2v4a2 2 0 002 2h12a2 2 0 002-2v-4z' },
+  { id: 'workflow', label: 'Workflow', hint: 'Due dates, checklists, automation', icon: 'M3 4h14v2H3V4zm0 5h14v2H3V9zm0 5h9v2H3v-2z' },
+  { id: 'connections', label: 'Connections', hint: 'Slack, QuickBooks, calendar', icon: 'M12.586 4.586a2 2 0 112.828 2.828l-3 3a2 2 0 01-2.828 0 1 1 0 00-1.414 1.414 4 4 0 005.656 0l3-3a4 4 0 00-5.656-5.656l-1.5 1.5a1 1 0 101.414 1.414l1.5-1.5zm-5 5a2 2 0 012.828 0 1 1 0 101.414-1.414 4 4 0 00-5.656 0l-3 3a4 4 0 105.656 5.656l1.5-1.5a1 1 0 10-1.414-1.414l-1.5 1.5a2 2 0 11-2.828-2.828l3-3z' },
+];
+
 function SettingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const stripeReturnStatus = searchParams.get('stripe');
+  const [tab, setTab] = useState<SettingsTab>(() => initialTab(searchParams));
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -126,10 +158,23 @@ function SettingsContent() {
     if (loading) return;
     if (typeof window === 'undefined') return;
     const hash = window.location.hash;
-    if (hash !== '#checklist-templates' && hash !== '#getting-paid') return;
-    const el = document.getElementById(hash.slice(1));
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const target = hash.slice(1);
+    if (!HASH_TAB[target]) return;
+    // Wait a tick so the tab's sections are visible before scrolling.
+    setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   }, [loading]);
+
+  // In-page links (#integrations etc.) switch to the tab that holds the section.
+  useEffect(() => {
+    const onHash = () => {
+      const target = window.location.hash.replace('#', '');
+      if (!HASH_TAB[target]) return;
+      setTab(HASH_TAB[target]);
+      setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   const fetchTemplates = async () => {
     try {
@@ -468,11 +513,47 @@ function SettingsContent() {
   }
 
   return (
-    <div className="p-4 md:p-8 max-w-2xl">
-      <div className="mb-8">
+    <div className="p-4 md:p-8 max-w-5xl">
+      <div className="mb-6">
         <h1 className="text-2xl md:text-3xl font-display font-semibold text-slate-100 mb-1">Settings</h1>
         <p className="text-slate-400">Preferences used across your account</p>
       </div>
+
+      <div className="md:flex md:gap-8 md:items-start">
+      <nav
+        aria-label="Settings sections"
+        className="mb-6 flex gap-2 overflow-x-auto md:mb-0 md:w-60 md:shrink-0 md:flex-col md:overflow-visible md:sticky md:top-6"
+      >
+        {TAB_INFO.map((t) => {
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setTab(t.id);
+                if (typeof window !== 'undefined') window.history.replaceState(null, '', `?tab=${t.id}`);
+              }}
+              aria-current={active ? 'page' : undefined}
+              className={`flex items-center gap-3 shrink-0 rounded-xl border px-4 py-3 text-left transition ${
+                active
+                  ? 'bg-blue-500/15 border-blue-500/40 text-blue-200'
+                  : 'bg-slate-900/60 border-white/10 text-slate-300 hover:bg-slate-800/70 hover:text-slate-100'
+              }`}
+            >
+              <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <path d={t.icon} />
+              </svg>
+              <span>
+                <span className="block text-sm font-semibold">{t.label}</span>
+                <span className="hidden md:block text-xs text-slate-500">{t.hint}</span>
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="min-w-0 flex-1 max-w-2xl">
 
       {message && (
         <div
@@ -487,7 +568,8 @@ function SettingsContent() {
       )}
 
       <form onSubmit={handleSave} className="space-y-6">
-        <div className="bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 rounded-lg p-8">
+        <div className={tab === 'profile' ? 'space-y-6' : 'hidden'}>
+        <div className="bg-slate-900/60 border border-white/10 rounded-2xl p-6">
           <h2 className="text-lg font-bold text-slate-100 mb-1">Your Profile</h2>
           <p className="text-sm text-slate-400 mb-6">
             Shown to teammates on your Collaborate roster instead of your bare email address.
@@ -505,10 +587,12 @@ function SettingsContent() {
         </div>
 
         <LogoSettingsCard />
+        </div>
 
+        <div className={tab === 'payments' ? 'space-y-6' : 'hidden'}>
         {!hideFeeBlocks && (
           <>
-        <div className="bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 rounded-lg p-8">
+        <div className="bg-slate-900/60 border border-white/10 rounded-2xl p-6">
           <h2 className="text-lg font-bold text-slate-100 mb-1">Agent Defaults</h2>
           <p className="text-sm text-slate-400 mb-6">
             Pre-fills the fee fields whenever you add a new agent. You can still change these per agent.
@@ -539,7 +623,7 @@ function SettingsContent() {
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 rounded-lg p-8">
+        <div className="bg-slate-900/60 border border-white/10 rounded-2xl p-6">
           <h2 className="text-lg font-bold text-slate-100 mb-1">Invoicing</h2>
           <p className="text-sm text-slate-400 mb-6">
             How many days an agent has to pay after an invoice is generated. You can still change the due date on
@@ -562,9 +646,11 @@ function SettingsContent() {
         </div>
           </>
         )}
+        </div>
 
+        <div className={tab === 'workflow' ? 'space-y-6' : 'hidden'}>
         {!hideDueWorkflow && (
-        <div id="due-date-workflow" className="bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 rounded-lg p-8 scroll-mt-6">
+        <div id="due-date-workflow" className="bg-slate-900/60 border border-white/10 rounded-2xl p-6 scroll-mt-6">
           <h2 className="text-lg font-bold text-slate-100 mb-1">Due-Date Workflow</h2>
           <p className="text-sm text-slate-400 mb-6">
             Off by default -- no checklist step gets a due date unless you turn this on. Once on, set your own
@@ -611,11 +697,17 @@ function SettingsContent() {
         </div>
         )}
 
-        {!isAgentAcct && <AutomationSettingsCard />}
-        {!isAgentAcct && <ConnectedAccountsCard />}
-        {!isAgentAcct && <IntegrationsCard />}
+        </div>
+        <div className={tab === 'connections' ? 'space-y-6' : 'hidden'}>
+          {!isAgentAcct && <ConnectedAccountsCard />}
+          {!isAgentAcct && <IntegrationsCard />}
+        </div>
+        <div className={tab === 'workflow' ? 'space-y-6' : 'hidden'}>
+          {!isAgentAcct && <AutomationSettingsCard />}
+        </div>
 
-        <div id="checklist-templates" className="bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 rounded-lg p-8 scroll-mt-6">
+        <div className={tab === 'workflow' ? 'space-y-6' : 'hidden'}>
+        <div id="checklist-templates" className="bg-slate-900/60 border border-white/10 rounded-2xl p-6 scroll-mt-6">
           <div className="flex items-start justify-between gap-4 mb-1">
             <h2 className="text-lg font-bold text-slate-100">Checklist Templates</h2>
             {canUseCustomTemplates && (
@@ -807,8 +899,10 @@ function SettingsContent() {
             </button>
           )}
         </div>
+        </div>
 
-        <div id="getting-paid" className="bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 rounded-lg p-8 scroll-mt-6">
+        <div className={tab === 'payments' ? 'space-y-6' : 'hidden'}>
+        <div id="getting-paid" className="bg-slate-900/60 border border-white/10 rounded-2xl p-6 scroll-mt-6">
           <h2 className="text-lg font-bold text-slate-100 mb-1">{isAgentAcct || payThroughRelay ? 'Get paid through Relay' : 'Getting Paid by Agents'}</h2>
           <p className="text-sm text-slate-400 mb-6">
             {payThroughRelay ? (
@@ -914,14 +1008,17 @@ function SettingsContent() {
             </div>}
           </div>
         </div>
+        </div>
 
 
+        <div className={tab === 'connections' ? 'space-y-6' : 'hidden'}>
         <QuickBooksConnectCard audience={brokerOwner === true ? 'brokerage' : 'tc'} />
 
         <CalendarConnectCard audience="tc" />
+        </div>
 
 
-        <div className="flex gap-3">
+        <div className={`flex gap-3 py-2 ${tab === 'profile' || tab === 'payments' ? '' : 'hidden'}`}>
           <button
             type="submit"
             disabled={isSaving}
@@ -931,6 +1028,8 @@ function SettingsContent() {
           </button>
         </div>
       </form>
+      </div>
+      </div>
     </div>
   );
 }

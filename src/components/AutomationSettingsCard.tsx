@@ -45,7 +45,7 @@ export default function AutomationSettingsCard() {
   }
 
   return (
-    <div id="automation" className="bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 rounded-lg p-8 scroll-mt-6">
+    <div id="automation" className="bg-slate-900/60 border border-white/10 rounded-2xl p-6 scroll-mt-6">
       <div className="flex items-start justify-between gap-4 mb-1">
         <h2 className="text-lg font-bold text-slate-100">Automation</h2>
         <span className="inline-block px-2.5 py-1 bg-blue-500/20 border border-blue-500/50 text-blue-300 text-xs font-semibold rounded-full shrink-0">Pro / Team</span>

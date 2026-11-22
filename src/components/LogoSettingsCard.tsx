@@ -60,7 +60,7 @@ export default function LogoSettingsCard({ compact = false, pdfs }: { compact?: 
   };
 
   return (
-    <div className={compact ? 'bg-white/5 border border-white/10 rounded-xl p-4' : 'bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 rounded-lg p-8'} data-testid="logo-settings">
+    <div className={compact ? 'bg-white/5 border border-white/10 rounded-xl p-4' : 'bg-slate-900/60 border border-white/10 rounded-2xl p-6'} data-testid="logo-settings">
       <h2 className={compact ? 'text-sm font-semibold text-slate-100 mb-1' : 'text-lg font-bold text-slate-100 mb-1'}>Your Logo{compact ? ' (optional)' : ''}</h2>
       <p className={`text-sm text-slate-400 ${compact ? 'mb-4' : 'mb-6'}`}>
         Printed at the top of every PDF you send: {pdfs ?? 'invoices, commission statements and compliance reports'}. PNG or JPEG, up to 1 MB.
