@@ -21,7 +21,7 @@ function getStateSecret(): string {
   return secret;
 }
 
-export type OAuthReturnTo = 'settings' | 'onboarding' | 'agent' | 'quickbooks' | 'calendar';
+export type OAuthReturnTo = 'settings' | 'onboarding' | 'agent' | 'quickbooks' | 'calendar' | 'slack';
 
 interface OAuthStatePayload {
   userId: string;

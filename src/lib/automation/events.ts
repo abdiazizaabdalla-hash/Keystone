@@ -12,11 +12,15 @@ export type { NewEvent, EventRow, EventStore } from './eventCore';
 async function sendToWebhooks(eventId: string, row: EventRow): Promise<void> {
   try {
     const { queueWebhookDeliveries, attemptDelivery } = await import('../webhooks/store');
+    const { notifySlackForEvent } = await import('../connections/slack');
+    const slack = () => notifySlackForEvent(row.owner_user_id, row.type, { transactionId: row.transaction_id, listingId: row.listing_id }, row.payload);
     const ids = await queueWebhookDeliveries(row.owner_user_id, {
       id: eventId, type: row.type, occurredAt: new Date().toISOString(), transactionId: row.transaction_id, listingId: row.listing_id, data: row.payload,
     });
-    if (!ids.length) return;
-    const send = async () => { for (const id of ids) await attemptDelivery(id); };
+    const send = async () => {
+      await slack();
+      for (const id of ids) await attemptDelivery(id);
+    };
     try {
       const { after } = await import('next/server');
       after(send);

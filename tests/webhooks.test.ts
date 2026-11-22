@@ -93,3 +93,29 @@ describe('the webhook automation step', () => {
     expect(cleanEvents(['automation_step', 'deal_closed', 'made_up', 5])).toEqual(['automation_step', 'deal_closed']);
   });
 });
+
+import { buildSlackAuthUrl, cleanSlackConfig, slackMessageFor, slackEscape, SLACK_SCOPES } from '@/lib/connections/slackCore';
+
+describe('Slack connection', () => {
+  it('builds the sign-in URL with the three scopes and the state', () => {
+    const u = new URL(buildSlackAuthUrl('123.456', 'https://www.relaytc.com/api/integrations/slack/callback', 'abc.def'));
+    expect(u.origin + u.pathname).toBe('https://slack.com/oauth/v2/authorize');
+    expect(u.searchParams.get('scope')).toBe(SLACK_SCOPES.join(','));
+    expect(u.searchParams.get('state')).toBe('abc.def');
+    expect(u.searchParams.get('redirect_uri')).toBe('https://www.relaytc.com/api/integrations/slack/callback');
+  });
+  it('keeps only known events and a well-formed channel', () => {
+    expect(cleanSlackConfig({ channelId: 'C0123ABCD', channelName: 'deals', events: ['deal_closed', 'deal_closed', 'bogus', 7] })).toEqual({ channelId: 'C0123ABCD', channelName: 'deals', events: ['deal_closed'] });
+    expect(cleanSlackConfig({ channelId: '<script>', channelName: 'x', events: [] }).channelId).toBeNull();
+    expect(cleanSlackConfig({ channelId: 'C0123ABCD' }).channelId).toBeNull(); // a channel needs a name too
+    expect(cleanSlackConfig(null)).toEqual({ channelId: null, channelName: null, events: [] });
+  });
+  it('writes plain messages and never lets an address inject Slack markup', () => {
+    expect(slackMessageFor('deal_closed', { address: '12 Oak St', payload: {} })).toContain('*12 Oak St*');
+    expect(slackMessageFor('date_changed', { address: 'A', payload: { closingDate: '2026-12-04' } })).toContain('closing 2026-12-04');
+    expect(slackMessageFor('task_completed', { address: 'A', payload: { name: 'Inspection <!channel>' } })).toContain('&lt;!channel&gt;');
+    expect(slackEscape('a & b <c>')).toBe('a &amp; b &lt;c&gt;');
+    expect(slackMessageFor('step_ticked', { address: 'A', payload: {} })).toBeNull();
+    expect(slackMessageFor('task_completed', { address: 'A', payload: {} })).toBeNull();
+  });
+});

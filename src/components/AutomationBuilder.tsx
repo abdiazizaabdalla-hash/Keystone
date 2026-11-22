@@ -172,7 +172,7 @@ export default function AutomationBuilder({ initial, editing, saving, error, onS
               </div>
             )}
             {s.type === 'send_webhook' && (
-              <div className="mt-3"><label className={label}>Message to send</label><input className={input} value={s.message ?? ''} maxLength={300} onChange={(e) => setStep(i, { message: e.target.value })} placeholder="Inspection is tomorrow at {{address}}" /><p className="mt-1 text-xs text-slate-500">Goes to the webhooks you added in Settings, with the property address. Add one first or this step will fail.</p></div>
+              <div className="mt-3"><label className={label}>Message to send</label><input className={input} value={s.message ?? ''} maxLength={300} onChange={(e) => setStep(i, { message: e.target.value })} placeholder="Inspection is tomorrow at {{address}}" /><p className="mt-1 text-xs text-slate-500">Goes to your connected Slack channel and any webhooks you added in Settings, with the property address. Connect one first or this step will fail.</p></div>
             )}
             {s.type === 'add_note' && (
               <div className="mt-3"><label className={label}>Note</label><textarea rows={2} className={input} value={s.text ?? ''} maxLength={2000} onChange={(e) => setStep(i, { text: e.target.value })} /></div>

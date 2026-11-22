@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import AutomationSettingsCard from '@/components/AutomationSettingsCard';
 import IntegrationsCard from '@/components/IntegrationsCard';
+import ConnectedAccountsCard from '@/components/ConnectedAccountsCard';
 import { authFetch, AuthRequiredError } from '@/lib/authClient';
 import { DueDateSpec, normalizeDueDateSpec } from '@/lib/dueDates';
 import { TASK_TEMPLATE } from '@/lib/transactionStages';
@@ -611,7 +612,13 @@ function SettingsContent() {
         )}
 
         {!isAgentAcct && <AutomationSettingsCard />}
-        {!isAgentAcct && <IntegrationsCard />}
+        {!isAgentAcct && <ConnectedAccountsCard />}
+        {!isAgentAcct && (
+          <details className="mb-6">
+            <summary className="cursor-pointer text-sm font-semibold text-slate-300 hover:text-slate-100 mb-3">Advanced: Zapier and developers</summary>
+            <IntegrationsCard />
+          </details>
+        )}
 
         <div id="checklist-templates" className="bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 rounded-lg p-8 scroll-mt-6">
           <div className="flex items-start justify-between gap-4 mb-1">

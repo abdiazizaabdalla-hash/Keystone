@@ -270,11 +270,20 @@ const sendWebhook: Executor = async (action) => {
     id: action.id, type: 'automation_step', occurredAt: new Date().toISOString(), transactionId: action.transaction_id, listingId: action.listing_id,
     data: { message, address: clip(action.inputs.address, 300) },
   });
-  if (ids.length === 0) throw new Error('No webhook is switched on for this event. Add one in Settings under Integrations.');
+  const { postToSlack } = await import('../connections/slack');
+  const { getSlackAccount } = await import('../connections/slack');
+  const slackOn = Boolean((await getSlackAccount(action.owner_user_id))?.status === 'connected');
+  if (ids.length === 0 && !slackOn) throw new Error('Nothing is connected to send this to. Connect Slack or add a webhook in Settings under Integrations.');
   let sent = 0;
   for (const id of ids) if ((await attemptDelivery(id)) === 'delivered') sent++;
+  if (slackOn) {
+    const where = clip(action.inputs.address, 300);
+    const err = await postToSlack(action.owner_user_id, `${message}${where ? ` (${where})` : ''}`.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+    if (err && ids.length === 0) throw new Error(err);
+    if (!err) sent++;
+  }
   // Anything that did not go through now stays queued and is retried by the scheduled job.
-  return { webhooks: ids.length, delivered: sent };
+  return { webhooks: ids.length, slack: slackOn, delivered: sent };
 };
 
 /** The one open (or, for reopening, completed) checklist step whose name contains the text. More than one match is refused, never guessed. */

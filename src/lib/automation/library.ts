@@ -47,7 +47,7 @@ export const STEP_TYPES: readonly { id: StepType; label: string; categories: Cat
   { id: 'notify_me', label: 'Notify me', categories: ['transaction', 'listing'], help: 'Puts a notification in your Relay bell.' },
   { id: 'add_note', label: 'Add a note', categories: ['transaction', 'listing'], help: 'Writes a note on the Activity list.' },
   { id: 'set_task_due', label: 'Set a step due date', categories: ['transaction'], help: 'Sets the due date of an existing checklist step you name. A date already set by hand is left alone.' },
-  { id: 'send_webhook', label: 'Send to Zapier or a webhook', categories: ['transaction', 'listing'], help: 'Sends your message and the property address to the webhooks you added in Settings (Zapier, Make, Slack automations). Needs a webhook set up first.' },
+  { id: 'send_webhook', label: 'Send to Slack, Zapier or a webhook', categories: ['transaction', 'listing'], help: 'Sends your message and the property address to Slack (if you connected it) and to any webhooks you added in Settings. Needs one of them set up first.' },
   { id: 'reopen_task', label: 'Reopen a step', categories: ['transaction'], help: 'Unticks a completed checklist step you name so it is open again.' },
 ];
 
