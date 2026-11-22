@@ -537,8 +537,8 @@ function SettingsContent() {
               aria-current={active ? 'page' : undefined}
               className={`flex items-center gap-3 shrink-0 rounded-xl border px-4 py-3 text-left transition ${
                 active
-                  ? 'bg-blue-500/15 border-blue-500/40 text-blue-200'
-                  : 'bg-slate-900/60 border-white/10 text-slate-300 hover:bg-slate-800/70 hover:text-slate-100'
+                  ? 'bg-blue-600 border-blue-400 text-white'
+                  : 'bg-slate-900 border-white/10 text-slate-300 hover:bg-slate-800 hover:text-slate-100'
               }`}
             >
               <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
