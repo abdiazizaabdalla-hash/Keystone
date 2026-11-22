@@ -21,9 +21,18 @@ export default function IntegrationsCard() {
   const [shown, setShown] = useState<{ label: string; value: string } | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [gated, setGated] = useState(false);
 
   const load = useCallback(async () => {
     const [k, w] = await Promise.all([authFetch('/api/integrations/api-keys'), authFetch('/api/integrations/webhooks')]);
+    if (k.status === 403) {
+      setGated(true); // not open to this account (plan or closed beta): show nothing
+      return;
+    }
+    if (k.status === 403) {
+      setGated(true); // not open to this account (plan or closed beta): show nothing
+      return;
+    }
     if (k.ok) setKeys((await k.json()).keys ?? []);
     if (w.ok) setHooks((await w.json()).endpoints ?? []);
   }, []);
@@ -34,7 +43,7 @@ export default function IntegrationsCard() {
     void Promise.resolve().then(load).catch(() => {});
   }, [ready, allowed, load]);
 
-  if (!ready || !allowed) return null;
+  if (!ready || !allowed || gated) return null;
 
   async function call(path: string, init: RequestInit, onOk?: (data: Record<string, unknown>) => void) {
     setBusy(true);
@@ -53,8 +62,10 @@ export default function IntegrationsCard() {
   }
 
   return (
-    <div className="bg-slate-900 border border-slate-700 rounded-xl p-6 mb-6">
-      <h2 className="text-lg font-bold text-slate-100 mb-1">Integrations</h2>
+    <details className="mb-6">
+      <summary className="cursor-pointer text-sm font-semibold text-slate-300 hover:text-slate-100 mb-3">Advanced: Zapier and developers</summary>
+    <div className="bg-slate-900 border border-slate-700 rounded-xl p-6">
+      <h2 className="text-lg font-bold text-slate-100 mb-1">Webhooks and API keys</h2>
       <p className="text-sm text-slate-400 mb-5">
         Send deal events (a date changes, a document arrives, a deal closes) to another tool, or read your deals from your own code. Zapier needs a paid plan on their side to receive webhooks.
       </p>
@@ -103,5 +114,6 @@ export default function IntegrationsCard() {
         <button type="button" className={btn} disabled={busy || !keyName.trim()} onClick={() => void call('/api/integrations/api-keys', { method: 'POST', body: JSON.stringify({ name: keyName }) }, (d) => { setKeyName(''); setShown({ label: 'Your new API key.', value: String(d.key) }); })}>Create key</button>
       </div>
     </div>
+    </details>
   );
 }

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterAll } from 'vitest';
 import {
   generateApiKey, hashApiKey, looksLikeApiKey, signPayload, verifySignature, backoffSeconds, checkWebhookUrl, isPrivateAddress,
   buildWebhookBody, endpointWants, generateWebhookSecret, API_KEY_PREFIX,
@@ -117,5 +117,29 @@ describe('Slack connection', () => {
     expect(slackEscape('a & b <c>')).toBe('a &amp; b &lt;c&gt;');
     expect(slackMessageFor('step_ticked', { address: 'A', payload: {} })).toBeNull();
     expect(slackMessageFor('task_completed', { address: 'A', payload: {} })).toBeNull();
+  });
+});
+
+import { integrationsAvailableFor } from '@/lib/integrationsAccess';
+
+describe('integrations closed beta', () => {
+  const keep = { p: process.env.INTEGRATIONS_PUBLIC, b: process.env.INTEGRATIONS_BETA_EMAILS };
+  afterAll(() => {
+    process.env.INTEGRATIONS_PUBLIC = keep.p;
+    process.env.INTEGRATIONS_BETA_EMAILS = keep.b;
+    if (keep.p === undefined) delete process.env.INTEGRATIONS_PUBLIC;
+    if (keep.b === undefined) delete process.env.INTEGRATIONS_BETA_EMAILS;
+  });
+  it('is closed by default, opens for listed emails and admins, and for everyone when public', () => {
+    delete process.env.INTEGRATIONS_PUBLIC;
+    delete process.env.INTEGRATIONS_BETA_EMAILS;
+    expect(integrationsAvailableFor('a@x.com')).toBe(false);
+    expect(integrationsAvailableFor('a@x.com', true)).toBe(true);
+    process.env.INTEGRATIONS_BETA_EMAILS = 'A@x.com, b@y.com';
+    expect(integrationsAvailableFor('a@x.com')).toBe(true);
+    expect(integrationsAvailableFor('c@z.com')).toBe(false);
+    expect(integrationsAvailableFor(null)).toBe(false);
+    process.env.INTEGRATIONS_PUBLIC = 'true';
+    expect(integrationsAvailableFor('c@z.com')).toBe(true);
   });
 });

@@ -613,12 +613,7 @@ function SettingsContent() {
 
         {!isAgentAcct && <AutomationSettingsCard />}
         {!isAgentAcct && <ConnectedAccountsCard />}
-        {!isAgentAcct && (
-          <details className="mb-6">
-            <summary className="cursor-pointer text-sm font-semibold text-slate-300 hover:text-slate-100 mb-3">Advanced: Zapier and developers</summary>
-            <IntegrationsCard />
-          </details>
-        )}
+        {!isAgentAcct && <IntegrationsCard />}
 
         <div id="checklist-templates" className="bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 rounded-lg p-8 scroll-mt-6">
           <div className="flex items-start justify-between gap-4 mb-1">
