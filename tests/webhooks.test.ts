@@ -143,3 +143,23 @@ describe('integrations closed beta', () => {
     expect(integrationsAvailableFor('c@z.com')).toBe(true);
   });
 });
+
+import { fileHashOf, cacheVersion, isFresh, CACHE_MAX_AGE_DAYS } from '@/lib/aiReadCacheCore';
+
+describe('AI read cache keys', () => {
+  it('is the same for the same file and different for any change', () => {
+    expect(fileHashOf('QUJD')).toBe(fileHashOf('QUJD'));
+    expect(fileHashOf('QUJD')).not.toBe(fileHashOf('QUJE'));
+    expect(fileHashOf('QUJD')).toMatch(/^[0-9a-f]{64}$/);
+  });
+  it('starts fresh when the model or prompt version changes', () => {
+    expect(cacheVersion('claude-sonnet-5-5', 'v1')).not.toBe(cacheVersion('claude-haiku-5-5', 'v1'));
+    expect(cacheVersion('claude-sonnet-5-5', 'v1')).not.toBe(cacheVersion('claude-sonnet-5-5', 'v2'));
+  });
+  it('expires after 30 days', () => {
+    const now = Date.parse('2026-11-22T00:00:00Z');
+    expect(isFresh('2026-11-01T00:00:00Z', now)).toBe(true);
+    expect(isFresh(new Date(now - (CACHE_MAX_AGE_DAYS + 1) * 86400000).toISOString(), now)).toBe(false);
+    expect(isFresh('not a date', now)).toBe(false);
+  });
+});

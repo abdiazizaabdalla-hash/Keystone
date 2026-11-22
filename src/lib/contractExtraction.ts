@@ -1,4 +1,9 @@
 import { getAnthropicClient, CONTRACT_EXTRACTION_MODEL } from '@/lib/anthropic';
+import { getCachedRead, putCachedRead } from '@/lib/aiReadCache';
+import { cacheVersion } from '@/lib/aiReadCacheCore';
+
+// Bump this whenever the tool schema or the instructions below change, so older cached reads are not reused.
+const EXTRACTION_PROMPT_VERSION = 'v1';
 import { logAiUsage } from '@/lib/aiUsage';
 import { logAiFailure, type AiReadFeature } from '@/lib/aiFailures';
 
@@ -93,6 +98,12 @@ const EXTRACTION_TOOL = {
 export type ContractReading = { kind: 'fields'; fields: Record<string, unknown> } | { kind: 'not_contract' } | { kind: 'unreadable' };
 
 export async function readContractPdf(base64: string, userId?: string, meta: { feature?: AiReadFeature; fileName?: string | null; fileBytes?: number | null } = {}): Promise<ContractReading> {
+  // The same person re-uploading the exact same file gets the earlier read back for free (only successful reads are kept).
+  const version = cacheVersion(CONTRACT_EXTRACTION_MODEL, EXTRACTION_PROMPT_VERSION);
+  if (userId) {
+    const cached = await getCachedRead(userId, base64, version);
+    if (cached) return { kind: 'fields', fields: cached };
+  }
   const anthropic = getAnthropicClient();
   const response = await anthropic.messages.create({
     model: CONTRACT_EXTRACTION_MODEL,
@@ -132,5 +143,6 @@ export async function readContractPdf(base64: string, userId?: string, meta: { f
     if (userId) await logAiFailure(userId, feature, 'not_a_document', { detail: 'The AI judged this not to be a purchase contract.', fileName: meta.fileName, fileBytes: meta.fileBytes });
     return { kind: 'not_contract' };
   }
+  if (userId) await putCachedRead(userId, base64, version, fields);
   return { kind: 'fields', fields };
 }

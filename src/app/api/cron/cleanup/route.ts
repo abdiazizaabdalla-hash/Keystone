@@ -24,6 +24,13 @@ export async function GET(request: NextRequest) {
   const cutoff = Date.now() - MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
   let removed = 0;
 
+  // Remembered AI contract reads older than 30 days (see add-ai-read-cache.sql). Harmless if the table does not exist yet.
+  try {
+    await supabaseServer.from('ai_read_cache').delete().lt('created_at', new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString());
+  } catch (err) {
+    console.error('AI read cache cleanup failed:', err);
+  }
+
   try {
     // Oldest first, so stale files are always at the front of the list.
     // Deleting them shifts the rest up, so each pass re-reads from the start
