@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import BrokerageCostEstimator from '@/components/marketing/BrokerageCostEstimator';
 import PublicHeader from '@/components/PublicHeader';
 import PublicFooter from '@/components/PublicFooter';
 import DemoRequestButton from '@/components/DemoRequestButton';
@@ -151,6 +152,7 @@ export default function PricingPage() {
           ))}
         </div>
         <ComparisonTable columns={['Brokerage Basic', 'Brokerage Pro']} rows={BROKERAGE_ROWS} />
+        <BrokerageCostEstimator />
         <p className="mt-6 text-sm text-slate-500"><Link href="/for-brokerages#plans" className="text-blue-400 hover:text-blue-300">See what each brokerage plan includes →</Link></p>
       </section>
 
