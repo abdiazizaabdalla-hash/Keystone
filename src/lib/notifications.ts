@@ -159,6 +159,9 @@ export async function notifyDeal(event: DealNotification): Promise<void> {
         }
       })
     );
+    // Phone / desktop push for the same people (no-op when push is not set up or nobody installed the app).
+    const { pushPending } = await import('./push/store');
+    await pushPending(recipients);
   } catch (error) {
     console.error('Error creating deal notification:', error);
   }

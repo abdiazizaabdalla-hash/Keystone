@@ -12,6 +12,7 @@ import Link from 'next/link';
 import AutomationSettingsCard from '@/components/AutomationSettingsCard';
 import IntegrationsCard from '@/components/IntegrationsCard';
 import ConnectedAccountsCard from '@/components/ConnectedAccountsCard';
+import AppInstallCard from '@/components/AppInstallCard';
 import { authFetch, AuthRequiredError } from '@/lib/authClient';
 import { DueDateSpec, normalizeDueDateSpec } from '@/lib/dueDates';
 import { TASK_TEMPLATE } from '@/lib/transactionStages';
@@ -26,6 +27,7 @@ const HASH_TAB: Record<string, SettingsTab> = {
   'getting-paid': 'payments',
   'due-date-workflow': 'workflow',
   'checklist-templates': 'workflow',
+  app: 'profile',
   integrations: 'connections',
   quickbooks: 'connections',
   'calendar-settings': 'connections',
@@ -587,6 +589,7 @@ function SettingsContent() {
         </div>
 
         <LogoSettingsCard />
+        <AppInstallCard />
         </div>
 
         <div className={tab === 'payments' ? 'space-y-6' : 'hidden'}>

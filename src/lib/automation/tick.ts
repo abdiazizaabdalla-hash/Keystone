@@ -95,6 +95,14 @@ export async function runTick(now: Date = new Date(), opts: { budgetMs?: number 
     fail('webhooks', err);
   }
 
+  // Bell notifications that were written without an immediate push (cron jobs, older code paths).
+  try {
+    const { pushPending } = await import('../push/store');
+    await pushPending();
+  } catch (err) {
+    fail('push', err);
+  }
+
   // Settings for every deal the assistant is switched on for.
   let settings: SettingsRow[] = [];
   try {

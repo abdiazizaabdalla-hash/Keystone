@@ -25,6 +25,7 @@ export const ROUTES: Record<string, RouteEntry> = {
   '/api/integrations/slack/config': { kind: 'session', methods: ['PUT'], why: 'Saves the caller\'s own channel and event choices.', collaboratorWrites: 'Needs a plan that includes automation (userMayAutomate), which a free agent login never has.' },
   '/api/integrations/slack/test': { kind: 'session', methods: ['POST'], why: 'Posts a fixed sample message to the caller\'s own chosen channel.', collaboratorWrites: 'Needs a plan that includes automation (userMayAutomate), which a free agent login never has.' },
   '/api/integrations/slack/disconnect': { kind: 'session', methods: ['POST'], why: 'Revokes and removes the caller\'s own Slack connection.', collaboratorWrites: 'Needs a plan that includes automation (userMayAutomate), which a free agent login never has.' },
+  '/api/push/subscribe': { kind: 'session', methods: ['POST', 'DELETE'], why: 'Saves or removes one of the caller\'s own devices for push notifications; rows are keyed on the caller id and only https push endpoints are accepted.', collaboratorWrites: 'Anyone may get alerts on their own devices; it only ever touches their own rows.' },
   '/api/account/delete-request': { kind: 'session', methods: ['POST'], collaboratorWrites: "Anyone may ask to delete their own account." },
   '/api/account/export': { kind: 'session', methods: ['GET'] },
   '/api/account/summary': { kind: 'session', methods: ['GET'] },
