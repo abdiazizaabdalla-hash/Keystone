@@ -87,6 +87,14 @@ export async function runTick(now: Date = new Date(), opts: { budgetMs?: number 
     fail('resume', err);
   }
 
+  // Webhook deliveries that failed the first time and are due for another try.
+  try {
+    const { deliverDue } = await import('../webhooks/store');
+    await deliverDue();
+  } catch (err) {
+    fail('webhooks', err);
+  }
+
   // Settings for every deal the assistant is switched on for.
   let settings: SettingsRow[] = [];
   try {

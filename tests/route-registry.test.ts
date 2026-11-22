@@ -33,7 +33,7 @@ function methodsOf(source: string): string[] {
 
 // A signed-in user is required: the shared helpers all call getUserFromRequest.
 const SESSION_GUARD =
-  /getUserFromRequest\(|requireListingAccess\(|requireAgentListing\(|requireContactsUser\(|requireTemplatesUser\(|requireAutomationUser\(|loadStaffContext\(|loadAgentContext\(/;
+  /getUserFromRequest\(|requireListingAccess\(|requireAgentListing\(|requireContactsUser\(|requireTemplatesUser\(|requireAutomationUser\(|requireIntegrationsOwner\(|loadStaffContext\(|loadAgentContext\(/;
 
 const files = findRouteFiles(API_ROOT);
 const actual = new Map(files.map((f) => [routeOf(f), fs.readFileSync(f, 'utf8')]));
@@ -64,7 +64,7 @@ describe('API route registry', () => {
     admin: (r, src) => r.startsWith('/api/admin/') && /getUserFromRequest\(/.test(src) && /isAdmin/.test(src),
     cron: (_r, src) => /CRON_SECRET/.test(src),
     webhook: (_r, src) => /constructEvent|stripe-signature/.test(src),
-    token: (_r, src) => /token/i.test(src),
+    token: (_r, src) => /token/i.test(src) || /v1Owner\(/.test(src),
     'oauth-callback': (_r, src) => /state/.test(src),
     public: () => true,
     removed: (_r, src) => !/supabase/i.test(src),

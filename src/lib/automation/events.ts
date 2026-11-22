@@ -1,12 +1,32 @@
 import { isFeatureOn } from '../features';
 import { supabaseServer } from '../supabase';
-import { emitEvent, type EventStore } from './eventCore';
+import { emitEvent, type EventStore, type EventRow } from './eventCore';
 import type { EventType } from './types';
 
 // Database side of the event log: the Supabase store, the owner lookup, and the helper route handlers call.
 // Rules and dedupe behaviour are documented in eventCore.ts.
 export { emitEvent, buildEventRow } from './eventCore';
 export type { NewEvent, EventRow, EventStore } from './eventCore';
+
+/** Hands a freshly recorded event to the owner's webhook endpoints. Never throws; failures just wait for the cron retry. */
+async function sendToWebhooks(eventId: string, row: EventRow): Promise<void> {
+  try {
+    const { queueWebhookDeliveries, attemptDelivery } = await import('../webhooks/store');
+    const ids = await queueWebhookDeliveries(row.owner_user_id, {
+      id: eventId, type: row.type, occurredAt: new Date().toISOString(), transactionId: row.transaction_id, listingId: row.listing_id, data: row.payload,
+    });
+    if (!ids.length) return;
+    const send = async () => { for (const id of ids) await attemptDelivery(id); };
+    try {
+      const { after } = await import('next/server');
+      after(send);
+    } catch {
+      // Not inside a request (a script or a test): leave them queued for the cron job.
+    }
+  } catch (err) {
+    console.error('Webhook hand-off failed:', err);
+  }
+}
 
 export const supabaseEventStore: EventStore = {
   async insert(row) {
@@ -15,6 +35,8 @@ export const supabaseEventStore: EventStore = {
       .upsert(row, { onConflict: 'dedupe_key', ignoreDuplicates: true })
       .select('id');
     if (error) throw error;
+    const eventId = data?.[0]?.id as string | undefined;
+    if (eventId) await sendToWebhooks(eventId, row);
     return (data?.length ?? 0) > 0;
   },
 };

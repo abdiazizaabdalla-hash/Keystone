@@ -12,6 +12,12 @@ export interface RouteEntry {
 }
 
 export const ROUTES: Record<string, RouteEntry> = {
+  '/api/integrations/api-keys': { kind: 'session', methods: ['GET', 'POST'], why: 'A Pro or Team owner manages their own keys; every query is keyed on the caller id; the key is shown once and only a hash is stored.', collaboratorWrites: 'Needs a plan that includes automation (userMayAutomate), which a free agent login never has.' },
+  '/api/integrations/api-keys/[id]': { kind: 'session', methods: ['DELETE'], why: 'Revokes one of the caller\'s own keys; matched on owner_user_id.', collaboratorWrites: 'Needs a plan that includes automation (userMayAutomate), which a free agent login never has.' },
+  '/api/integrations/webhooks': { kind: 'session', methods: ['GET', 'POST'], why: 'A Pro or Team owner manages their own webhook endpoints; https only, never internal addresses; secret shown once.', collaboratorWrites: 'Needs a plan that includes automation (userMayAutomate), which a free agent login never has.' },
+  '/api/integrations/webhooks/[id]': { kind: 'session', methods: ['PATCH', 'DELETE', 'POST'], why: 'Each action first checks the endpoint belongs to the caller (404 otherwise); POST sends a test event.', collaboratorWrites: 'Needs a plan that includes automation (userMayAutomate), which a free agent login never has.' },
+  '/api/v1/deals': { kind: 'token', methods: ['GET'], why: 'Public read-only API; authenticated by an API key (hashed lookup) and returns only the key owner\'s deals.' },
+  '/api/v1/deals/[id]': { kind: 'token', methods: ['GET'], why: 'Public read-only API; API key must own the deal, otherwise 404.' },
   '/api/account/delete-request': { kind: 'session', methods: ['POST'], collaboratorWrites: "Anyone may ask to delete their own account." },
   '/api/account/export': { kind: 'session', methods: ['GET'] },
   '/api/account/summary': { kind: 'session', methods: ['GET'] },
