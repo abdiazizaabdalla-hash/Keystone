@@ -14,7 +14,7 @@ import crypto from 'crypto';
  * and it's required for the OAuth flow to work at all anyway.
  */
 function getStateSecret(): string {
-  const secret = process.env.GOOGLE_CLIENT_SECRET || process.env.QUICKBOOKS_CLIENT_SECRET;
+  const secret = process.env.GOOGLE_CLIENT_SECRET || process.env.QUICKBOOKS_CLIENT_SECRET || process.env.SLACK_CLIENT_SECRET;
   if (!secret) {
     throw new Error('No OAuth client secret is set — cannot start an OAuth flow');
   }
