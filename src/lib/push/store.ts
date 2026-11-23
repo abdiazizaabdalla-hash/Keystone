@@ -11,7 +11,12 @@ export function pushConfigured(): boolean {
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const priv = process.env.VAPID_PRIVATE_KEY;
   if (!pub || !priv) return (configured = false);
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:support@relaytc.com', pub, priv);
+  try {
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:support@relaytc.com', pub, priv);
+  } catch (error) {
+    console.error('Push keys are not valid, push is off:', error instanceof Error ? error.message : error);
+    return (configured = false);
+  }
   return (configured = true);
 }
 
