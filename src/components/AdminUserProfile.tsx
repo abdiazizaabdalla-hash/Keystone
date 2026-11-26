@@ -60,6 +60,32 @@ export default function AdminUserProfile({ userId }: { userId: string }) {
         {p.team ? <KV rows={[['Team', p.team.name], ['Their role', p.team.role], ['Owner', p.team.isOwner], ['Members', p.team.members], ['Joined', day(p.team.joinedAt)]]} /> : <p className="text-sm text-slate-500">Not on a team</p>}
         <div className="mt-2"><KV rows={[['Agents in their brokerage', counts(p.brokerage.asOwner)], ['Joined a brokerage as agent', p.brokerage.asAgent.length ? p.brokerage.asAgent.map((l: any) => l.status).join(', ') : 'No']]} /></div>
       </Section>
+      <Section title="AI reads (each one)">
+        {(p.aiReads || []).length === 0 ? <Empty /> : (
+          <ul className="text-sm space-y-0.5">
+            {p.aiReads.map((r: any, n: number) => (
+              <li key={n} className="text-slate-300">
+                {when(r.at)} · {r.feature} · {(r.inputTokens || 0).toLocaleString()} in / {(r.outputTokens || 0).toLocaleString()} out
+                {r.repeatOfEarlier && <span className="ml-1 text-amber-300">· same file again</span>}
+                {r.hitOutputLimit && <span className="ml-1 text-red-300">· hit the output limit</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {(p.aiFailures || []).length > 0 && (
+          <div className="mt-3">
+            <div className="text-xs uppercase tracking-wide text-slate-400 mb-1">Failed reads</div>
+            <ul className="text-sm space-y-0.5">{p.aiFailures.map((f: any, n: number) => <li key={n} className="text-slate-300">{when(f.created_at)} · {f.feature} · {f.reason}{f.file_name ? ` · ${f.file_name}` : ''}</li>)}</ul>
+          </div>
+        )}
+      </Section>
+      <Section title="Recent activity on their deals">
+        {(p.timeline || []).length === 0 ? <Empty /> : (
+          <ul className="text-sm space-y-0.5 max-h-72 overflow-y-auto">
+            {p.timeline.map((e: any, n: number) => <li key={n} className="text-slate-300">{when(e.at)} · {String(e.type).replace(/_/g, ' ')}{e.detail ? ` · ${e.detail}` : ''}{e.deal ? <span className="text-slate-500"> · {e.deal}</span> : null}</li>)}
+          </ul>
+        )}
+      </Section>
       <Section title="Usage">
         <KV rows={[['Contacts', `${u.contacts} (${counts(u.contactsByType)})`], ['Templates / uses', `${u.templates} / ${u.templateUses}`], ['Emails received on deals', `${u.emailsReceived} (last ${day(u.lastEmailAt)})`], ['Messages sent / received', `${u.messagesSent} / ${u.messagesFromOthers}`], ['Client messages', u.clientMessages], ['E-signing', counts(u.signingByStatus)], ['Share links / views', `${u.shareLinks} / ${u.shareLinkViews} (last ${day(u.lastShareViewAt)})`], ['Calendar sync on', u.calendarFeed], ['Notifications (unread)', `${u.notifications} (${u.unreadNotifications})`], ['Agent logins on their deals', u.agentLoginsOnDeals], ['Agent invites', counts(u.agentInvites)]]} />
         <div className="mt-2 text-sm text-slate-300">AI: {u.ai.length ? u.ai.map((x: any) => `${x.feature} ${x.calls} calls / ${x.tokens.toLocaleString()} tokens`).join(' · ') : 'not used'}</div>
