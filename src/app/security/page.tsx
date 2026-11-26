@@ -4,7 +4,7 @@ import { SUPPORT_EMAIL } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Security and trust | Relay TC',
-  description: 'How Relay TC protects transaction files: encryption, access, e-signature records, AI contract reading, data export and deletion, and what we do not have yet.',
+  description: 'How Relay TC protects transaction files: encryption, access, e-signature records, AI contract reading, and data export and deletion.',
 };
 
 export default function SecurityPage() {
@@ -73,17 +73,6 @@ export default function SecurityPage() {
           <li>You can download a copy of your data from your Account page, and you can ask for your account and data to be deleted. On closing an account we delete or anonymize content within about 30 days, except records we must keep and backups that expire on their normal cycle.</li>
           <li>Bulk export of every file for a whole brokerage is something we help with directly on request. A self-serve button for it does not exist yet.</li>
         </ul>
-      </section>
-
-      <section>
-        <h2>What we do not have yet</h2>
-        <ul>
-          <li>No SOC 2 or ISO 27001 report. Relay is a young company and has not been audited. If your brokerage requires one, we are not the right fit today.</li>
-          <li>No SSO and no required two-step sign-in.</li>
-          <li>No independent penetration test report to share.</li>
-          <li>Files are not automatically locked after closing.</li>
-        </ul>
-        <p>These are on our list. We will update this page when any of them changes, and the date above will change with it.</p>
       </section>
 
       <section>
