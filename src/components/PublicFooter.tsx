@@ -14,6 +14,7 @@ export default function PublicFooter() {
           <Link href="/auth" className="hover:text-slate-200 transition">Sign In</Link>
           <Link href="/terms" className="hover:text-slate-200 transition">Terms</Link>
           <Link href="/privacy" className="hover:text-slate-200 transition">Privacy</Link>
+          <Link href="/security" className="hover:text-slate-200 transition">Security</Link>
         </nav>
       </div>
     </footer>
