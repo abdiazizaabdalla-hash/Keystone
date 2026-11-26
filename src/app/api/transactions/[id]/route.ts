@@ -16,6 +16,9 @@ import { brokerageOn, brokerageOwnersForDeal } from '@/lib/oversight';
 import { notifyDeal } from '@/lib/notifications';
 import { emitDealEvent } from '@/lib/automation/events';
 import { recomputeTaskDueDates } from '@/lib/dealActions';
+import { closeLockState, isMissingClosedAt, LOCKED_MESSAGE, REOPEN_REASON_MIN } from '@/lib/closedLock';
+import { logAudit } from '@/lib/audit';
+import { isCollaboratorOnly } from '@/lib/agentPortal';
 export async function PATCH(request: NextRequest) {
   try {
     const { user, isAdmin } = await getUserFromRequest(request);
@@ -23,7 +26,7 @@ export async function PATCH(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const transactionId = searchParams.get('id');
     const body = await request.json();
-    const { status, acceptanceDate, closingDate, propertyState } = body;
+    const { status, acceptanceDate, closingDate, propertyState, reopenReason } = body;
 
     if (!transactionId) {
       return NextResponse.json({ error: 'Transaction ID is required' }, { status: 400 });
@@ -59,7 +62,40 @@ export async function PATCH(request: NextRequest) {
     // acceptance/closing anchor dates (see lib/dueDates.ts). Only the
     // fields actually present in the body get written.
     const updateFields: Record<string, unknown> = { updated_at: new Date().toISOString() };
-    if (status !== undefined) updateFields.status = status;
+
+    // Closed-deal lock (lib/closedLock.ts): after the 72-hour grace period the file is read-only. Moving it off Closed (reopening)
+    // needs a written reason and is logged; key dates stay frozen until then.
+    let reopening = false;
+    if (status !== undefined || acceptanceDate !== undefined || closingDate !== undefined) {
+      const { data: lockRow, error: lockErr } = await supabaseServer.from('transactions').select('status, closed_at').eq('id', transactionId).maybeSingle();
+      const lock = lockErr ? { state: 'open' as const } : closeLockState(lockRow?.status as string, lockRow?.closed_at as string | null);
+      if (lock.state === 'locked') {
+        const wantsOff = status !== undefined && status !== 'Closed';
+        const touchesDates = acceptanceDate !== undefined || closingDate !== undefined;
+        if (touchesDates && !wantsOff) {
+          return NextResponse.json({ error: LOCKED_MESSAGE, code: 'locked' }, { status: 409 });
+        }
+        if (wantsOff) {
+          if (isCollaboratorOnly(user)) return NextResponse.json({ error: 'Only the coordinator can reopen a closed deal.', code: 'locked' }, { status: 403 });
+          const reason = typeof reopenReason === 'string' ? reopenReason.trim() : '';
+          if (reason.length < REOPEN_REASON_MIN) {
+            return NextResponse.json({ error: 'This deal is closed and locked. Give a reason to reopen it.', code: 'reopen_reason_required' }, { status: 409 });
+          }
+          reopening = true;
+        }
+      }
+    }
+    if (status !== undefined) {
+      updateFields.status = status;
+      // Closed starts the 72-hour grace clock once; any other stage clears it.
+      if (status === 'Closed') {
+        // Only a real move into Closed starts the clock; a deal already Closed before this shipped has no closed_at and stays unlocked.
+        const { data: cur } = await supabaseServer.from('transactions').select('status').eq('id', transactionId).maybeSingle();
+        if (!cur || cur.status !== 'Closed') updateFields.closed_at = new Date().toISOString();
+      } else {
+        updateFields.closed_at = null;
+      }
+    }
     if (acceptanceDate !== undefined) updateFields.acceptance_date = acceptanceDate || null;
     if (closingDate !== undefined) updateFields.closing_date = closingDate || null;
     if (propertyState !== undefined && isFeatureOn('templates')) {
@@ -85,14 +121,23 @@ export async function PATCH(request: NextRequest) {
       closingNow = status === 'Closed' && stageChanged;
     }
 
-    const { data: transaction, error: updateError } = await supabaseServer
+    let { data: transaction, error: updateError } = await supabaseServer
       .from('transactions')
       .update(updateFields)
       .eq('id', transactionId)
       .select()
       .single();
 
+    // closed_at exists only once add-closed-lock.sql has run; until then saving works exactly as before.
+    if (updateError && isMissingClosedAt(updateError) && 'closed_at' in updateFields) {
+      const { closed_at: _omit, ...withoutClosedAt } = updateFields; // eslint-disable-line @typescript-eslint/no-unused-vars
+      ({ data: transaction, error: updateError } = await supabaseServer.from('transactions').update(withoutClosedAt).eq('id', transactionId).select().single());
+    }
+
     if (updateError) throw updateError;
+    if (reopening) {
+      await logAudit(request, user, 'transaction.reopen', { entityType: 'transaction', entityId: transactionId, metadata: { to: status, reason: String(reopenReason).trim().slice(0, 500) } });
+    }
 
     // A deal that just closed, or whose dates moved, may have template drafts coming due (drafts only, nothing is sent).
     if (isFeatureOn('templates') && (status !== undefined || acceptanceDate !== undefined || closingDate !== undefined) && transaction.tc_user_id) {

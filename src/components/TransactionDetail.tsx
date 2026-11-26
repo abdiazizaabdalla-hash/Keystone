@@ -42,6 +42,7 @@ import { DealCoordinatorInvoices } from '@/components/CoordinatorInvoices';
 import { isClosedMessage, parseClosedMessage } from '@/lib/dealClosedMarker';
 import AutomationTab from '@/components/AutomationTab';
 import AutomationBanners, { useAutomationAlerts } from '@/components/AutomationAlerts';
+import { closeLockState, CLOSE_GRACE_HOURS, REOPEN_REASON_MIN } from '@/lib/closedLockCore';
 import { ARCHIVE_REASONS, archiveLabel, isArchived, type ArchiveReason } from '@/lib/archive';
 
 interface Transaction {
@@ -54,6 +55,8 @@ interface Transaction {
   checklist_template_name?: string | null;
   acceptance_date?: string | null;
   closing_date?: string | null;
+  /** When the deal was marked Closed; the 72-hour undo window and the lock count from here (lib/closedLockCore.ts). */
+  closed_at?: string | null;
   property_state?: string | null;
   inbound_token?: string | null;
   /** Someone else owns this deal and added you to it. */
@@ -446,6 +449,11 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
   const hasThread = Boolean(transaction?.shared) || acceptedAgentUsers.length > 0;
   // The page is read-only for a brokerage owner looking at an agent's deal, and for a coordinator whose trial ended on a deal shared with them.
   const locked = ownerView || Boolean(transaction?.limited);
+  const lockInfo = closeLockState(transaction?.status, transaction?.closed_at);
+  const closeLocked = lockInfo.state === 'locked';
+  // Closing (and reopening a locked file) asks for a deliberate confirmation instead of a single click on a dropdown.
+  const [statusPrompt, setStatusPrompt] = useState<{ mode: 'close' | 'reopen'; target: string } | null>(null);
+  const [promptText, setPromptText] = useState('');
   // The coordinator an agent invited who has not accepted yet (an agent's invites on a deal are only ever to a coordinator).
   const pendingCoordinator = agentInvites.find((i) => i.status !== 'accepted') ?? null;
   // Which side your own message bubbles are on.
@@ -1358,7 +1366,22 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
     return Math.max(0, Math.round((todayUtc - start) / 86400000));
   };
 
-  const handleStatusChange = async (newStatus: string) => {
+  const handleStatusChange = (newStatus: string) => {
+    if (!transaction || newStatus === transaction.status) return;
+    if (newStatus === 'Closed') {
+      setPromptText('');
+      setStatusPrompt({ mode: 'close', target: newStatus });
+      return;
+    }
+    if (closeLocked) {
+      setPromptText('');
+      setStatusPrompt({ mode: 'reopen', target: newStatus });
+      return;
+    }
+    void applyStatus(newStatus);
+  };
+
+  const applyStatus = async (newStatus: string, reopenReason?: string) => {
     if (!transaction || newStatus === transaction.status) return;
 
     try {
@@ -1366,11 +1389,12 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
       const response = await authFetch(`/api/transactions/[id]?id=${transaction.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus }),
+        body: JSON.stringify(reopenReason ? { status: newStatus, reopenReason } : { status: newStatus }),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update transaction status');
+        const err = await response.json().catch(() => null);
+        throw new Error(err?.error || 'Failed to update transaction status');
       }
 
       const updated = await response.json();
@@ -1383,7 +1407,7 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
       }
 
       if (newStatus === 'Closed') {
-        alert('Transaction marked as closed. Create an invoice below when you\'re ready.');
+        alert(`Transaction marked as closed. You can undo this for ${CLOSE_GRACE_HOURS} hours; after that the file locks. Create an invoice below when you're ready.`);
       }
     } catch (error) {
       if (error instanceof AuthRequiredError) {
@@ -1391,7 +1415,7 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
         return;
       }
       console.error('Error updating status:', error);
-      alert('Failed to update transaction status. Check console for details.');
+      alert(error instanceof Error && error.message ? error.message : 'Failed to update transaction status.');
     } finally {
       setIsUpdatingStatus(false);
     }
@@ -2269,16 +2293,16 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
             </button>
           )}
           <MoveMenu
-            disabled={movingDocId === doc.id}
+            disabled={movingDocId === doc.id || closeLocked}
             onMove={(categoryKey) => void handleMoveDocument(doc.id, categoryKey)}
             label={`Move ${doc.file_name} to another category`}
             options={DOCUMENT_CATEGORIES.filter((c) => c.key !== (doc.category || DEFAULT_CATEGORY_KEY)).map((c) => ({ value: c.key, label: c.label }))}
           />
           <button
             onClick={() => handleDeleteDocument(doc.id)}
-            disabled={deletingDocId === doc.id}
+            disabled={deletingDocId === doc.id || closeLocked}
             className="text-slate-500 hover:text-red-400 text-sm disabled:opacity-50 flex-shrink-0"
-            title="Delete document"
+            title={closeLocked ? 'Locked: this deal is closed. Reopen it to delete documents.' : 'Delete document'}
           >
             {deletingDocId === doc.id ? '...' : '✕'}
           </button>
@@ -3130,6 +3154,64 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
           </div>
         )}
 
+        {transaction.status === 'Closed' && lockInfo.state !== 'open' && (
+          <div data-testid="deal-lock-note" className="mb-4 px-4 py-3 rounded-xl border border-slate-600 bg-slate-800/70 text-sm text-slate-200">
+            {lockInfo.state === 'grace'
+              ? `Closed by mistake? Change the stage back any time until ${lockInfo.locksAt ? new Date(lockInfo.locksAt).toLocaleString() : ''}. After that this file locks: documents and key dates can no longer be changed or deleted. You can still add documents and notes.`
+              : 'This file is locked. Documents and key dates cannot be changed or deleted. You can still add documents and notes. To change the stage, pick another stage and give a reason; it is logged.'}
+          </div>
+        )}
+
+        {statusPrompt && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" data-testid="status-prompt">
+            <div className="w-full max-w-md rounded-2xl border border-slate-600 bg-slate-900 p-6 shadow-xl">
+              {statusPrompt.mode === 'close' ? (
+                <>
+                  <h3 className="text-lg font-semibold text-slate-100 mb-2">Mark this deal as closed?</h3>
+                  <p className="text-sm text-slate-300 mb-3">
+                    You can change it back for {CLOSE_GRACE_HOURS} hours. After that the file locks: documents and key dates can no longer be changed or deleted.
+                  </p>
+                  <label className="block text-xs text-slate-400 mb-1">Type the property address to confirm{transaction.property_address ? '' : ' (type CLOSE)'}</label>
+                  <p className="text-sm text-slate-200 mb-2">{transaction.property_address || 'CLOSE'}</p>
+                </>
+              ) : (
+                <>
+                  <h3 className="text-lg font-semibold text-slate-100 mb-2">Reopen this locked deal?</h3>
+                  <p className="text-sm text-slate-300 mb-3">The reason is saved in the activity log. The file stays editable until it is closed again.</p>
+                  <label className="block text-xs text-slate-400 mb-1">Reason for reopening</label>
+                </>
+              )}
+              <input
+                autoFocus
+                value={promptText}
+                onChange={(e) => setPromptText(e.target.value)}
+                className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-slate-100 mb-4"
+              />
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setStatusPrompt(null)} className="px-4 py-2 text-sm rounded-lg border border-slate-600 text-slate-200 hover:bg-slate-800">Cancel</button>
+                <button
+                  type="button"
+                  disabled={
+                    isUpdatingStatus ||
+                    (statusPrompt.mode === 'close'
+                      ? promptText.trim().toLowerCase() !== (transaction.property_address || 'CLOSE').trim().toLowerCase()
+                      : promptText.trim().length < REOPEN_REASON_MIN)
+                  }
+                  onClick={() => {
+                    const p = statusPrompt;
+                    const text = promptText.trim();
+                    setStatusPrompt(null);
+                    void applyStatus(p.target, p.mode === 'reopen' ? text : undefined);
+                  }}
+                  className="px-4 py-2 text-sm font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-500 disabled:opacity-40"
+                >
+                  {statusPrompt.mode === 'close' ? 'Mark closed' : 'Reopen'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {isArchived(transaction) && (
           <div className="mb-4 px-4 py-3 rounded-xl border border-amber-700/60 bg-amber-900/20 flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -3203,7 +3285,7 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
                     handleDateFieldChange('acceptanceDate', e.target.value);
                   }
                 }}
-                disabled={savingDateField === 'acceptanceDate' || locked}
+                disabled={savingDateField === 'acceptanceDate' || locked || closeLocked}
                 className="bg-slate-800/70 border border-white/10 rounded-lg px-3 py-2 text-slate-100 focus:border-blue-500 focus:outline-none disabled:opacity-50"
               />
             </div>
@@ -3217,7 +3299,7 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
                     handleDateFieldChange('closingDate', e.target.value);
                   }
                 }}
-                disabled={savingDateField === 'closingDate' || locked}
+                disabled={savingDateField === 'closingDate' || locked || closeLocked}
                 className="bg-slate-800/70 border border-white/10 rounded-lg px-3 py-2 text-slate-100 focus:border-blue-500 focus:outline-none disabled:opacity-50"
               />
             </div>

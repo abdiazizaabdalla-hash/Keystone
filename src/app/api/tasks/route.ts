@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isDealLocked, LOCKED_MESSAGE, writeAutoStatus } from '@/lib/closedLock';
 import { supabaseServer } from '@/lib/supabase';
 import { getUserFromRequest, AuthError } from '@/lib/auth';
 import { queueDealNotification } from '@/lib/notifications';
@@ -106,6 +107,9 @@ export async function PATCH(request: NextRequest) {
     });
     if (callerIsAgent) await assertTrialForOwnWork(user, isAdmin, task.transaction_id as string);
 
+    // A closed deal's checklist is frozen once the 72-hour undo window has passed (lib/closedLock.ts).
+    if (await isDealLocked(task.transaction_id as string)) return NextResponse.json({ error: LOCKED_MESSAGE, code: 'locked' }, { status: 409 });
+
     // Toggle completed
     const nowCompleted = !task.completed;
     // completed_at feeds the team's activity report (add-team-reports.sql). Before that script is run the column does not exist,
@@ -143,10 +147,7 @@ export async function PATCH(request: NextRequest) {
         .single();
 
       if (transaction && transaction.status !== newStatus) {
-        await supabaseServer
-          .from('transactions')
-          .update({ status: newStatus, updated_at: new Date().toISOString() })
-          .eq('id', transaction.id);
+        await writeAutoStatus(transaction.id as string, newStatus as string, transaction.status as string);
         // Invoices are never generated automatically, even when the
         // checklist auto-advances a transaction to "Closed" -- the TC
         // always creates it themselves from the transaction page (see

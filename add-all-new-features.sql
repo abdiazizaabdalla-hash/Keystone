@@ -122,3 +122,6 @@ create index if not exists idx_agent_visits_agent on public.agent_visits (agent_
 create index if not exists idx_agent_visits_tx on public.agent_visits (transaction_id, created_at desc);
 alter table public.agent_visits enable row level security;
 revoke all on table public.agent_visits from anon, authenticated;
+
+-- Closed-deal lock (72-hour undo window, then the file locks). Deals closed before this runs are never locked.
+alter table transactions add column if not exists closed_at timestamptz;
