@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AuthError } from '@/lib/auth';
-import { requireIntegrationsOwner } from '@/lib/webhooks/guard';
+import { requireSlackOwner } from '@/lib/webhooks/guard';
 import { getSlackAccount, slackConfigured } from '@/lib/connections/slack';
 import { cleanSlackConfig, SLACK_EVENT_CHOICES } from '@/lib/connections/slackCore';
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await requireIntegrationsOwner(request);
+    const user = await requireSlackOwner(request);
     const acct = await getSlackAccount(user.id);
     return NextResponse.json({
       available: slackConfigured(),

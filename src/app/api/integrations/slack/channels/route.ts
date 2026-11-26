@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AuthError } from '@/lib/auth';
-import { requireIntegrationsOwner } from '@/lib/webhooks/guard';
+import { requireSlackOwner } from '@/lib/webhooks/guard';
 import { listSlackChannels } from '@/lib/connections/slack';
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await requireIntegrationsOwner(request);
+    const user = await requireSlackOwner(request);
     return NextResponse.json({ channels: await listSlackChannels(user.id) });
   } catch (error) {
     if (error instanceof AuthError) return NextResponse.json({ error: error.message }, { status: error.status });

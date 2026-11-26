@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AuthError } from '@/lib/auth';
-import { requireIntegrationsOwner } from '@/lib/webhooks/guard';
+import { requireSlackOwner } from '@/lib/webhooks/guard';
 import { disconnectSlack } from '@/lib/connections/slack';
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await requireIntegrationsOwner(request);
+    const user = await requireSlackOwner(request);
     await disconnectSlack(user.id);
     return NextResponse.json({ ok: true });
   } catch (error) {

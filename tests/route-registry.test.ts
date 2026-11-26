@@ -33,7 +33,7 @@ function methodsOf(source: string): string[] {
 
 // A signed-in user is required: the shared helpers all call getUserFromRequest.
 const SESSION_GUARD =
-  /getUserFromRequest\(|requireListingAccess\(|requireAgentListing\(|requireContactsUser\(|requireTemplatesUser\(|requireAutomationUser\(|requireIntegrationsOwner\(|loadStaffContext\(|loadAgentContext\(/;
+  /getUserFromRequest\(|requireListingAccess\(|requireAgentListing\(|requireContactsUser\(|requireTemplatesUser\(|requireAutomationUser\(|requireIntegrationsOwner\(|requireSlackOwner\(|loadStaffContext\(|loadAgentContext\(/;
 
 const files = findRouteFiles(API_ROOT);
 const actual = new Map(files.map((f) => [routeOf(f), fs.readFileSync(f, 'utf8')]));

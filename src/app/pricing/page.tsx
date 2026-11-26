@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import BrokerageCostEstimator from '@/components/marketing/BrokerageCostEstimator';
 import PublicHeader from '@/components/PublicHeader';
 import PublicFooter from '@/components/PublicFooter';
 import DemoRequestButton from '@/components/DemoRequestButton';
@@ -42,6 +41,9 @@ const BROKERAGE_ROWS: Row[] = [
   { feature: 'Agents included', cells: [String(BROKERAGE_PRICING.basic.includedAgents), String(BROKERAGE_PRICING.pro.includedAgents)] },
   { feature: 'Each additional agent, per month', cells: [dollars(BROKERAGE_PRICING.basic.extraAgent), dollars(BROKERAGE_PRICING.pro.extraAgent)] },
   { feature: 'Workspace for every agent', cells: ['Agent Basic', 'Agent Pro'] },
+  { feature: 'Agents get: custom checklist templates', cells: [false, true] },
+  { feature: 'Agents get: automations (reminders and follow-ups)', cells: [false, true] },
+  { feature: 'Agents get: admin dashboard', cells: [false, true] },
   { feature: 'Dashboard, read-only file view and compliance desk', cells: [true, true] },
   { feature: 'Six built-in office automations', cells: [true, true] },
   { feature: 'Team board and private messages', cells: [true, true] },
@@ -152,7 +154,6 @@ export default function PricingPage() {
           ))}
         </div>
         <ComparisonTable columns={['Brokerage Basic', 'Brokerage Pro']} rows={BROKERAGE_ROWS} />
-        <BrokerageCostEstimator />
         <p className="mt-6 text-sm text-slate-500"><Link href="/for-brokerages#plans" className="text-blue-400 hover:text-blue-300">See what each brokerage plan includes →</Link></p>
       </section>
 
