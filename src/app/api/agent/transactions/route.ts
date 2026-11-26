@@ -1,3 +1,4 @@
+import { queueAgentVisit } from '@/lib/agentVisits';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase';
 import { getUserFromRequest, AuthError } from '@/lib/auth';
@@ -16,6 +17,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'This endpoint is for agent accounts only' }, { status: 403 });
     }
 
+    queueAgentVisit(user.id, null);
     const transactionIds = await getAgentTransactionIds(user.id);
     if (transactionIds.length === 0) {
       return NextResponse.json([]);

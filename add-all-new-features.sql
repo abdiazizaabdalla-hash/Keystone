@@ -110,3 +110,15 @@ alter table notifications add column if not exists pushed_at timestamptz;
 update notifications set pushed_at = now() where pushed_at is null;
 create index if not exists notifications_unpushed_idx on notifications (created_at) where pushed_at is null;
 
+
+-- ===== Agent visits (add-agent-visits.sql) =====
+create table if not exists public.agent_visits (
+  id uuid primary key default gen_random_uuid(),
+  agent_user_id uuid not null,
+  transaction_id uuid,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_agent_visits_agent on public.agent_visits (agent_user_id, created_at desc);
+create index if not exists idx_agent_visits_tx on public.agent_visits (transaction_id, created_at desc);
+alter table public.agent_visits enable row level security;
+revoke all on table public.agent_visits from anon, authenticated;

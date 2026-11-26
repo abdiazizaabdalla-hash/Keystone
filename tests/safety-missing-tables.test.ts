@@ -27,4 +27,9 @@ describe('safety: missing tables / push not configured never throw', () => {
     const { queueWebhookDeliveries } = await import('@/lib/webhooks/store');
     await expect(queueWebhookDeliveries('u1', { id: 'e', type: 'contract_uploaded', occurredAt: new Date().toISOString(), transactionId: null, listingId: null, data: {} } as any)).resolves.toBeDefined();
   });
+  it('recording an agent visit with a missing table does not throw', async () => {
+    const { recordAgentVisit } = await import('@/lib/agentVisits');
+    await expect(recordAgentVisit('agent1', 'tx1')).resolves.toBeUndefined();
+    await expect(recordAgentVisit('agent1', null)).resolves.toBeUndefined();
+  });
 });

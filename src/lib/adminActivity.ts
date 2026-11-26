@@ -235,6 +235,39 @@ export async function loadAccountProfile(userId: string) {
   });
   const timeline = events.map((e) => ({ at: e.occurred_at, type: e.type, deal: dealLabel.get(e.transaction_id as string) || null, detail: (e.payload as Row | null)?.name ?? (e.payload as Row | null)?.documentType ?? null }));
 
+  // The agents this person invited to their deals: are they in, how often do they look.
+  const agentLinks = ids.length ? await safe(() => supabaseServer.from('transaction_agents').select('transaction_id, agent_user_id, created_at').in('transaction_id', ids).limit(1000)) : [];
+  const pendingInvites = ids.length ? await safe(() => supabaseServer.from('agent_invites').select('transaction_id, email, status, created_at, accepted_at').in('transaction_id', ids).limit(1000)) : [];
+  const portalIds = [...new Set(agentLinks.map((l) => l.agent_user_id as string))];
+  const visits = portalIds.length ? await safe(() => supabaseServer.from('agent_visits').select('agent_user_id, transaction_id, created_at').in('agent_user_id', portalIds).order('created_at', { ascending: false }).limit(2000)) : [];
+  const agentAuth = new Map<string, { email: string | null; name: string | null; lastSignInAt: string | null; createdAt: string | null }>();
+  for (const aid of portalIds) {
+    const { data: ag } = await supabaseServer.auth.admin.getUserById(aid);
+    agentAuth.set(aid, { email: ag.user?.email || null, name: ((ag.user?.user_metadata as Row | undefined)?.full_name as string) || null, lastSignInAt: ag.user?.last_sign_in_at || null, createdAt: ag.user?.created_at || null });
+  }
+  const monthAgo = Date.now() - 30 * 86400000;
+  const invitedAgents = [
+    ...portalIds.map((aid) => {
+      const a = agentAuth.get(aid)!;
+      const mine = visits.filter((v) => v.agent_user_id === aid);
+      const links = agentLinks.filter((l) => l.agent_user_id === aid);
+      return {
+        status: 'in' as const,
+        email: a.email, name: a.name, joinedAt: a.createdAt, lastSignInAt: a.lastSignInAt,
+        deals: links.map((l) => dealLabel.get(l.transaction_id as string) || 'a deal'),
+        lastVisitAt: (mine[0]?.created_at as string) || null,
+        visits30d: mine.filter((v) => new Date(v.created_at as string).getTime() >= monthAgo).length,
+        visitsTotal: mine.length,
+        recentVisits: mine.slice(0, 12).map((v) => ({ at: v.created_at, deal: v.transaction_id ? dealLabel.get(v.transaction_id as string) || 'a deal' : 'Dashboard' })),
+      };
+    }),
+    ...pendingInvites.filter((i) => i.status !== 'accepted').map((i) => ({
+      status: 'invited' as const, email: i.email as string, name: null, joinedAt: null, lastSignInAt: null,
+      deals: [dealLabel.get(i.transaction_id as string) || 'a deal'], lastVisitAt: null, visits30d: 0, visitsTotal: 0, recentVisits: [] as { at: unknown; deal: string }[],
+      invitedAt: i.created_at as string,
+    })),
+  ];
+
   const agentIds = agents.map((a) => a.id as string);
   const invoices = agentIds.length ? await safe(() => supabaseServer.from('invoices').select('agent_id, transaction_id, listing_id, kind, invoice_number, invoice_date, amount_owed, paid, paid_amount, paid_at, sent_at, refunded_amount, created_at').in('agent_id', agentIds).order('created_at', { ascending: false }).limit(500)) : [];
   const teamRow = membership[0];
@@ -285,6 +318,7 @@ export async function loadAccountProfile(userId: string) {
       agentLoginsOnDeals: new Set(txAgents.map((a) => a.agent_user_id as string)).size, agentInvites: count(invites, 'status'),
       ai: [...aiByFeature.entries()].map(([feature, v]) => ({ feature, ...v })),
     },
+    invitedAgents,
     aiReads,
     aiFailures: aiFailures.map((f) => pick(f, ['feature', 'reason', 'detail', 'file_name', 'file_bytes', 'created_at'])),
     timeline,

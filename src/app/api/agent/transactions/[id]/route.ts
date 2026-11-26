@@ -1,3 +1,4 @@
+import { queueAgentVisit } from '@/lib/agentVisits';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase';
 import { getUserFromRequest, AuthError } from '@/lib/auth';
@@ -19,6 +20,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     const { id: transactionId } = await params;
     await assertAgentOnTransaction(transactionId, user.id);
+    queueAgentVisit(user.id, transactionId);
 
     const { data: transaction, error } = await supabaseServer
       .from('transactions')

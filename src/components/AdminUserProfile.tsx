@@ -60,6 +60,24 @@ export default function AdminUserProfile({ userId }: { userId: string }) {
         {p.team ? <KV rows={[['Team', p.team.name], ['Their role', p.team.role], ['Owner', p.team.isOwner], ['Members', p.team.members], ['Joined', day(p.team.joinedAt)]]} /> : <p className="text-sm text-slate-500">Not on a team</p>}
         <div className="mt-2"><KV rows={[['Agents in their brokerage', counts(p.brokerage.asOwner)], ['Joined a brokerage as agent', p.brokerage.asAgent.length ? p.brokerage.asAgent.map((l: any) => l.status).join(', ') : 'No']]} /></div>
       </Section>
+      <Section title="Agents they invited">
+        {(p.invitedAgents || []).length === 0 ? <Empty /> : (
+          <ul className="text-sm space-y-3">
+            {p.invitedAgents.map((g: any, n: number) => (
+              <li key={n} className="text-slate-300">
+                <div>{g.name || g.email} <span className={g.status === 'in' ? 'text-green-300' : 'text-amber-300'}>· {g.status === 'in' ? 'has an account' : `invited ${day(g.invitedAt)}, not signed up`}</span></div>
+                <div className="text-slate-500">{g.email}{g.deals?.length ? ` · ${g.deals.join('; ')}` : ''}</div>
+                {g.status === 'in' && (
+                  <>
+                    <div>Last visit {when(g.lastVisitAt)} · {g.visits30d} in 30 days · {g.visitsTotal} since tracking began · last sign-in {when(g.lastSignInAt)}</div>
+                    {g.recentVisits.length > 0 && <ul className="text-slate-500">{g.recentVisits.map((v: any, i: number) => <li key={i}>{when(v.at)} · {v.deal}</li>)}</ul>}
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
       <Section title="AI reads (each one)">
         {(p.aiReads || []).length === 0 ? <Empty /> : (
           <ul className="text-sm space-y-0.5">
