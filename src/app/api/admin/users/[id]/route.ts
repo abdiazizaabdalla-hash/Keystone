@@ -133,6 +133,19 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       });
     }
 
+    // Flag an account for review (or clear the flag) with a short note. Visible to admins only; it changes nothing for the user.
+    if (body?.action === 'set_flag') {
+      if (typeof body.flagged !== 'boolean') return NextResponse.json({ error: 'flagged must be true or false' }, { status: 400 });
+      const note = typeof body.note === 'string' ? body.note.trim().slice(0, 300) : '';
+      const { data: flagTarget, error: flagTargetError } = await supabaseServer.auth.admin.getUserById(targetUserId);
+      if (flagTargetError || !flagTarget.user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      if (isPlatformAdmin(flagTarget.user)) return NextResponse.json({ error: 'Admins cannot be flagged' }, { status: 400 });
+      const flag = body.flagged ? { note, at: new Date().toISOString(), by: caller.id } : null;
+      await mergeAppMetadata(targetUserId, { admin_flag: flag });
+      await logAudit(request, caller, body.flagged ? 'admin.flag_user' : 'admin.unflag_user', { entityType: 'user', entityId: targetUserId, metadata: { note } });
+      return NextResponse.json({ id: targetUserId, flag: flag ? { note: flag.note, at: flag.at } : null });
+    }
+
     // Give an agent login (or take away) a workspace of their own: their own transactions,
     // checklists, documents and client portals, on top of working the deals coordinators
     // added them to. Admin-granted only for now; no billing is involved. Switching it off puts
