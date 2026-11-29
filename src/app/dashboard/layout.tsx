@@ -549,7 +549,7 @@ export default function DashboardLayout({
                 aria-current={isActivePath(pathname, item.href) ? 'page' : undefined}
                 className={`block px-4 py-3.5 rounded-xl font-medium transition ${
                   isActivePath(pathname, item.href)
-                    ? 'bg-blue-500/20 text-white'
+                    ? 'bg-blue-600 text-white'
                     : item.label === 'Admin'
                       ? 'text-amber-200 hover:bg-white/5'
                       : 'text-slate-200 hover:bg-white/5'

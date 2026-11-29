@@ -45,7 +45,7 @@ export const anthropicAiClient: AiClient = {
   async propose({ system, prompt, model }) {
     const response = await getAnthropicClient().messages.create({
       model,
-      max_tokens: 1500,
+      max_tokens: 4000,
       system,
       tools: [PROPOSALS_TOOL],
       tool_choice: { type: 'tool', name: PROPOSALS_TOOL.name },

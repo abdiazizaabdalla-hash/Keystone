@@ -56,10 +56,13 @@ function credentials() {
   return { id, secret, basic: Buffer.from(`${id}:${secret}`).toString('base64') };
 }
 
-/** Everyone, or only the people on a short list while the app is being reviewed by Intuit. */
+/**
+ * Everyone, as long as QuickBooks is set up on the server. To go back to a short list (for example while Intuit re-reviews the app),
+ * set QUICKBOOKS_BETA_ONLY=true and put the emails in QUICKBOOKS_BETA_EMAILS.
+ */
 export function quickbooksAvailableFor(email: string | null | undefined): boolean {
   if (!qbConfigured()) return false;
-  if ((process.env.QUICKBOOKS_PUBLIC || '').trim().toLowerCase() === 'true') return true;
+  if ((process.env.QUICKBOOKS_BETA_ONLY || '').trim().toLowerCase() !== 'true') return true;
   const e = (email || '').trim().toLowerCase();
   if (!e) return false;
   return (process.env.QUICKBOOKS_BETA_EMAILS || '')

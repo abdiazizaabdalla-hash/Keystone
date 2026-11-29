@@ -30,6 +30,7 @@ export const ACTION_KINDS = [
   'send_briefing',
   'set_task_due',
   'reopen_task',
+  'send_webhook',
 ] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
 

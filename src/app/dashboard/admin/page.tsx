@@ -40,6 +40,10 @@ interface TCUser {
   last_active_at?: string | null;
   last_active_what?: string | null;
   suspended?: boolean;
+  /** 'agent' for a self-serve agent account (or an admin-granted workspace); 'tc' otherwise. */
+  account_type?: 'agent' | 'tc';
+  /** An admin's review flag, with a short note. */
+  flag?: { note: string; at: string | null } | null;
   trial?: { applies: boolean; expired: boolean; trialEndsAt: string | null } | null;
   // A paid plan given for free until a date: after it, payment is needed. Null = no end date.
   comp?: { expired: boolean; endsAt: string | null } | null;
@@ -78,6 +82,7 @@ export default function AdminPage() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [profileOpen, setProfileOpen] = useState<string | null>(null);
   const [tab, setTab] = useState<'users' | 'activity' | 'ai'>('users');
+  const [userFilter, setUserFilter] = useState<'all' | 'agents' | 'flagged'>('all');
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
@@ -123,6 +128,32 @@ export default function AdminPage() {
       console.error('Error fetching users:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleFlagToggle = async (user: TCUser) => {
+    const flagging = !user.flag;
+    let note = '';
+    if (flagging) {
+      const answer = window.prompt(`Flag ${user.email} for review. Add a short note (what to look at):`, '');
+      if (answer === null) return;
+      note = answer.trim();
+    }
+    setActionLoadingId(user.id);
+    setActionError(null);
+    try {
+      const response = await authFetch(`/api/admin/users/${user.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'set_flag', flagged: flagging, note }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Failed to update the flag');
+      setUsers(prev => prev.map(u => (u.id === user.id ? { ...u, flag: data.flag } : u)));
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Failed to update the flag');
+    } finally {
+      setActionLoadingId(null);
     }
   };
 
@@ -486,6 +517,23 @@ export default function AdminPage() {
       {/* Users Table */}
       <div className="bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
+          <div className="flex flex-wrap items-center gap-2 px-6 py-3 border-b border-slate-600">
+            {([
+              ['all', `All (${users.length})`],
+              ['agents', `Agent accounts (${users.filter(u => u.account_type === 'agent').length})`],
+              ['flagged', `Flagged (${users.filter(u => u.flag).length})`],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setUserFilter(id)}
+                aria-pressed={userFilter === id}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${userFilter === id ? 'bg-blue-600 text-white' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <table className="w-full">
             <thead>
               <tr className="border-b border-slate-600 bg-slate-800/50">
@@ -506,7 +554,7 @@ export default function AdminPage() {
               </tr>
             </thead>
             <tbody>
-              {users.map(user => {
+              {users.filter(u => userFilter === 'agents' ? u.account_type === 'agent' : userFilter === 'flagged' ? !!u.flag : true).map(user => {
                 const agentCount = (user.portal_agents?.length || 0) + (user.agent_profiles?.length || 0);
                 const isOpen = !!expanded[user.id];
                 return (
@@ -534,6 +582,14 @@ export default function AdminPage() {
                     {user.suspended && (
                       <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-900/30 text-red-300">
                         Suspended
+                      </span>
+                    )}
+                    {user.account_type === 'agent' && (
+                      <span className="inline-block mt-1 ml-1 px-2 py-0.5 rounded-full text-xs font-medium bg-teal-900/30 text-teal-300">Agent account</span>
+                    )}
+                    {user.flag && (
+                      <span className="inline-block mt-1 ml-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-900/40 text-amber-300" title={user.flag.note || 'Flagged for review'}>
+                        Flagged{user.flag.note ? `: ${user.flag.note.length > 40 ? `${user.flag.note.slice(0, 39)}…` : user.flag.note}` : ''}
                       </span>
                     )}
                   </td>
@@ -664,6 +720,15 @@ export default function AdminPage() {
                         }`}
                       >
                         {actionLoadingId === user.id ? 'Working…' : user.suspended ? 'Reactivate' : 'Suspend'}
+                      </button>
+                    )}
+                    {!user.is_admin && (
+                      <button
+                        onClick={() => handleFlagToggle(user)}
+                        disabled={actionLoadingId === user.id}
+                        className="ml-2 px-3 py-1.5 rounded-md text-xs font-medium transition disabled:opacity-50 bg-amber-900/30 text-amber-300 hover:bg-amber-900/50"
+                      >
+                        {user.flag ? 'Unflag' : 'Flag'}
                       </button>
                     )}
                     {!user.is_admin && (

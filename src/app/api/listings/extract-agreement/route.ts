@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
     const base64 = Buffer.from(await file.arrayBuffer()).toString('base64');
     const response = await getAnthropicClient().messages.create({
       model: CONTRACT_EXTRACTION_MODEL,
-      max_tokens: 3000,
+      max_tokens: 4000,
       tools: [EXTRACTION_TOOL],
       tool_choice: { type: 'auto' },
       messages: [

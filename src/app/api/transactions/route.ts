@@ -1,4 +1,5 @@
 import { applyRequiredStepsToNewFile } from '@/lib/brokerageRequiredSteps';
+import { isDealLocked } from '@/lib/closedLock';
 import { NextRequest, NextResponse } from 'next/server';
 import { userMayAutomate } from '@/lib/automation/plan';
 import { supabaseServer } from '@/lib/supabase';
@@ -453,6 +454,8 @@ export async function DELETE(request: NextRequest) {
       collaborators: false,
       deniedMessage: 'You do not have permission to delete this transaction',
     });
+
+    if (await isDealLocked(id)) return NextResponse.json({ error: 'This deal is closed and locked, so it cannot be deleted. Reopen it first, with a reason.', code: 'locked' }, { status: 409 });
 
     // Clean up everything tied to this transaction before removing it:
     // uploaded documents (storage files + rows), tasks, and any

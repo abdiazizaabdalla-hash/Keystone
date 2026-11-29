@@ -260,6 +260,32 @@ const notifyUser: Executor = async (action) => {
   return { delivered: true };
 };
 
+/** Sends a message to the owner's own webhook endpoints (Settings > Integrations). Fails visibly when none are set up. */
+const sendWebhook: Executor = async (action) => {
+  await assertOwnsDealOrListing(action);
+  const message = clip(action.inputs.message, 300);
+  if (!message) throw new Error('A webhook step needs a message');
+  const { queueWebhookDeliveries, attemptDelivery } = await import('../webhooks/store');
+  const ids = await queueWebhookDeliveries(action.owner_user_id, {
+    id: action.id, type: 'automation_step', occurredAt: new Date().toISOString(), transactionId: action.transaction_id, listingId: action.listing_id,
+    data: { message, address: clip(action.inputs.address, 300) },
+  });
+  const { postToSlack } = await import('../connections/slack');
+  const { getSlackAccount } = await import('../connections/slack');
+  const slackOn = Boolean((await getSlackAccount(action.owner_user_id))?.status === 'connected');
+  if (ids.length === 0 && !slackOn) throw new Error('Nothing is connected to send this to. Connect Slack or add a webhook in Settings under Integrations.');
+  let sent = 0;
+  for (const id of ids) if ((await attemptDelivery(id)) === 'delivered') sent++;
+  if (slackOn) {
+    const where = clip(action.inputs.address, 300);
+    const err = await postToSlack(action.owner_user_id, `${message}${where ? ` (${where})` : ''}`.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+    if (err && ids.length === 0) throw new Error(err);
+    if (!err) sent++;
+  }
+  // Anything that did not go through now stays queued and is retried by the scheduled job.
+  return { webhooks: ids.length, slack: slackOn, delivered: sent };
+};
+
 /** The one open (or, for reopening, completed) checklist step whose name contains the text. More than one match is refused, never guessed. */
 async function findStep(transactionId: string, taskName: string, completed: boolean): Promise<{ id: string; name: string; due_date: string | null }> {
   const want = taskName.trim().toLowerCase();
@@ -369,6 +395,7 @@ export const actionDeps: ActionDeps = {
     send_briefing: sendBriefing,
     set_task_due: setTaskDue,
     reopen_task: reopenTask,
+    send_webhook: sendWebhook,
   },
 };
 

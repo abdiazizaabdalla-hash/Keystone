@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isDealLocked, LOCKED_MESSAGE } from '@/lib/closedLock';
 import { syncDocumentToChecklist } from '@/lib/documentSync';
 import { supabaseServer } from '@/lib/supabase';
 import { getUserFromRequest, AuthError } from '@/lib/auth';
@@ -360,6 +361,7 @@ export async function PATCH(request: NextRequest) {
     await assertTransactionAccess(doc.transaction_id, user, isAdmin, {
       allowAgent: true,
     });
+    if (await isDealLocked(doc.transaction_id as string)) return NextResponse.json({ error: LOCKED_MESSAGE, code: 'locked' }, { status: 409 });
 
     const updates: Record<string, boolean | string> = {};
     if (isSigned !== undefined) updates.is_signed = isSigned;
@@ -437,6 +439,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     await assertTransactionAccess(doc.transaction_id, user, isAdmin);
+    if (await isDealLocked(doc.transaction_id as string)) return NextResponse.json({ error: LOCKED_MESSAGE, code: 'locked' }, { status: 409 });
 
     const { error: removeError } = await supabaseServer.storage.from(BUCKET).remove([doc.storage_path]);
     if (removeError) console.warn('Warning: storage removal failed, deleting DB row anyway', removeError);

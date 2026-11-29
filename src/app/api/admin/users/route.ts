@@ -229,6 +229,13 @@ export async function GET(request: NextRequest) {
         last_active_at: activity.get(u.id)?.lastActiveAt || u.last_sign_in_at || null,
         last_active_what: activity.get(u.id)?.lastActiveWhat || null,
         suspended,
+        // Self-serve agents (the agent signup, or an admin-granted workspace) are ordinary accounts with an 'agent' persona.
+        account_type: (u.app_metadata as { account_type?: string } | null)?.account_type === 'agent' ? 'agent' : 'tc',
+        // An admin's own review flag on the account (note, who, when). Nothing else reads it.
+        flag: (() => {
+          const f = (u.app_metadata as { admin_flag?: { note?: string; at?: string } | null } | null)?.admin_flag;
+          return f ? { note: typeof f.note === 'string' ? f.note : '', at: typeof f.at === 'string' ? f.at : null } : null;
+        })(),
         trial: trial
           ? { applies: trial.applies, expired: trial.expired, trialEndsAt: trial.trialEndsAt }
           : null,

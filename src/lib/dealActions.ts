@@ -1,4 +1,5 @@
 import { supabaseServer } from './supabase';
+import { isDealLocked, LOCKED_MESSAGE, writeAutoStatus } from './closedLock';
 import { computeDueDates, dueDaysToSpec, normalizeDueDateSpec } from './dueDates';
 import { statusFromTasks } from './transactionStages';
 import { notifyDeal } from './notifications';
@@ -37,6 +38,7 @@ export async function recomputeTaskDueDates(transactionId: string, acceptanceDat
 
 /** Sets one contract date on a deal and refreshes the task due dates that depend on it. */
 export async function setDealDate(transactionId: string, field: 'acceptance_date' | 'closing_date', date: string) {
+  if (await isDealLocked(transactionId)) throw new Error(LOCKED_MESSAGE);
   const { data: tx, error } = await supabaseServer.from('transactions').update({ [field]: date, updated_at: new Date().toISOString() }).eq('id', transactionId).select('acceptance_date, closing_date').single();
   if (error) throw error;
   await recomputeTaskDueDates(transactionId, tx.acceptance_date as string | null, tx.closing_date as string | null);
@@ -47,6 +49,7 @@ export async function setDealDate(transactionId: string, field: 'acceptance_date
 
 /** Marks a step done and keeps the deal's stage in step with the checklist. Returns false if the step is not on that deal. */
 export async function completeTask(transactionId: string, taskId: string, actorUserId: string): Promise<boolean> {
+  if (await isDealLocked(transactionId)) throw new Error(LOCKED_MESSAGE);
   const { data: task } = await supabaseServer.from('tasks').select('id, name, completed').eq('id', taskId).eq('transaction_id', transactionId).maybeSingle();
   if (!task) return false;
   if (!task.completed) {
@@ -64,7 +67,7 @@ export async function completeTask(transactionId: string, taskId: string, actorU
   if (all && tx) {
     const next = statusFromTasks(all as { name: string; completed: boolean }[]);
     if (next && tx.status !== next) {
-      await supabaseServer.from('transactions').update({ status: next, updated_at: new Date().toISOString() }).eq('id', transactionId);
+      await writeAutoStatus(transactionId, next, tx.status as string);
       await notifyDeal({ transactionId, actorUserId, type: 'stage_changed', title: `Stage moved to ${next}` });
       if (next === 'Closed') await emitDealEvent(transactionId, 'deal_closed', {}, `deal_closed:${transactionId}`);
     }
@@ -75,6 +78,7 @@ export async function completeTask(transactionId: string, taskId: string, actorU
 
 /** Unticks a completed step, rolls the deal's stage back to match the checklist, and records the reopening. */
 export async function reopenStep(transactionId: string, taskId: string, actorUserId: string): Promise<boolean> {
+  if (await isDealLocked(transactionId)) throw new Error(LOCKED_MESSAGE);
   const { data: task } = await supabaseServer.from('tasks').select('id, name, completed').eq('id', taskId).eq('transaction_id', transactionId).maybeSingle();
   if (!task) return false;
   if (task.completed) {
@@ -88,7 +92,7 @@ export async function reopenStep(transactionId: string, taskId: string, actorUse
   if (all && tx) {
     const next = statusFromTasks(all as { name: string; completed: boolean }[]);
     if (next && tx.status !== next) {
-      await supabaseServer.from('transactions').update({ status: next, updated_at: new Date().toISOString() }).eq('id', transactionId);
+      await writeAutoStatus(transactionId, next, tx.status as string);
       await notifyDeal({ transactionId, actorUserId, type: 'stage_changed', title: `Stage moved to ${next}` });
     }
   }

@@ -14,9 +14,9 @@ export async function GET(request: NextRequest) {
   const stateToken = searchParams.get('state');
   const oauthError = searchParams.get('error');
 
-  // A state token minted for QuickBooks must never be accepted here.
+  // A state token minted for QuickBooks or Slack must never be accepted here.
   const verified = stateToken ? verifyOAuthState(stateToken) : null;
-  const state = verified && verified.from !== 'quickbooks' ? verified : null;
+  const state = verified && verified.from !== 'quickbooks' && verified.from !== 'slack' ? verified : null;
   const finalPage =
     state?.from === 'onboarding'
       ? '/onboarding'

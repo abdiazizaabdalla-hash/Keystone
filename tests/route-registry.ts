@@ -12,6 +12,20 @@ export interface RouteEntry {
 }
 
 export const ROUTES: Record<string, RouteEntry> = {
+  '/api/integrations/api-keys': { kind: 'session', methods: ['GET', 'POST'], why: 'A Pro or Team owner manages their own keys; every query is keyed on the caller id; the key is shown once and only a hash is stored.', collaboratorWrites: 'Refuses free agent portal logins (requireSlackOwner calls assertNotCollaborator).' },
+  '/api/integrations/api-keys/[id]': { kind: 'session', methods: ['DELETE'], why: 'Revokes one of the caller\'s own keys; matched on owner_user_id.', collaboratorWrites: 'Refuses free agent portal logins (requireSlackOwner calls assertNotCollaborator).' },
+  '/api/integrations/webhooks': { kind: 'session', methods: ['GET', 'POST'], why: 'A Pro or Team owner manages their own webhook endpoints; https only, never internal addresses; secret shown once.', collaboratorWrites: 'Refuses free agent portal logins (requireSlackOwner calls assertNotCollaborator).' },
+  '/api/integrations/webhooks/[id]': { kind: 'session', methods: ['PATCH', 'DELETE', 'POST'], why: 'Each action first checks the endpoint belongs to the caller (404 otherwise); POST sends a test event.', collaboratorWrites: 'Refuses free agent portal logins (requireSlackOwner calls assertNotCollaborator).' },
+  '/api/v1/deals': { kind: 'token', methods: ['GET'], why: 'Public read-only API; authenticated by an API key (hashed lookup) and returns only the key owner\'s deals.' },
+  '/api/v1/deals/[id]': { kind: 'token', methods: ['GET'], why: 'Public read-only API; API key must own the deal, otherwise 404.' },
+  '/api/integrations/slack/start': { kind: 'session', methods: ['POST'], why: 'Starts the Slack sign-in for the caller only.', collaboratorWrites: 'Refuses free agent portal logins (requireSlackOwner calls assertNotCollaborator).' },
+  '/api/integrations/slack/callback': { kind: 'oauth-callback', methods: ['GET'], why: 'Slack redirect; verifies the signed state parameter and refuses a state minted for Google or QuickBooks.' },
+  '/api/integrations/slack/status': { kind: 'session', methods: ['GET'], why: 'The caller\'s own Slack connection and settings; no token is returned.' },
+  '/api/integrations/slack/channels': { kind: 'session', methods: ['GET'], why: 'Public channel names from the caller\'s own connected workspace.' },
+  '/api/integrations/slack/config': { kind: 'session', methods: ['PUT'], why: 'Saves the caller\'s own channel and event choices.', collaboratorWrites: 'Refuses free agent portal logins (requireSlackOwner calls assertNotCollaborator).' },
+  '/api/integrations/slack/test': { kind: 'session', methods: ['POST'], why: 'Posts a fixed sample message to the caller\'s own chosen channel.', collaboratorWrites: 'Refuses free agent portal logins (requireSlackOwner calls assertNotCollaborator).' },
+  '/api/integrations/slack/disconnect': { kind: 'session', methods: ['POST'], why: 'Revokes and removes the caller\'s own Slack connection.', collaboratorWrites: 'Refuses free agent portal logins (requireSlackOwner calls assertNotCollaborator).' },
+  '/api/push/subscribe': { kind: 'session', methods: ['POST', 'DELETE'], why: 'Saves or removes one of the caller\'s own devices for push notifications; rows are keyed on the caller id and only https push endpoints are accepted.', collaboratorWrites: 'Anyone may get alerts on their own devices; it only ever touches their own rows.' },
   '/api/account/delete-request': { kind: 'session', methods: ['POST'], collaboratorWrites: "Anyone may ask to delete their own account." },
   '/api/account/export': { kind: 'session', methods: ['GET'] },
   '/api/account/summary': { kind: 'session', methods: ['GET'] },

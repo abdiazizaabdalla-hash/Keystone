@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PUBLIC_PLANS } from '@/lib/plans';
+import { AGENT_SELF_SERVE_PUBLIC } from '@/lib/agentSelfServe';
 
 // Agents are on the same two plans, at the same prices, as every Relay user: Starter and Pro. Read straight from plans.ts so the two never drift apart.
 const AGENT_DESCRIPTION: Record<string, string> = {
@@ -16,7 +17,7 @@ export default function AgentPlanCards() {
           <h3 className="font-display text-2xl font-semibold text-slate-100 mb-2">{plan.name}</h3>
           <p className="text-sm text-slate-400 mb-6 min-h-[2.5rem]">{AGENT_DESCRIPTION[plan.id] ?? plan.description}</p>
           <p className="mb-6"><span className="text-4xl font-display font-semibold text-slate-100">{plan.price}</span><span className="text-slate-400 ml-1">{plan.period}</span></p>
-          <Link href={`/auth?mode=signup&plan=${plan.id}`} className={`block text-center py-3 rounded-lg font-semibold transition mb-8 ${plan.popular ? 'bg-blue-500 hover:bg-blue-400 text-white' : 'border border-slate-600 text-slate-200 hover:border-slate-500'}`}>
+          <Link href={`/auth?mode=signup&plan=${plan.id}${AGENT_SELF_SERVE_PUBLIC ? '&as=agent' : ''}`} className={`block text-center py-3 rounded-lg font-semibold transition mb-8 ${plan.popular ? 'bg-blue-500 hover:bg-blue-400 text-white' : 'border border-slate-600 text-slate-200 hover:border-slate-500'}`}>
             {plan.id === 'starter' ? 'Start free' : `Start ${plan.name}`}
           </Link>
           <ul className="space-y-3">

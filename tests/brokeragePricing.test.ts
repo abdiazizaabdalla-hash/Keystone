@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BROKERAGE_PRICING, estimatedMonthly, extraAgents } from '@/lib/brokeragePricing';
+import { BROKERAGE_PRICING, cheaperTier, estimatedMonthly, extraAgents } from '@/lib/brokeragePricing';
 import { BROKERAGE_TIERS } from '@/lib/marketingPricing';
 import { brokerageHas, resolveAgentAccess } from '@/lib/tiers';
 
@@ -21,6 +21,24 @@ describe('brokerage pricing', () => {
     expect(BROKERAGE_TIERS.basic.price).toBe(`$${BROKERAGE_PRICING.basic.base}`);
     expect(BROKERAGE_TIERS.pro.agents).toBe(BROKERAGE_PRICING.pro.includedAgents);
     expect(BROKERAGE_TIERS.extraAgent).toEqual({ basic: '$15', pro: '$20' });
+  });
+});
+
+describe('which tier costs less', () => {
+  it('Basic up to 16 agents, Pro from 17 to 50, a tie at 50, then Basic again', () => {
+    expect(cheaperTier(10).tier).toBe('basic');
+    expect(cheaperTier(16)).toMatchObject({ tier: 'basic', basic: 189, pro: 199, saving: 10 });
+    expect(cheaperTier(17)).toMatchObject({ tier: 'pro', basic: 204, pro: 199, saving: 5 });
+    expect(cheaperTier(25)).toMatchObject({ tier: 'pro', basic: 324, pro: 199, saving: 125 });
+    expect(cheaperTier(50)).toMatchObject({ tier: 'pro', saving: 0 });
+    expect(cheaperTier(51)).toMatchObject({ tier: 'basic', basic: 714, pro: 719, saving: 5 });
+    expect(cheaperTier(100)).toMatchObject({ basic: 1449, pro: 1699 });
+  });
+  it('is the same answer the published copy gives', () => {
+    // The site says Pro costs less from 17 to 50 agents. If a price changes, this fails and the copy must be revisited.
+    for (let n = 17; n <= 50; n++) expect(cheaperTier(n).tier).toBe('pro');
+    for (let n = 1; n <= 16; n++) expect(cheaperTier(n).tier).toBe('basic');
+    for (let n = 51; n <= 300; n++) expect(cheaperTier(n).tier).toBe('basic');
   });
 });
 

@@ -20,3 +20,18 @@ export function estimatedMonthly(tier: BrokerageTierId, agentCount: number): num
   const p = BROKERAGE_PRICING[tier];
   return p.base + extraAgents(tier, agentCount) * p.extraAgent;
 }
+
+/**
+ * Which tier costs less for an office of this many agents. Basic is cheaper up to 16 agents; from 17 up to 50 Pro costs less
+ * (its price is flat for the first 25); at exactly 50 they cost the same, and past 50 Basic is $5 an agent cheaper again because
+ * Pro's extra agents also carry an Agent Pro workspace. A tie goes to Pro, which has more in it. This is copy and guidance only:
+ * it never changes what anyone is billed.
+ */
+export function cheaperTier(agentCount: number): { tier: BrokerageTierId; basic: number; pro: number; saving: number } {
+  const basic = estimatedMonthly('basic', agentCount);
+  const pro = estimatedMonthly('pro', agentCount);
+  return { tier: pro <= basic ? 'pro' : 'basic', basic, pro, saving: Math.abs(basic - pro) };
+}
+
+/** Offices above this size are invited to talk to Relay instead of reading a price off the page. */
+export const TALK_TO_US_ABOVE_AGENTS = 100;

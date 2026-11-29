@@ -157,6 +157,11 @@ const cents = (n: unknown) => (typeof n === 'number' ? Math.round(n) / 100 : nul
  * invoices and commissions (amounts, no client names), usage counts, and the recent audit trail with IP addresses.
  * Never message text, document contents, client names or contact details.
  */
+/** The output cap each AI feature is called with; a read that used all of it was probably cut short. */
+function feature2limit(feature: string): number | null {
+  return feature === 'contract' ? 2000 : null; // contract reads used a 2,000 cap until it was raised to 4,000; older rows at 2,000 were cut short
+}
+
 export async function loadAccountProfile(userId: string) {
   const { data: au } = await supabaseServer.auth.admin.getUserById(userId);
   const u = au.user;
@@ -212,12 +217,56 @@ export async function loadAccountProfile(userId: string) {
     safe(() => supabaseServer.from('doc_templates').select('kind, archived, use_count').eq('owner_user_id', userId).limit(1000)),
     safe(() => supabaseServer.from('calendar_feed_tokens').select('created_at').eq('user_id', userId).limit(1)),
     safe(() => supabaseServer.from('notifications').select('read_at, created_at').eq('recipient_user_id', userId).limit(2000)),
-    safe(() => supabaseServer.from('ai_usage').select('feature, input_tokens, output_tokens, created_at').eq('user_id', userId).limit(5000)),
+    safe(() => supabaseServer.from('ai_usage').select('feature, model, input_tokens, output_tokens, created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(5000)),
     safe(() => supabaseServer.from('audit_log').select('action, created_at, ip, user_agent').eq('actor_id', userId).order('created_at', { ascending: false }).limit(60)),
     safe(() => supabaseServer.from('deal_commissions').select('transaction_id, statement_number, status, gross_cents, agent_net_cents, brokerage_net_cents, accepted_at, paid_on, updated_at').eq('owner_user_id', userId).limit(500)),
     inTx('transaction_agents', 'transaction_id, agent_user_id'),
     inTx('agent_invites', 'transaction_id, status, created_at, accepted_at'),
   ]);
+
+  // Every AI read, newest first, plus the failures and the recent happenings on their deals (counts and names only, never contents).
+  const aiFailures = await safe(() => supabaseServer.from('ai_read_failures').select('feature, reason, detail, file_name, file_bytes, created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(30));
+  const events = ids.length ? await safe(() => supabaseServer.from('transaction_events').select('type, occurred_at, transaction_id, payload').in('transaction_id', ids).order('occurred_at', { ascending: false }).limit(80)) : [];
+  const dealLabel = new Map(deals.map((d) => [d.id as string, (d.property_address as string) || (d.file_number as string) || 'a deal']));
+  const aiReads = ai.slice(0, 60).map((r, i, all) => {
+    // The same size of input again within a day almost always means the same file was read again.
+    const repeat = all.slice(i + 1).some((o) => o.input_tokens === r.input_tokens && o.feature === r.feature && Math.abs(new Date(r.created_at as string).getTime() - new Date(o.created_at as string).getTime()) < 86400000);
+    return { at: r.created_at, feature: r.feature, model: r.model, inputTokens: r.input_tokens, outputTokens: r.output_tokens, repeatOfEarlier: repeat, hitOutputLimit: feature2limit(r.feature as string) !== null && (r.output_tokens as number) >= (feature2limit(r.feature as string) as number) };
+  });
+  const timeline = events.map((e) => ({ at: e.occurred_at, type: e.type, deal: dealLabel.get(e.transaction_id as string) || null, detail: (e.payload as Row | null)?.name ?? (e.payload as Row | null)?.documentType ?? null }));
+
+  // The agents this person invited to their deals: are they in, how often do they look.
+  const agentLinks = ids.length ? await safe(() => supabaseServer.from('transaction_agents').select('transaction_id, agent_user_id, created_at').in('transaction_id', ids).limit(1000)) : [];
+  const pendingInvites = ids.length ? await safe(() => supabaseServer.from('agent_invites').select('transaction_id, email, status, created_at, accepted_at').in('transaction_id', ids).limit(1000)) : [];
+  const portalIds = [...new Set(agentLinks.map((l) => l.agent_user_id as string))];
+  const visits = portalIds.length ? await safe(() => supabaseServer.from('agent_visits').select('agent_user_id, transaction_id, created_at').in('agent_user_id', portalIds).order('created_at', { ascending: false }).limit(2000)) : [];
+  const agentAuth = new Map<string, { email: string | null; name: string | null; lastSignInAt: string | null; createdAt: string | null }>();
+  for (const aid of portalIds) {
+    const { data: ag } = await supabaseServer.auth.admin.getUserById(aid);
+    agentAuth.set(aid, { email: ag.user?.email || null, name: ((ag.user?.user_metadata as Row | undefined)?.full_name as string) || null, lastSignInAt: ag.user?.last_sign_in_at || null, createdAt: ag.user?.created_at || null });
+  }
+  const monthAgo = Date.now() - 30 * 86400000;
+  const invitedAgents = [
+    ...portalIds.map((aid) => {
+      const a = agentAuth.get(aid)!;
+      const mine = visits.filter((v) => v.agent_user_id === aid);
+      const links = agentLinks.filter((l) => l.agent_user_id === aid);
+      return {
+        status: 'in' as const,
+        email: a.email, name: a.name, joinedAt: a.createdAt, lastSignInAt: a.lastSignInAt,
+        deals: links.map((l) => dealLabel.get(l.transaction_id as string) || 'a deal'),
+        lastVisitAt: (mine[0]?.created_at as string) || null,
+        visits30d: mine.filter((v) => new Date(v.created_at as string).getTime() >= monthAgo).length,
+        visitsTotal: mine.length,
+        recentVisits: mine.slice(0, 12).map((v) => ({ at: v.created_at, deal: v.transaction_id ? dealLabel.get(v.transaction_id as string) || 'a deal' : 'Dashboard' })),
+      };
+    }),
+    ...pendingInvites.filter((i) => i.status !== 'accepted').map((i) => ({
+      status: 'invited' as const, email: i.email as string, name: null, joinedAt: null, lastSignInAt: null,
+      deals: [dealLabel.get(i.transaction_id as string) || 'a deal'], lastVisitAt: null, visits30d: 0, visitsTotal: 0, recentVisits: [] as { at: unknown; deal: string }[],
+      invitedAt: i.created_at as string,
+    })),
+  ];
 
   const agentIds = agents.map((a) => a.id as string);
   const invoices = agentIds.length ? await safe(() => supabaseServer.from('invoices').select('agent_id, transaction_id, listing_id, kind, invoice_number, invoice_date, amount_owed, paid, paid_amount, paid_at, sent_at, refunded_amount, created_at').in('agent_id', agentIds).order('created_at', { ascending: false }).limit(500)) : [];
@@ -269,6 +318,10 @@ export async function loadAccountProfile(userId: string) {
       agentLoginsOnDeals: new Set(txAgents.map((a) => a.agent_user_id as string)).size, agentInvites: count(invites, 'status'),
       ai: [...aiByFeature.entries()].map(([feature, v]) => ({ feature, ...v })),
     },
+    invitedAgents,
+    aiReads,
+    aiFailures: aiFailures.map((f) => pick(f, ['feature', 'reason', 'detail', 'file_name', 'file_bytes', 'created_at'])),
+    timeline,
     audit: audit.map((a) => ({ action: a.action, at: a.created_at, ip: a.ip, device: String(a.user_agent || '').replace(/^Mozilla\/5\.0 /, '').slice(0, 70) })),
   };
 }

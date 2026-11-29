@@ -93,7 +93,7 @@ const FAQS: { category: string; q: string; a: string }[] = [
   {
     category: 'Brokerages',
     q: 'What does a brokerage pay?',
-    a: 'Brokerage Basic is $99 a month for up to 10 agents and Brokerage Pro is $199 a month for up to 25. Extra agents are $15 a month each on Basic and $20 on Pro. Prices shown are the recurring price; during the pilot nothing is charged. Agents you include are covered by the brokerage plan.',
+    a: 'Brokerage Basic is $99 a month for up to 10 agents and Brokerage Pro is $199 a month for up to 25. Extra agents are $15 a month each on Basic and $20 on Pro. Pro’s price is flat for its first 25 agents, so with 17 to 50 agents Pro costs less than Basic; past 50 agents Basic is $5 an agent cheaper, because every Pro agent also gets a Pro workspace. Over 100 agents, contact us. Prices shown are the recurring price; during the pilot nothing is charged. Agents you include are covered by the brokerage plan.',
   },
   {
     category: 'Brokerages',

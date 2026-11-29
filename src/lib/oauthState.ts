@@ -14,14 +14,14 @@ import crypto from 'crypto';
  * and it's required for the OAuth flow to work at all anyway.
  */
 function getStateSecret(): string {
-  const secret = process.env.GOOGLE_CLIENT_SECRET || process.env.QUICKBOOKS_CLIENT_SECRET;
+  const secret = process.env.GOOGLE_CLIENT_SECRET || process.env.QUICKBOOKS_CLIENT_SECRET || process.env.SLACK_CLIENT_SECRET;
   if (!secret) {
     throw new Error('No OAuth client secret is set — cannot start an OAuth flow');
   }
   return secret;
 }
 
-export type OAuthReturnTo = 'settings' | 'onboarding' | 'agent' | 'quickbooks' | 'calendar';
+export type OAuthReturnTo = 'settings' | 'onboarding' | 'agent' | 'quickbooks' | 'calendar' | 'slack';
 
 interface OAuthStatePayload {
   userId: string;
@@ -53,7 +53,7 @@ export function verifyOAuthState(token: string): { userId: string; from: OAuthRe
     const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as Partial<OAuthStatePayload>;
     if (typeof payload.userId !== 'string' || typeof payload.exp !== 'number') return null;
     if (Date.now() > payload.exp) return null;
-    return { userId: payload.userId, from: payload.from === 'onboarding' || payload.from === 'agent' || payload.from === 'quickbooks' || payload.from === 'calendar' ? payload.from : 'settings' };
+    return { userId: payload.userId, from: payload.from === 'onboarding' || payload.from === 'agent' || payload.from === 'quickbooks' || payload.from === 'calendar' || payload.from === 'slack' ? payload.from : 'settings' };
   } catch {
     return null;
   }
