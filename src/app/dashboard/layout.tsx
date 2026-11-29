@@ -370,7 +370,7 @@ export default function DashboardLayout({
             router.replace('/dashboard');
             return;
           }
-          savePersona({ accountType: data.accountType === 'agent' ? 'agent' : 'tc', coordinationMode: data.coordinationMode ?? null, workspace: Boolean(data.agentWorkspace) });
+          savePersona({ accountType: data.accountType === 'agent' ? 'agent' : 'tc', coordinationMode: data.coordinationMode ?? null, workspace: Boolean(data.agentWorkspace) || data.accountType === 'agent' });
           setHasWorkspace(Boolean(data.agentWorkspace));
           setFromBrokerage(data.agentLevel === 'basic' || data.inBrokerage === true);
           setReadOnly(data.readOnly === true);
@@ -442,10 +442,10 @@ export default function DashboardLayout({
   // A broker (or an administrator they added) also gets Compliance and Reports, right after the everyday pages.
   const brokerDesk = brokerOwner === true || brokerageAdmin?.delegated === true || teamOwner === true;
   const baseNav: { href: string; label: string; icon: string }[] = PRIMARY_NAV.filter((i) => {
-    if (i.href === '/dashboard/invoices') return !(isAgentAccount && !hasWorkspace);
+    if (i.href === '/dashboard/invoices') return true; // a self-serve agent runs their own deals, so invoices, automations and templates are theirs too
     // A broker's Automations are the brokerage's own rules, so they do not depend on the agent automation feature.
     if (i.href === '/dashboard/automations' && (brokerOperator === true || teamOwner === true)) return true;
-    if (i.href === '/dashboard/automations') return isFeatureOnClient('automation') && automationAllowed && !(isAgentAccount && !hasWorkspace);
+    if (i.href === '/dashboard/automations') return isFeatureOnClient('automation') && automationAllowed;
     return true;
   });
   // Layout: the sidebar holds the day-to-day work on a deal (Home to Invoices, plus Contacts). The top banner holds how the
@@ -462,7 +462,7 @@ export default function DashboardLayout({
         ]
       : []),
     ...baseNav.filter((i) => i.href === '/dashboard/automations'),
-    ...(isFeatureOnClient('templates') && !(isAgentAccount && !hasWorkspace) ? [{ href: '/dashboard/templates', label: 'Templates', icon: 'templates' }] : []),
+    ...(isFeatureOnClient('templates') ? [{ href: '/dashboard/templates', label: 'Templates', icon: 'templates' }] : []),
     ...(isTeamPlan(plan) || agentCollaborate ? [{ href: '/dashboard/collaborate', label: 'Collaborate', icon: 'collaborate', badge: collaborateUnread }] : []),
     ...(showAgentsNav ? [{ href: '/dashboard/agents', label: 'Agents', icon: 'agents' }] : []),
     ...(brokerageAdmin?.delegated ? [{ href: '/dashboard/brokerage-admin', label: 'Brokerage agents', icon: 'collaborate' }] : []),
@@ -746,7 +746,7 @@ export default function DashboardLayout({
         {children}
       <ToastHost />
       </div>
-      {isFeatureOnClient('automation') && automationAllowed && brokerOperator !== true && !(isAgentAccount && !hasWorkspace) && <ApprovalPopup />}
+      {isFeatureOnClient('automation') && automationAllowed && brokerOperator !== true && <ApprovalPopup />}
       {guideKind && brokerOwner === true && (
         <BrokerageWelcome
           onClose={(done) => {
