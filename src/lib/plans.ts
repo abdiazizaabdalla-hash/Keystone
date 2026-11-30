@@ -100,6 +100,7 @@ const PRO_FEATURES = [
   'QuickBooks Online connection, plus invoice import and export',
   'Custom checklist templates with required-step flags',
   'Automations: reminders and follow-ups that run for you',
+  'API keys, webhooks and Zapier steps, to connect Relay to other tools',
   'Admin dashboard access',
   'Priority support',
 ];

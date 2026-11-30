@@ -22,6 +22,7 @@ const SHARED_ROWS: Row[] = [
   { feature: 'QuickBooks Online connection, import and export', cells: [true, true] },
   { feature: 'Custom checklist templates', cells: [false, true] },
   { feature: 'Automations (reminders and follow-ups that run for you)', cells: [false, true] },
+  { feature: 'API keys, webhooks and Zapier steps', cells: [false, true] },
   { feature: 'Admin dashboard', cells: [false, true] },
 ];
 const AGENT_ROWS: Row[] = SHARED_ROWS;
