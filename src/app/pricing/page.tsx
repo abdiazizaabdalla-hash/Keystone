@@ -19,6 +19,7 @@ const SHARED_ROWS: Row[] = [
   { feature: 'Listings, offers and showings', cells: [true, true] },
   { feature: 'Documents, e-signature and deal email', cells: [true, true] },
   { feature: 'Invoicing, other invoices and archive', cells: [true, true] },
+  { feature: 'QuickBooks Online connection, import and export', cells: [true, true] },
   { feature: 'Custom checklist templates', cells: [false, true] },
   { feature: 'Automations (reminders and follow-ups that run for you)', cells: [false, true] },
   { feature: 'Admin dashboard', cells: [false, true] },

@@ -97,7 +97,7 @@ const PRO_FEATURES = [
   'Listings, offers and showings, converted to a deal in one click',
   'Document uploads per checklist step',
   'Calendar link for Google, Outlook and Apple, plus CSV deal import',
-  'QuickBooks invoice import and export',
+  'QuickBooks Online connection, plus invoice import and export',
   'Custom checklist templates with required-step flags',
   'Automations: reminders and follow-ups that run for you',
   'Admin dashboard access',
@@ -126,7 +126,7 @@ export const PLANS: Plan[] = [
       'Document and email templates, ready-made and your own',
       'Document uploads per checklist step',
       'Calendar link for Google, Outlook and Apple, plus CSV deal import',
-      'Manual invoicing, with QuickBooks import and export',
+      'Manual invoicing, with a QuickBooks Online connection plus import and export',
     ],
     limits: {
       maxActiveTransactions: null,
