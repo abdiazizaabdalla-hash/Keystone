@@ -10,6 +10,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import AutomationSettingsCard from '@/components/AutomationSettingsCard';
+import DealWorkflowCard from '@/components/DealWorkflowCard';
 import IntegrationsCard from '@/components/IntegrationsCard';
 import ConnectedAccountsCard from '@/components/ConnectedAccountsCard';
 import AppInstallCard from '@/components/AppInstallCard';
@@ -708,6 +709,7 @@ function SettingsContent() {
           {(!isAgentAcct || agentHasPro) && <IntegrationsCard />}
         </div>
         <div className={tab === 'workflow' ? 'space-y-6' : 'hidden'}>
+          {(!isAgentAcct || agentHasPro) && <DealWorkflowCard />}
           {(!isAgentAcct || agentHasPro) && <AutomationSettingsCard />}
         </div>
 

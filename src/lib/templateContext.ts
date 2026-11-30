@@ -19,6 +19,7 @@ export interface DealForTemplates {
   id: string;
   address: string;
   state: string | null;
+  dealType: string | null;
   fileNumber: string;
   price: number | null;
   status: string;
@@ -43,6 +44,7 @@ export async function loadDealForTemplates(transactionId: string): Promise<DealF
     id: tx.id as string,
     address: (tx.property_address as string) || '',
     state: (tx.property_state as string | null) ?? stateFromAddress(tx.property_address as string),
+    dealType: ((tx.deal_type as string | null) || '').trim() || null,
     fileNumber: (tx.file_number as string) || '',
     price: typeof tx.purchase_price === 'number' ? tx.purchase_price : tx.purchase_price ? Number(tx.purchase_price) : null,
     status: (tx.status as string) || '',
@@ -79,6 +81,7 @@ export function buildMergeContext(deal: DealForTemplates, me: { name: string; em
     tc_name: me.name,
     property_address: deal.address,
     property_state: deal.state ?? '',
+    deal_type: deal.dealType ?? '',
     file_number: deal.fileNumber,
     purchase_price: money(deal.price),
     closing_date: longDate(deal.closingDate),

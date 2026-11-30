@@ -10,6 +10,7 @@ import { authFetch, AuthRequiredError } from '@/lib/authClient';
 import { DueDateSpec } from '@/lib/dueDates';
 import { readPersona } from '@/lib/persona';
 import InvitePersonModal, { type PickedPerson } from '@/components/InvitePersonModal';
+import { BUILT_IN_DEAL_TYPES, dealStateFor, matchChecklistRule, type DealWorkflowSettings } from '@/lib/dealWorkflow';
 import ApplyAutomations, { applyAutomations } from '@/components/ApplyAutomations';
 
 interface Agent {
@@ -50,7 +51,12 @@ export default function NewTransactionPage() {
     acceptanceDate: '',
     closingDate: '',
     templateId: BASELINE_TEMPLATE_ID,
+    dealType: '',
   });
+  // The owner's deal types and checklist rules. A rule picks the checklist on its own until someone chooses one by hand.
+  const [workflow, setWorkflow] = useState<DealWorkflowSettings | null>(null);
+  const [templatePicked, setTemplatePicked] = useState(false);
+  const [autoPickNote, setAutoPickNote] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   // Whether the agent is emailed a portal invite when the deal is created (turn off to invite them yourself later).
@@ -131,6 +137,32 @@ export default function NewTransactionPage() {
       // Ignore -- same as checkAiAvailability above.
     }
   };
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await authFetch('/api/deal-workflow');
+        if (res.ok) setWorkflow((await res.json()) as DealWorkflowSettings);
+      } catch {
+        // Deal types are optional; the form works without them.
+      }
+    })();
+  }, []);
+
+  // Picks the checklist from the deal type and state when a rule fits, until someone chooses one by hand.
+  useEffect(() => {
+    if (templatePicked || !workflow || workflow.rules.length === 0 || templates.length === 0) return;
+    const state = dealStateFor(undefined, formData.propertyAddress);
+    const rule = matchChecklistRule(workflow.rules, { dealType: formData.dealType || null, state });
+    const target = rule && templates.some((t) => t.id === rule.templateId) ? rule.templateId : null;
+    if (target) {
+      setFormData((prev) => (prev.templateId === target ? prev : { ...prev, templateId: target }));
+      const name = templates.find((t) => t.id === target)?.name;
+      setAutoPickNote(`Chosen automatically${formData.dealType ? ` for ${formData.dealType}` : ''}${state ? ` in ${state}` : ''}: ${name}`);
+    } else {
+      setAutoPickNote('');
+    }
+  }, [workflow, templates, formData.dealType, formData.propertyAddress, templatePicked]);
 
   // Applies the team's default template exactly once, as soon as both
   // it and the template list are in hand -- never again after that, so
@@ -342,6 +374,7 @@ export default function NewTransactionPage() {
           acceptanceDate: formData.acceptanceDate || null,
           closingDate: formData.closingDate || null,
           templateId: formData.templateId,
+          dealType: formData.dealType || undefined,
           inviteAgent: soloAgentId ? false : giveAccess,
           allowDuplicate,
         }),
@@ -807,6 +840,27 @@ export default function NewTransactionPage() {
             </div>
           </div>
 
+          {/* Deal type: tags the deal, and can choose the checklist and which emails apply */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-200 mb-3" htmlFor="dealType">Deal type <span className="text-slate-500 font-normal">(optional)</span></label>
+            <select
+              id="dealType"
+              name="dealType"
+              value={formData.dealType}
+              onChange={handleChange}
+              className="w-full bg-slate-600 border border-slate-600 hover:border-slate-500 focus:border-blue-500 rounded-lg px-4 py-3 text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition"
+            >
+              <option value="">Not set</option>
+              {[...BUILT_IN_DEAL_TYPES, ...(workflow?.customTypes ?? [])].map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+            <p className="text-xs text-slate-400 mt-2">
+              Short sale, cash, REO and so on. Your checklist and email rules can use it.{' '}
+              <Link href="/dashboard/settings" className="text-blue-400 hover:text-blue-300 transition">Set up deal types</Link>
+            </p>
+          </div>
+
           {/* Checklist Template */}
           {canUseCustomTemplates && (
             <div>
@@ -821,7 +875,11 @@ export default function NewTransactionPage() {
               <select
                 name="templateId"
                 value={formData.templateId}
-                onChange={handleChange}
+                onChange={(e) => {
+                  setTemplatePicked(true);
+                  setAutoPickNote('');
+                  handleChange(e);
+                }}
                 className="w-full bg-slate-600 border border-slate-600 hover:border-slate-500 focus:border-blue-500 rounded-lg px-4 py-3 text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition"
               >
                 {templates.map((template) => {
@@ -835,6 +893,7 @@ export default function NewTransactionPage() {
                   );
                 })}
               </select>
+              {autoPickNote && <p className="text-xs text-emerald-300 mt-2">{autoPickNote}</p>}
               <p className="text-xs text-slate-400 mt-2">
                 Choose which checklist this deal starts with.{' '}
                 <Link href="/dashboard/settings" className="text-blue-400 hover:text-blue-300 transition">

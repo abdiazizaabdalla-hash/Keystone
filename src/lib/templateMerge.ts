@@ -10,6 +10,7 @@ export interface MergeContext {
   tc_name?: string;
   property_address?: string;
   property_state?: string;
+  deal_type?: string;
   file_number?: string;
   purchase_price?: string;
   closing_date?: string;
@@ -27,6 +28,7 @@ export const MERGE_FIELDS: { key: keyof MergeContext; label: string }[] = [
   { key: 'tc_name', label: 'Coordinator name' },
   { key: 'property_address', label: 'Property address' },
   { key: 'property_state', label: 'State' },
+  { key: 'deal_type', label: 'Deal type' },
   { key: 'file_number', label: 'File number' },
   { key: 'purchase_price', label: 'Purchase price' },
   { key: 'closing_date', label: 'Closing date' },

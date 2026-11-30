@@ -125,3 +125,7 @@ revoke all on table public.agent_visits from anon, authenticated;
 
 -- Closed-deal lock (72-hour undo window, then the file locks). Deals closed before this runs are never locked.
 alter table transactions add column if not exists closed_at timestamptz;
+
+-- Deal types: tag a deal (Short Sale, REO, Cash...); email rules can be limited to some types.
+alter table transactions add column if not exists deal_type text;
+alter table template_rules add column if not exists deal_types text[] not null default '{}';

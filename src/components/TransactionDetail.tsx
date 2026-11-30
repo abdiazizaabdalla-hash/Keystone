@@ -9,6 +9,7 @@ import ClientMessagesPanel from '@/components/ClientMessagesPanel';
 import ClientShareCard from '@/components/ClientShareCard';
 import AddCoordinatorModal from '@/components/AddCoordinatorModal';
 import InvitePersonModal from '@/components/InvitePersonModal';
+import { BUILT_IN_DEAL_TYPES } from '@/lib/dealWorkflow';
 import CoordinatorStatus from '@/components/CoordinatorStatus';
 import UseTemplateModal from '@/components/UseTemplateModal';
 import DealStateDocs from '@/components/DealStateDocs';
@@ -58,6 +59,7 @@ interface Transaction {
   /** When the deal was marked Closed; the 72-hour undo window and the lock count from here (lib/closedLockCore.ts). */
   closed_at?: string | null;
   property_state?: string | null;
+  deal_type?: string | null;
   inbound_token?: string | null;
   /** Someone else owns this deal and added you to it. */
   shared?: boolean;
@@ -379,7 +381,18 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
-  const [savingDateField, setSavingDateField] = useState<'acceptanceDate' | 'closingDate' | 'propertyState' | null>(null);
+  const [savingDateField, setSavingDateField] = useState<'acceptanceDate' | 'closingDate' | 'propertyState' | 'dealType' | null>(null);
+  const [customDealTypes, setCustomDealTypes] = useState<string[]>([]);
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await authFetch('/api/deal-workflow');
+        if (res.ok) setCustomDealTypes(((await res.json()) as { customTypes?: string[] }).customTypes ?? []);
+      } catch {
+        // Optional list; the built-in types still show.
+      }
+    })();
+  }, []);
   const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
   const [deletingDocId, setDeletingDocId] = useState<string | null>(null);
   const [isDeletingTransaction, setIsDeletingTransaction] = useState(false);
@@ -1477,6 +1490,28 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
     } catch (error) {
       console.error('Error updating state:', error);
       alert('Failed to update the state.');
+    } finally {
+      setSavingDateField(null);
+    }
+  };
+
+  const handleDealTypeChange = async (value: string) => {
+    if (!transaction) return;
+    try {
+      setSavingDateField('dealType');
+      const response = await authFetch(`/api/transactions/[id]?id=${transaction.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dealType: value || null }),
+      });
+      if (!response.ok) throw new Error('Failed to update deal type');
+      const updated = await response.json();
+      const { tasks: _ignored, ...transactionFields } = updated;
+      void _ignored;
+      setTransaction((prev) => ({ ...transactionFields, ...(prev?.shared ? { shared: prev.shared, shared_agent: prev.shared_agent, tc_agent: prev.tc_agent } : {}) }));
+    } catch (error) {
+      console.error('Error updating deal type:', error);
+      alert('Failed to update the deal type.');
     } finally {
       setSavingDateField(null);
     }
@@ -3303,6 +3338,23 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
                 className="bg-slate-800/70 border border-white/10 rounded-lg px-3 py-2 text-slate-100 focus:border-blue-500 focus:outline-none disabled:opacity-50"
               />
             </div>
+            {!transaction.shared && (
+              <div>
+                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Deal Type</p>
+                <select
+                  value={transaction.deal_type ?? ''}
+                  onChange={(e) => handleDealTypeChange(e.target.value)}
+                  disabled={savingDateField === 'dealType' || locked || closeLocked}
+                  className="bg-slate-800/70 border border-white/10 rounded-lg px-3 py-2 text-slate-100 focus:border-blue-500 focus:outline-none disabled:opacity-50"
+                >
+                  <option value="">Not set</option>
+                  {[...BUILT_IN_DEAL_TYPES, ...customDealTypes, ...(transaction.deal_type && ![...BUILT_IN_DEAL_TYPES, ...customDealTypes].includes(transaction.deal_type as never) ? [transaction.deal_type] : [])].map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+                <p className="text-xs text-slate-500 mt-1">Decides which email rules apply to this deal.</p>
+              </div>
+            )}
             {isFeatureOnClient('templates') && (
               <div>
                 <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Property State</p>

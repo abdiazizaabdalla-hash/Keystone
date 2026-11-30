@@ -10,6 +10,7 @@ import { templateFitsState } from './usStates';
 
 export { CATCH_UP_DAYS, addDays, addYears, dueDatesFor, isoDay } from './templateRuleDates';
 export type { RuleShape, RuleTrigger } from './templateRuleDates';
+import { ruleFitsDealType } from './dealWorkflow';
 import { addDays, dueDatesFor, isoDay, type RuleShape } from './templateRuleDates';
 
 /** Who a rule's draft goes to: people on the deal with an email whose role matches. */
@@ -31,6 +32,7 @@ interface RuleRow extends RuleShape {
   owner_user_id: string;
   template_id: string;
   recipient_roles: string[];
+  deal_types?: string[] | null;
 }
 
 /**
@@ -45,9 +47,12 @@ export async function evaluateTemplateRules(ownerId: string, opts: { transaction
   const { data: templates } = await supabaseServer.from('doc_templates').select('*').in('id', templateIds).eq('owner_user_id', ownerId).eq('archived', false);
   const byId = new Map((templates || []).map((t) => [t.id as string, t]));
 
-  let query = supabaseServer.from('transactions').select('id, status, closing_date, acceptance_date').eq('tc_user_id', ownerId).limit(3000);
+  // Only ask for the deal type when a rule is limited by it (the column comes with add-deal-types.sql).
+  const usesTypes = (rules as RuleRow[]).some((r) => (r.deal_types?.length ?? 0) > 0);
+  let query = supabaseServer.from('transactions').select(usesTypes ? 'id, status, closing_date, acceptance_date, deal_type' : 'id, status, closing_date, acceptance_date').eq('tc_user_id', ownerId).limit(3000);
   if (opts.transactionId) query = query.eq('id', opts.transactionId);
-  const { data: deals } = await query;
+  const { data: dealRows } = await query;
+  const deals = (dealRows || []) as unknown as Array<Record<string, unknown>>;
   if (!deals || deals.length === 0) return 0;
 
   const { data: user } = await supabaseServer.auth.admin.getUserById(ownerId);
@@ -67,6 +72,7 @@ export async function evaluateTemplateRules(ownerId: string, opts: { transaction
     for (const rule of rules as RuleRow[]) {
       const template = byId.get(rule.template_id);
       if (!template) continue;
+      if (!ruleFitsDealType(rule.deal_types, deal.deal_type as string | null | undefined)) continue;
       const done = ran.get(`${rule.id}|${deal.id}`) ?? [];
       // "When the deal closes" is anchored on the day it was first noticed, so later checks reuse that day.
       const knownAnchor = rule.trigger_event === 'deal_closed' && done.length > 0 ? addDays([...done].sort()[0], -rule.offset_days) : null;

@@ -11,13 +11,14 @@ interface Rule {
   repeat_yearly: boolean;
   repeat_years: number;
   recipient_roles: string[];
+  deal_types?: string[] | null;
 }
 
 const ROLES = ['Buyer', 'Seller', 'Agent', 'Lender', 'Title', 'Attorney', 'Inspector', 'Other'];
 const inputCls = 'bg-slate-800/70 border border-white/10 rounded-lg px-3 py-2 text-slate-100 text-sm focus:border-blue-500 focus:outline-none';
 
 /** "7 days after the closing date, every year for 5 years, for the Buyer and Seller" */
-export function describeRule(r: Pick<Rule, 'trigger_event' | 'offset_days' | 'repeat_yearly' | 'repeat_years' | 'recipient_roles'>): string {
+export function describeRule(r: Pick<Rule, 'trigger_event' | 'offset_days' | 'repeat_yearly' | 'repeat_years' | 'recipient_roles'> & { deal_types?: string[] | null }): string {
   const n = Math.abs(r.offset_days);
   const days = `${n} day${n === 1 ? '' : 's'}`;
   let when: string;
@@ -28,7 +29,8 @@ export function describeRule(r: Pick<Rule, 'trigger_event' | 'offset_days' | 're
   }
   const repeat = r.repeat_yearly ? `, then every year for ${r.repeat_years} year${r.repeat_years === 1 ? '' : 's'}` : '';
   const who = r.recipient_roles.length ? `, for the ${r.recipient_roles.join(' and ')}` : '';
-  return `${when}${repeat}${who}`;
+  const types = r.deal_types && r.deal_types.length ? `, only for ${r.deal_types.join(' or ')} deals` : '';
+  return `${when}${repeat}${who}${types}`;
 }
 
 // Automatic rules for one template. A rule only ever makes a draft that waits in Approvals.
@@ -42,6 +44,7 @@ export default function TemplateRules({ templateId }: { templateId: string }) {
   const [yearly, setYearly] = useState(false);
   const [years, setYears] = useState(5);
   const [roles, setRoles] = useState<string[]>(['Buyer', 'Seller']);
+  const [typesText, setTypesText] = useState('');
   const [busy, setBusy] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -68,7 +71,7 @@ export default function TemplateRules({ templateId }: { templateId: string }) {
       const res = await authFetch(`/api/templates/${templateId}/rules`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ trigger_event: trigger, offset_days: offset, repeat_yearly: yearly, repeat_years: years, recipient_roles: roles }),
+        body: JSON.stringify({ trigger_event: trigger, offset_days: offset, repeat_yearly: yearly, repeat_years: years, recipient_roles: roles, deal_types: typesText.split(',').map((t) => t.trim()).filter(Boolean) }),
       });
       if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error || 'Could not add the rule');
       setAdding(false);
@@ -180,8 +183,12 @@ export default function TemplateRules({ templateId }: { templateId: string }) {
               ))}
             </div>
           </div>
+          <label className="block text-sm text-slate-300">
+            Only for these deal types <span className="text-xs text-slate-500">(optional, separate with commas, for example Short Sale, REO / Bank-Owned. Leave empty for every deal)</span>
+            <input value={typesText} onChange={(e) => setTypesText(e.target.value)} maxLength={200} placeholder="Every deal type" className={`${inputCls} w-full mt-1`} />
+          </label>
           <p className="text-xs text-slate-500">
-            {describeRule({ trigger_event: trigger, offset_days: trigger === 'deal_closed' ? days : direction === 'before' ? -days : days, repeat_yearly: yearly, repeat_years: years, recipient_roles: roles })}
+            {describeRule({ trigger_event: trigger, offset_days: trigger === 'deal_closed' ? days : direction === 'before' ? -days : days, repeat_yearly: yearly, repeat_years: years, recipient_roles: roles, deal_types: typesText.split(',').map((t) => t.trim()).filter(Boolean) })}
           </p>
           <div className="flex gap-2">
             <button type="button" disabled={busy} onClick={add} className="px-4 py-2 bg-blue-500 hover:bg-blue-400 text-white text-sm font-semibold rounded-xl disabled:opacity-50">
