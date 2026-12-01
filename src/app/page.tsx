@@ -210,7 +210,7 @@ export default function Home() {
               <h3 className="font-display text-xl font-semibold text-slate-100 mb-4">Statement, pay commission, export.</h3>
               <ul className="space-y-3 text-sm text-slate-300">
               <li><span className="font-semibold text-slate-100">Commission statements.</span> Commission is calculated from your splits, caps and deductions, and agents get a statement with your logo.</li>
-              <li><span className="font-semibold text-slate-100">Pay through Stripe.</span> Agents connect their Stripe account, and you pay commissions from the statement through your own Stripe. Commission payouts through Relay are coming soon, and until then you record payments made the usual way.</li>
+              <li><span className="font-semibold text-slate-100">Pay through Stripe.</span> Agents connect their Stripe account, and you pay commissions from the statement through your own Stripe.</li>
               <li><span className="font-semibold text-slate-100">Sync with QuickBooks.</span> Connect QuickBooks Online and each commission your agent agrees to is created there as a bill, and a payment is recorded when you mark it paid. Prefer files? Export the commission ledger as CSV or QuickBooks bills and vendors.</li>
               </ul>
             </div>

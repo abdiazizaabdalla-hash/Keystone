@@ -19,7 +19,7 @@ const AGENT_GETS: { title: string; body: string }[] = [
 
 const STEPS: { title: string; body: string }[] = [
   { title: 'Start the pilot', body: 'Tell us about your brokerage. We turn on 30 days of Brokerage Pro, with no card needed.' },
-  { title: 'Invite your agents', body: 'Add their emails. Each gets a workspace at no cost to them and counts against the agents you include.' },
+  { title: 'Invite your agents', body: 'Add their emails. Each gets a workspace at no cost to them and counts as one of your paid seats.' },
   { title: 'Choose your documents', body: 'Pick the documents every file must contain, and share your IABS and forms with the whole roster.' },
   { title: 'Decide at day 30', body: 'Stay on Pro, drop to Basic, or stop. Nothing renews by itself, and nothing is deleted.' },
 ];
@@ -127,7 +127,7 @@ export default function ForBrokeragesPage() {
             'Commission calculated from your splits, caps and deductions',
             'Commission statements as PDFs, with your brokerage logo',
             'Connect QuickBooks Online so agreed commissions become bills and payments are recorded, or export the ledger as CSV or QuickBooks bills',
-            'Pay agents their commissions from the statement through your connected Stripe account (coming soon; for now you record payments made the usual way)',
+            'Pay agents their commissions from the statement through your connected Stripe account, or record payments made another way',
           ].map((l) => <li key={l} className="flex items-start gap-2.5">{check}{l}</li>)}
         </ul>
       </section>
@@ -189,7 +189,7 @@ export default function ForBrokeragesPage() {
               <h3 className="font-display text-2xl font-semibold text-slate-100 mb-1">{t.name}</h3>
               <p className="text-sm text-slate-400 mb-4">{t.blurb}</p>
               <p className="mb-1"><span className="text-4xl font-display font-semibold text-slate-100">{t.price}</span><span className="text-slate-400 ml-1">{t.period}</span></p>
-              <p className="text-sm text-slate-300 mb-6">Includes {t.agents} agents</p>
+              <p className="text-sm text-slate-300 mb-6">Minimum {t.agents} agents</p>
               <ul className="space-y-2.5 text-sm text-slate-300">{t.built.map((l) => <li key={l} className="flex items-start gap-2.5">{check}{l}</li>)}</ul>
             </div>
           ))}

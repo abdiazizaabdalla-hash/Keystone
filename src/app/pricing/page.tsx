@@ -144,7 +144,7 @@ export default function PricingPage() {
 
       <section id="brokerages" className="max-w-6xl mx-auto px-6 py-16 border-t border-slate-700 scroll-mt-4">
         <h2 className="font-display text-3xl font-semibold text-slate-100 mb-2">Brokerages</h2>
-        <p className="text-slate-400 mb-8 max-w-2xl">Every agent gets a full individual Relay Pro account, paid for by the brokerage. Brokerage Pro is $25 per agent a month, with a 10-agent minimum, where an Agent Pro account bought on its own is $39. Your agents pay nothing. {PILOT}</p>
+        <p className="text-slate-400 mb-8 max-w-2xl">Every agent gets a workspace paid for by the brokerage: Agent Basic on Brokerage Basic, a full Agent Pro account on Brokerage Pro. Brokerage Pro is $25 per agent a month, with a 10-agent minimum, where an Agent Pro account bought on its own is $39. Your agents pay nothing. {PILOT}</p>
         <div className="grid md:grid-cols-2 gap-6">
           {[basic, pro].map((t, i) => (
             <div key={t.name} className={`rounded-xl border p-8 ${i === 1 ? 'border-blue-500 bg-slate-700 ring-2 ring-blue-500/20' : 'border-slate-700 bg-slate-800/60'}`}>

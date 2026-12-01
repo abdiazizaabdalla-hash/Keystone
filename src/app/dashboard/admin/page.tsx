@@ -9,6 +9,7 @@ import AdminActivity from '@/components/AdminActivity';
 import AdminAiFailures from '@/components/AdminAiFailures';
 import AdminBrokeragePilots from '@/components/AdminBrokeragePilots';
 import { isFeatureOnClient } from '@/lib/features';
+import { AdminAgentsTab, AdminBrokeragesTab, type AdminAgentRow, type AdminBrokerageRow, type AdminRosterRow } from '@/components/AdminAccountTabs';
 
 interface AgentAccount {
   id: string;
@@ -63,6 +64,19 @@ interface TCUser {
   ai_last_used?: string | null;
   agent_profiles?: AgentProfile[];
   portal_agents?: AgentAccount[];
+  /** Set for a brokerage owner: seats, pilot and roster. */
+  brokerage?: { extra_seats: number; pilot_ends_on: string | null; converted_on: string | null; seats_joined: number; seats_invited: number; open_deals: number; closed_deals: number; roster: AdminRosterRow[] } | null;
+  /** The brokerage owner this agent is on the roster of. */
+  member_of?: string | null;
+  own_open_deals?: number;
+  own_closed_deals?: number;
+}
+
+interface WorkspaceAgent extends AgentAccount {
+  plan: string;
+  member_of: string | null;
+  open_deals: number;
+  closed_deals: number;
 }
 
 const SUBSCRIPTION_BADGE_STYLES: Record<string, string> = {
@@ -81,8 +95,9 @@ export default function AdminPage() {
   const [unlinkedAgents, setUnlinkedAgents] = useState<AgentAccount[]>([]);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [profileOpen, setProfileOpen] = useState<string | null>(null);
-  const [tab, setTab] = useState<'users' | 'activity' | 'ai'>('users');
-  const [userFilter, setUserFilter] = useState<'all' | 'agents' | 'flagged'>('all');
+  const [workspaceAgents, setWorkspaceAgents] = useState<WorkspaceAgent[]>([]);
+  const [tab, setTab] = useState<'tcs' | 'agents' | 'brokerages' | 'activity' | 'ai'>('tcs');
+  const [userFilter, setUserFilter] = useState<'all' | 'flagged'>('all');
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
@@ -119,6 +134,7 @@ export default function AdminPage() {
         const data = await response.json();
         setUsers(Array.isArray(data) ? data : data.users || []);
         setUnlinkedAgents(Array.isArray(data) ? [] : data.unlinkedAgents || []);
+        setWorkspaceAgents(Array.isArray(data) ? [] : data.workspaceAgents || []);
       }
     } catch (error) {
       if (error instanceof AuthRequiredError) {
@@ -180,6 +196,7 @@ export default function AdminPage() {
         markSuspended(prev).map(u => ({ ...u, portal_agents: u.portal_agents ? markSuspended(u.portal_agents) : u.portal_agents }))
       );
       setUnlinkedAgents(prev => markSuspended(prev));
+      setWorkspaceAgents(prev => markSuspended(prev));
     } catch (error) {
       if (error instanceof AuthRequiredError) {
         router.push('/auth');
@@ -213,6 +230,7 @@ export default function AdminPage() {
         list.map(u => (u.id === agent.id ? { ...u, workspace: data.workspace, workspace_trial_ends_at: data.trialEndsAt } : u));
       setUsers(prev => prev.map(u => ({ ...u, portal_agents: u.portal_agents ? mark(u.portal_agents) : u.portal_agents })));
       setUnlinkedAgents(prev => mark(prev));
+      setWorkspaceAgents(prev => mark(prev));
     } catch (error) {
       if (error instanceof AuthRequiredError) {
         router.push('/auth');
@@ -421,6 +439,7 @@ export default function AdminPage() {
           .map(u => ({ ...u, portal_agents: u.portal_agents?.filter(a => a.id !== user.id) }))
       );
       setUnlinkedAgents(prev => prev.filter(a => a.id !== user.id));
+      setWorkspaceAgents(prev => prev.filter(a => a.id !== user.id));
     } catch (error) {
       if (error instanceof AuthRequiredError) {
         router.push('/auth');
@@ -443,6 +462,36 @@ export default function AdminPage() {
     );
   }
 
+  // Every account belongs to one tab: brokerage owners, self-serve agents (plus agents with a workspace), and coordinators.
+  const isBrokerageOwner = (u: TCUser) => !!u.brokerage || u.plan === 'brokerage';
+  const tcUsers = users.filter(u => !isBrokerageOwner(u) && u.account_type !== 'agent');
+  const agentRows: AdminAgentRow[] = [
+    ...users.filter(u => !isBrokerageOwner(u) && u.account_type === 'agent').map((u): AdminAgentRow => ({
+      id: u.id, email: u.email, source: u.member_of ? 'brokerage' : 'self_serve', plan: u.plan || 'starter', created_at: u.created_at,
+      last_active_at: u.last_active_at || u.last_sign_in_at || null, last_active_what: u.last_active_what, suspended: !!u.suspended, flag: u.flag,
+      open_deals: u.own_open_deals || 0, closed_deals: u.own_closed_deals || 0, member_of: u.member_of ?? null, trial: u.trial,
+      subscription_status: u.subscription_status, ai_reads: u.ai_reads, isAccount: true,
+    })),
+    ...workspaceAgents.map((a): AdminAgentRow => ({
+      id: a.id, email: a.email, source: a.member_of ? 'brokerage' : 'granted', plan: a.plan, created_at: a.created_at,
+      last_active_at: a.last_sign_in_at, suspended: a.suspended, open_deals: a.open_deals, closed_deals: a.closed_deals, member_of: a.member_of,
+      workspace_trial_ends_at: a.workspace_trial_ends_at, isAccount: false,
+    })),
+  ];
+  const brokerageRows: AdminBrokerageRow[] = users.filter(isBrokerageOwner).map((u): AdminBrokerageRow => ({
+    id: u.id, email: u.email, tier: u.brokerage_tier === 'pro' ? 'pro' : 'basic', status: u.brokerage_status ?? null, plan: u.plan || 'starter',
+    created_at: u.created_at, last_active_at: u.last_active_at || u.last_sign_in_at || null, suspended: !!u.suspended, flag: u.flag,
+    subscription_status: u.subscription_status, pilot_ends_on: u.brokerage?.pilot_ends_on ?? null, converted_on: u.brokerage?.converted_on ?? null,
+    extra_seats: u.brokerage?.extra_seats ?? 0, seats_joined: u.brokerage?.seats_joined ?? 0, seats_invited: u.brokerage?.seats_invited ?? 0,
+    open_deals: u.brokerage?.open_deals ?? 0, closed_deals: u.brokerage?.closed_deals ?? 0, roster: u.brokerage?.roster ?? [],
+  }));
+  const accountActions = {
+    busyId: actionLoadingId,
+    onSuspend: handleSuspendToggle,
+    onDelete: handleDelete,
+    onFlag: (id: string) => { const u = users.find(x => x.id === id); if (u) void handleFlagToggle(u); },
+  };
+
   if (loading) {
     return (
       <div className="p-4 md:p-8">
@@ -460,13 +509,13 @@ export default function AdminPage() {
     <div className="p-4 md:p-8">
       <div className="mb-8">
         <h1 className="text-2xl md:text-3xl font-display font-semibold text-slate-100 mb-1">Admin Panel</h1>
-        <p className="text-slate-400">Manage all TC users and accounts</p>
+        <p className="text-slate-400">Manage transaction coordinators, agents and brokerages</p>
       </div>
 
       <div className="flex gap-2 mb-6 border-b border-slate-700">
-        {(['users', 'activity', 'ai'] as const).map((t) => (
+        {(['tcs', 'agents', 'brokerages', 'activity', 'ai'] as const).map((t) => (
           <button key={t} type="button" onClick={() => setTab(t)} className={`px-4 py-2 text-sm font-semibold -mb-px border-b-2 transition ${tab === t ? 'border-blue-400 text-blue-300' : 'border-transparent text-slate-400 hover:text-slate-200'}`}>
-            {t === 'users' ? 'Users' : t === 'activity' ? 'Activity' : 'AI reads'}
+            {t === 'tcs' ? `TCs (${tcUsers.length})` : t === 'agents' ? `Agents (${agentRows.length})` : t === 'brokerages' ? `Brokerages (${brokerageRows.length})` : t === 'activity' ? 'Activity' : 'AI reads'}
           </button>
         ))}
       </div>
@@ -475,35 +524,69 @@ export default function AdminPage() {
         <AdminAiFailures />
       ) : tab === 'activity' ? (
         <AdminActivity />
+      ) : tab === 'agents' ? (
+        <>
+          {actionError && <div className="mb-4 px-4 py-3 rounded-lg bg-red-900/30 border border-red-700/50 text-red-300 text-sm">{actionError}</div>}
+          <AdminAgentsTab rows={agentRows} actions={accountActions} onPlanChange={(id, plan) => { const u = users.find(x => x.id === id); if (u) void handlePlanChange(u, plan); }} />
+          {workspaceAgents.length > 0 && (
+            <div className="mt-8">
+              <h2 className="text-lg font-semibold text-slate-100 mb-1">Agent workspaces</h2>
+              <p className="text-sm text-slate-400 mb-3">Give or remove an agent's own workspace.</p>
+              <div className="space-y-1.5">
+                {workspaceAgents.map(agent => (
+                  <AgentRow key={agent.id} agent={agent} busy={actionLoadingId === agent.id} onSuspend={() => handleSuspendToggle(agent)} onWorkspace={() => handleWorkspaceToggle(agent)} onDelete={() => handleDelete(agent)} />
+                ))}
+              </div>
+            </div>
+          )}
+          {unlinkedAgents.length > 0 && (
+            <div className="mt-8">
+              <h2 className="text-lg font-semibold text-slate-100 mb-1">Portal logins not on any deal</h2>
+              <p className="text-sm text-slate-400 mb-3">Agent logins created by a coordinator's invite that are not on a deal right now. Give one a workspace to turn it into an agent account.</p>
+              <div className="space-y-1.5">
+                {unlinkedAgents.map(agent => (
+                  <AgentRow key={agent.id} agent={agent} busy={actionLoadingId === agent.id} onSuspend={() => handleSuspendToggle(agent)} onWorkspace={() => handleWorkspaceToggle(agent)} onDelete={() => handleDelete(agent)} />
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      ) : tab === 'brokerages' ? (
+        <>
+          {actionError && <div className="mb-4 px-4 py-3 rounded-lg bg-red-900/30 border border-red-700/50 text-red-300 text-sm">{actionError}</div>}
+          {isFeatureOnClient('brokerage') && <AdminBrokeragePilots />}
+          <div className="mt-6">
+            <AdminBrokeragesTab rows={brokerageRows} actions={accountActions} onTierChange={(id, tier) => { const u = users.find(x => x.id === id); if (u) void handleBrokerageChange(u, tier); }} />
+          </div>
+        </>
       ) : (
         <>
-      {isFeatureOnClient('brokerage') && <AdminBrokeragePilots />}
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <div className="bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 rounded-lg p-6">
-          <div className="text-sm text-slate-400 mb-2">TC Users</div>
-          <div className="text-3xl font-bold text-blue-400">{users.length}</div>
+          <div className="text-sm text-slate-400 mb-2">Coordinators</div>
+          <div className="text-3xl font-bold text-blue-400">{tcUsers.length}</div>
         </div>
 
         <div className="bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 rounded-lg p-6">
           <div className="text-sm text-slate-400 mb-2">Admin Users</div>
           <div className="text-3xl font-bold text-purple-400">
-            {users.filter(u => u.is_admin).length}
+            {tcUsers.filter(u => u.is_admin).length}
           </div>
         </div>
 
         <div className="bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 rounded-lg p-6">
-          <div className="text-sm text-slate-400 mb-2">Agent Logins</div>
+          <div className="text-sm text-slate-400 mb-2">Agents invited by coordinators</div>
           <div className="text-3xl font-bold text-green-400">
-            {users.reduce((sum, u) => sum + (u.portal_agents?.length || 0), 0) + unlinkedAgents.length}
+            {tcUsers.reduce((sum, u) => sum + (u.portal_agents?.length || 0), 0) + unlinkedAgents.length}
           </div>
         </div>
 
         <div className="bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 rounded-lg p-6">
-          <div className="text-sm text-slate-400 mb-2">Revenue Collected (All Users)</div>
+          <div className="text-sm text-slate-400 mb-2">Invoices collected by coordinators</div>
           <div className="text-3xl font-bold text-green-400">
-            ${users.reduce((sum, u) => sum + (u.revenue_collected || 0), 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}
+            ${tcUsers.reduce((sum, u) => sum + (u.revenue_collected || 0), 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}
           </div>
         </div>
       </div>
@@ -519,9 +602,8 @@ export default function AdminPage() {
         <div className="overflow-x-auto">
           <div className="flex flex-wrap items-center gap-2 px-6 py-3 border-b border-slate-600">
             {([
-              ['all', `All (${users.length})`],
-              ['agents', `Agent accounts (${users.filter(u => u.account_type === 'agent').length})`],
-              ['flagged', `Flagged (${users.filter(u => u.flag).length})`],
+              ['all', `All coordinators (${tcUsers.length})`],
+              ['flagged', `Flagged (${tcUsers.filter(u => u.flag).length})`],
             ] as const).map(([id, label]) => (
               <button
                 key={id}
@@ -554,7 +636,7 @@ export default function AdminPage() {
               </tr>
             </thead>
             <tbody>
-              {users.filter(u => userFilter === 'agents' ? u.account_type === 'agent' : userFilter === 'flagged' ? !!u.flag : true).map(user => {
+              {tcUsers.filter(u => userFilter === 'flagged' ? !!u.flag : true).map(user => {
                 const agentCount = (user.portal_agents?.length || 0) + (user.agent_profiles?.length || 0);
                 const isOpen = !!expanded[user.id];
                 return (
@@ -799,24 +881,6 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {unlinkedAgents.length > 0 && (
-        <div className="mt-8">
-          <h2 className="text-lg font-semibold text-slate-100 mb-1">Agent logins not linked to a TC</h2>
-          <p className="text-sm text-slate-400 mb-3">Agent accounts that are not on any deal right now.</p>
-          <div className="space-y-1.5">
-            {unlinkedAgents.map(agent => (
-              <AgentRow
-                key={agent.id}
-                agent={agent}
-                busy={actionLoadingId === agent.id}
-                onSuspend={() => handleSuspendToggle(agent)}
-                onWorkspace={() => handleWorkspaceToggle(agent)}
-                onDelete={() => handleDelete(agent)}
-              />
-            ))}
-          </div>
-        </div>
-      )}
         </>
       )}
     </div>

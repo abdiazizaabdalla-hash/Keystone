@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { authFetch } from '@/lib/authClient';
 
-// Admin: brokerage accounts and their complimentary pilots. Grant a 30-day Pro pilot, extend it once by 15 days, convert it to the paid
-// plan (records Relay's decision only, no charge), or terminate it. Also lists owners who have agents but no account yet.
+// Admin: brokerage accounts and their complimentary pilots. Grant a 30-day Pro pilot, extend it once by 15 days, or terminate it. Conversion happens only when the owner pays through Stripe. Also lists owners who have agents but no account yet.
 
 interface Row {
   ownerId: string;
@@ -71,11 +70,10 @@ export default function AdminBrokeragePilots() {
     }
   };
 
-  const act = async (r: Row, action: 'extend' | 'convert' | 'terminate') => {
+  const act = async (r: Row, action: 'extend' | 'terminate') => {
     const who = r.email ?? r.ownerId;
     const text = {
       extend: `Extend ${who}'s pilot by 15 days? This can be done once.`,
-      convert: `Convert ${who} to Brokerage Pro? This records the decision only. No charge or subscription is created, so arrange payment separately.`,
       terminate: `Terminate ${who}'s brokerage account? Management is paused. Nothing is deleted.`,
     }[action];
     if (!window.confirm(text)) return;
@@ -97,7 +95,7 @@ export default function AdminBrokeragePilots() {
   return (
     <section className="mb-8 bg-slate-800 border border-slate-700 rounded-lg p-5" aria-label="Brokerage pilots">
       <h2 className="text-lg font-semibold text-slate-100">Brokerage pilots</h2>
-      <p className="text-sm text-slate-400 mb-4">30 days of full Brokerage Pro, up to 25 agents, no payment method and no automatic billing. The owner must already be on the Team plan.</p>
+      <p className="text-sm text-slate-400 mb-4">30 days of full Brokerage Pro, up to 10 agents, no payment method and no automatic billing. The owner must already be on the Team plan.</p>
       {error && <p className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2 mb-3">{error}</p>}
       {done && <p className="text-sm text-emerald-300 mb-3">{done}</p>}
 
@@ -142,7 +140,7 @@ export default function AdminBrokeragePilots() {
                   <td className="py-2 pr-4 text-slate-300">{r.agents.active}{r.agents.pending ? ` + ${r.agents.pending} invited` : ''} / {r.seatLimit || '—'}</td>
                   <td className="py-2 pr-4 whitespace-nowrap">
                     {(r.status === 'pilot' || r.status === 'pilot_expired') && !r.extensionUsed && <button type="button" disabled={busy === r.ownerId} onClick={() => act(r, 'extend')} className="text-blue-400 hover:text-blue-300 mr-3">Extend 15 days</button>}
-                    {(r.status === 'pilot' || r.status === 'pilot_expired') && <button type="button" disabled={busy === r.ownerId} onClick={() => act(r, 'convert')} className="text-emerald-400 hover:text-emerald-300 mr-3">Convert</button>}
+                    
                     {r.status !== 'terminated' && <button type="button" disabled={busy === r.ownerId} onClick={() => act(r, 'terminate')} className="text-red-400 hover:text-red-300">Terminate</button>}
                   </td>
                 </tr>

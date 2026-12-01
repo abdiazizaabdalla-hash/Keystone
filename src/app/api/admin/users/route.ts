@@ -1,3 +1,4 @@
+import type { User } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase';
 import { getUserFromRequest, AuthError } from '@/lib/auth';
@@ -19,8 +20,15 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
     }
 
-    const { data: usersData, error: usersError } = await supabaseServer.auth.admin.listUsers();
-    if (usersError) throw usersError;
+    // Every auth user, not just the first page: accounts created later would otherwise be missing from every admin tab.
+    const allUsers: User[] = [];
+    for (let page = 1; page <= 50; page++) {
+      const { data: pageData, error: pageError } = await supabaseServer.auth.admin.listUsers({ page, perPage: 1000 });
+      if (pageError) throw pageError;
+      allUsers.push(...pageData.users);
+      if (pageData.users.length < 1000) break;
+    }
+    const usersData = { users: allUsers };
 
     // Every agent profile, transaction, and invoice in one go, then group
     // in memory by tc_user_id -- far fewer round trips than a per-user
@@ -185,7 +193,7 @@ export async function GET(request: NextRequest) {
       portalAgentsByTc.set(tcId, list);
     });
     const unlinkedAgents = agentAccounts
-      .filter((u) => !linkedAgentIds.has(u.id))
+      .filter((u) => !linkedAgentIds.has(u.id) && !hasAgentWorkspace(u))
       .map((u) => agentAccountView(u, 0));
 
     const trialEntries = await Promise.all(
@@ -201,11 +209,34 @@ export async function GET(request: NextRequest) {
       return new Map<string, { lastActiveAt: string | null; lastActiveWhat: string | null }>();
     });
     // Brokerage accounts (Brokerage / Brokerage Pro), by owner. A missing table just means none.
-    const brokerageByOwner = new Map<string, { tier: string; status: string }>();
+    const brokerageByOwner = new Map<string, { tier: string; status: string; extraSeats: number; pilotEndsOn: string | null; convertedOn: string | null }>();
     {
-      const { data: bRows } = await supabaseServer.from('brokerage_accounts').select('owner_user_id, tier, status').limit(2000);
-      for (const b of bRows ?? []) brokerageByOwner.set(b.owner_user_id as string, { tier: b.tier as string, status: b.status as string });
+      const { data: bRows } = await supabaseServer.from('brokerage_accounts').select('owner_user_id, tier, status, extra_seats, pilot_ends_on, converted_on').limit(2000);
+      for (const b of bRows ?? []) brokerageByOwner.set(b.owner_user_id as string, { tier: b.tier as string, status: b.status as string, extraSeats: Number(b.extra_seats) || 0, pilotEndsOn: (b.pilot_ends_on as string | null) ?? null, convertedOn: (b.converted_on as string | null) ?? null });
     }
+    // Brokerage rosters: who is on each brokerage (joined or still invited). A missing table just means none.
+    type RosterLink = { agent_user_id: string | null; invited_email: string; status: string; owner_user_id: string };
+    const linksByOwner = new Map<string, RosterLink[]>();
+    const ownerByAgent = new Map<string, string>();
+    {
+      const { data: lRows } = await supabaseServer.from('brokerage_links').select('owner_user_id, agent_user_id, invited_email, status').in('status', ['active', 'pending']).limit(20000);
+      for (const l of (lRows ?? []) as RosterLink[]) {
+        linksByOwner.set(l.owner_user_id, [...(linksByOwner.get(l.owner_user_id) ?? []), l]);
+        if (l.agent_user_id && l.status === 'active') ownerByAgent.set(l.agent_user_id, l.owner_user_id);
+      }
+    }
+    const emailById = new Map(usersData.users.map((u) => [u.id, u.email as string]));
+    const statsOf = (id: string) => ({ open: statsByTcUser.get(id)?.activeTransactions || 0, closed: statsByTcUser.get(id)?.closedTransactions || 0 });
+    const lastSignInById = new Map(usersData.users.map((u) => [u.id, u.last_sign_in_at || null]));
+    const rosterFor = (ownerId: string) =>
+      (linksByOwner.get(ownerId) ?? []).map((l) => ({
+        id: l.agent_user_id,
+        email: l.agent_user_id ? emailById.get(l.agent_user_id) ?? l.invited_email : l.invited_email,
+        status: l.status,
+        open_deals: l.agent_user_id ? statsOf(l.agent_user_id).open : 0,
+        closed_deals: l.agent_user_id ? statsOf(l.agent_user_id).closed : 0,
+        last_sign_in_at: l.agent_user_id ? lastSignInById.get(l.agent_user_id) ?? null : null,
+      }));
     const users = tcAuthUsers.map((u) => {
       const stats = statsByTcUser.get(u.id);
       const plan = (getUserPlan(u) as string | undefined) || DEFAULT_PLAN;
@@ -224,6 +255,25 @@ export async function GET(request: NextRequest) {
         plan,
         brokerage_tier: brokerageByOwner.get(u.id)?.tier ?? null,
         brokerage_status: brokerageByOwner.get(u.id)?.status ?? null,
+        brokerage: brokerageByOwner.has(u.id)
+          ? (() => {
+              const b = brokerageByOwner.get(u.id)!;
+              const roster = rosterFor(u.id);
+              return {
+                extra_seats: b.extraSeats,
+                pilot_ends_on: b.pilotEndsOn,
+                converted_on: b.convertedOn,
+                seats_joined: roster.filter((r) => r.status === 'active').length,
+                seats_invited: roster.filter((r) => r.status === 'pending').length,
+                open_deals: roster.reduce((n, r) => n + r.open_deals, 0),
+                closed_deals: roster.reduce((n, r) => n + r.closed_deals, 0),
+                roster,
+              };
+            })()
+          : null,
+        member_of: ownerByAgent.has(u.id) ? emailById.get(ownerByAgent.get(u.id)!) ?? null : null,
+        own_open_deals: statsOf(u.id).open,
+        own_closed_deals: statsOf(u.id).closed,
         created_at: u.created_at,
         last_sign_in_at: u.last_sign_in_at || null,
         last_active_at: activity.get(u.id)?.lastActiveAt || u.last_sign_in_at || null,
@@ -266,7 +316,17 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    return NextResponse.json({ users, unlinkedAgents });
+    // Agent accounts with a workspace of their own (brokerage-provided or admin-granted): shown on the Agents tab.
+    const workspaceAgents = agentAccounts
+      .filter((u) => hasAgentWorkspace(u))
+      .map((u) => ({
+        ...agentAccountView(u, 0),
+        plan: (getUserPlan(u) as string | undefined) || DEFAULT_PLAN,
+        member_of: ownerByAgent.has(u.id) ? emailById.get(ownerByAgent.get(u.id)!) ?? null : null,
+        open_deals: statsOf(u.id).open,
+        closed_deals: statsOf(u.id).closed,
+      }));
+    return NextResponse.json({ users, unlinkedAgents, workspaceAgents });
   } catch (error) {
     if (error instanceof AuthError) {
       return NextResponse.json({ error: error.message }, { status: error.status });

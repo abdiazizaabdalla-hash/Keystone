@@ -1,9 +1,9 @@
 import { brokerageSeatLimit, canInviteAnother, type Tier } from './tiers';
 
 // The complimentary pilot and the account lifecycle of a brokerage. Pure (no database, no email, no Stripe), so every rule can be
-// tested. Nothing here creates a subscription or a charge: converting a pilot only records that Relay has granted the paid plan.
+// tested. Nothing here creates a subscription or a charge: a pilot becomes a paid plan only when the owner subscribes through Stripe checkout.
 //
-// A pilot is 30 days of full Brokerage Pro (up to 25 agents), starting the day an admin grants it, with no payment method, no
+// A pilot is 30 days of full Brokerage Pro (up to 10 agents, the same 10 seats the paid plan starts with), starting the day an admin grants it, with no payment method, no
 // automatic billing and no automatic renewal. It can be extended once, by 15 days, by an admin. Dates are YYYY-MM-DD (UTC).
 
 export const PILOT_DAYS = 30;
@@ -97,13 +97,6 @@ export function extend(row: AccountRow, today: string): Partial<AccountRow> {
   if (row.extension_used) throw new PilotError('This pilot was already extended once.');
   const from = status === 'pilot' && row.pilot_ends_on ? row.pilot_ends_on : today;
   return { status: 'pilot', pilot_ends_on: addDays(from, EXTENSION_DAYS), extension_used: true };
-}
-
-/** Explicit conversion: Relay now treats the account as the paid Pro plan. Records the decision only; no charge is made here. */
-export function convert(row: AccountRow, today: string): Partial<AccountRow> & { converted_on: string } {
-  const status = effectiveStatus(row, today);
-  if (status !== 'pilot' && status !== 'pilot_expired') throw new PilotError('Only a pilot can be converted.');
-  return { status: 'converted', tier: 'pro', converted_on: today };
 }
 
 export function terminate(row: AccountRow, today: string): Partial<AccountRow> & { terminated_on: string } {
