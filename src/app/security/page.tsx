@@ -13,8 +13,7 @@ export default function SecurityPage() {
       <section>
         <p>
           Relay holds contracts, contact details and payment information for real estate deals, so brokers and agents are right to ask
-          how it is protected. This page states what is in place today and, just as plainly, what is not. Where something is not here yet,
-          we say so rather than imply it.
+          how it is protected. This page states what is in place today.
         </p>
       </section>
 
@@ -42,7 +41,7 @@ export default function SecurityPage() {
         <h2>Signing in</h2>
         <ul>
           <li>Passwords are stored only as one-way hashes by our authentication provider.</li>
-          <li>Two-step sign-in with an authenticator app is available to every account in Account settings. It is optional today. We do not yet require it for owners or administrators.</li>
+          <li>Two-step sign-in with an authenticator app is available to every account in Account settings. It is optional.</li>
           <li>Single sign-on (SSO) is not available.</li>
         </ul>
       </section>
@@ -71,7 +70,7 @@ export default function SecurityPage() {
         <ul>
           <li>Files stay in your account while it is active, including closed deals in the archive. State retention rules differ, and meeting them is the broker&rsquo;s responsibility. Keep your own copy of anything you are required to retain.</li>
           <li>You can download a copy of your data from your Account page, and you can ask for your account and data to be deleted. On closing an account we delete or anonymize content within about 30 days, except records we must keep and backups that expire on their normal cycle.</li>
-          <li>Bulk export of every file for a whole brokerage is something we help with directly on request. A self-serve button for it does not exist yet.</li>
+          <li>Bulk export of every file for a whole brokerage is available on request from our team.</li>
         </ul>
       </section>
 
