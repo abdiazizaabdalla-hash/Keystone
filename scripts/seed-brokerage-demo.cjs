@@ -173,9 +173,11 @@ async function removeDemo(ownerId) {
   for (const [i, c] of closedTx.entries()) {
     const gross = Math.round(c.price * 0.03 * 100);
     const [type, val] = c.ag.split;
-    const agentNet = type === 'percent' ? Math.round((gross * val) / 100) : type === 'flat_brokerage' ? gross - val * 100 : val * 100;
+    const fee = 295; // dollars; the app stores fees as { label, amount } in dollars
+    const share = type === 'percent' ? Math.round((gross * val) / 100) : type === 'flat_agent' ? val * 100 : gross - val * 100; // agent's share before fees
+    const agentNet = share - fee * 100;
     const status = ['paid', 'paid', 'accepted', 'proposed', 'paid', 'change_requested'][i % 6];
-    const r = await s.from('deal_commissions').insert({ transaction_id: c.txId, owner_user_id: ownerId, agent_user_id: c.ag.id, statement_number: `RR-${String(++stmt).padStart(4, '0')}`, gross_cents: gross, split_type: type, split_value: val, deductions: [{ label: 'Transaction fee', cents: 29500 }], agent_net_cents: Math.max(0, agentNet - 29500), brokerage_net_cents: gross - Math.max(0, agentNet - 29500), status, paid_on: status === 'paid' ? iso(plus(-5 - i)) : null, change_note: status === 'change_requested' ? 'Can we split the referral fee differently on this one?' : null });
+    const r = await s.from('deal_commissions').insert({ transaction_id: c.txId, owner_user_id: ownerId, agent_user_id: c.ag.id, statement_number: `RR-${String(++stmt).padStart(4, '0')}`, gross_cents: gross, split_type: type, split_value: val, deductions: [{ label: 'Transaction fee', amount: fee }], agent_net_cents: agentNet, brokerage_net_cents: gross - agentNet, status, paid_on: status === 'paid' ? iso(plus(-5 - i)) : null, change_note: status === 'change_requested' ? 'Can we split the referral fee differently on this one?' : null });
     if (r.error) { log('commission skipped:', r.error.message); break; }
   }
 
