@@ -112,7 +112,7 @@ export default function Home() {
           {[
             { id: 'agents', who: 'Agents', head: 'Run your business from one place.', body: 'Manage transactions, listings, contacts, documents and client communication without juggling disconnected systems.', cta: 'Explore Relay for agents', href: '/for-agents', art: <AgentMini />, price: 'Starter $19 · Pro $39 a month' },
             { id: 'coordinators', who: 'Transaction coordinators and teams', head: 'Manage every detail. Keep every deal moving.', body: 'Coordinate transactions, organize listings, automate repetitive tasks and run your coordination business, alone or as a team, from one workspace.', cta: 'Explore Relay for TCs', href: '/for-tcs', art: <CoordinatorMini />, price: 'Starter $19 · Pro $39 · Team $89 a month' },
-            { id: 'brokerages', who: 'Brokerages', head: 'Equip your agents. Oversee your entire operation.', body: 'Give agents full Relay accounts, with brokerage-wide visibility, listing oversight, shared templates and standardized workflows for leadership.', cta: 'Explore Relay for brokerages', href: '/for-brokerages', art: <BrokerageMini />, price: 'From $99 a month, agents included' },
+            { id: 'brokerages', who: 'Brokerages', head: 'Equip your agents. Oversee your entire operation.', body: 'Give agents full Relay accounts, with brokerage-wide visibility, listing oversight, shared templates and standardized workflows for leadership.', cta: 'Explore Relay for brokerages', href: '/for-brokerages', art: <BrokerageMini />, price: 'From $20 per agent a month (10 agents minimum)' },
           ].map((c) => (
             <div key={c.id} id={c.id} className="scroll-mt-24 flex flex-col rounded-2xl border border-slate-700 bg-slate-800/50 p-6">
               <p className="text-xs font-semibold tracking-wider text-blue-400 uppercase mb-3">{c.who}</p>
@@ -285,7 +285,7 @@ export default function Home() {
             { who: 'Agents', price: '$19', note: 'a month, to start', extra: 'Pro is $39 a month, with automations', href: '/pricing#agents' },
             { who: 'Coordinators', price: '$19', note: 'a month, to start', extra: 'Pro adds automations and templates', href: '/pricing#coordinators' },
             { who: 'TC teams', price: '$89', note: 'a month, three seats', extra: '$30 a month for each extra seat', href: '/pricing#coordinators' },
-            { who: 'Brokerages', price: '$99', note: 'a month, 10 agents', extra: 'Pro is $199 a month for 25 agents', href: '/pricing#brokerages' },
+            { who: 'Brokerages', price: '$20', note: 'per agent a month, 10 agents minimum', extra: 'Pro is $25 per agent a month', href: '/pricing#brokerages' },
           ].map((p) => (
             <Link key={p.who} href={p.href} className="p-6 rounded-xl border border-slate-700 bg-slate-800/60 hover:border-blue-400/60 transition flex flex-col">
               <h3 className="font-semibold text-slate-100">{p.who}</h3>

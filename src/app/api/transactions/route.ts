@@ -7,6 +7,7 @@ import { getUserFromRequest, AuthError } from '@/lib/auth';
 import { assertTrialActive, TrialExpiredError } from '@/lib/trial';
 import { authorizeDeal, participantLevel } from '@/lib/authorize';
 import { TRANSACTION_STAGES } from '@/lib/transactionStages';
+import { cleanDealWorkflow, canonicalDealType, dealStateFor, matchChecklistRule } from '@/lib/dealWorkflow';
 import { getPlanLimits } from '@/lib/plans';
 import { getVisibleTcUserIds } from '@/lib/team';
 import {
@@ -199,7 +200,7 @@ export async function POST(request: NextRequest) {
     const { user, isAdmin } = await getUserFromRequest(request);
     await assertTrialActive(user);
     const body = await request.json();
-    const { agentId, fileNumber, propertyAddress, purchasePrice, templateId, acceptanceDate, closingDate, allowDuplicate, fromListingId, propertyState } = body;
+    const { agentId, fileNumber, propertyAddress, purchasePrice, templateId, acceptanceDate, closingDate, allowDuplicate, fromListingId, propertyState, dealType: rawDealType } = body;
 
     if (!isAdmin) {
       const { data: agent } = await supabaseServer
@@ -265,7 +266,17 @@ export async function POST(request: NextRequest) {
     let templateSteps: ChecklistTemplateStep[] = BASELINE_CHECKLIST_TEMPLATE.steps;
     let templateName: string = BASELINE_CHECKLIST_TEMPLATE.name;
 
-    if (templateId && templateId !== BASELINE_TEMPLATE_ID) {
+    // The deal's type and state. When no checklist was chosen, the owner's own rules (Settings > Workflow) pick one:
+    // "Short Sale in TX uses my Short Sale TX checklist". An explicit choice always wins.
+    const workflow = cleanDealWorkflow((user.user_metadata as Record<string, unknown> | undefined)?.deal_workflow);
+    const dealType = canonicalDealType(rawDealType, workflow.customTypes);
+    const earlyState = dealStateFor(propertyState, propertyAddress);
+    let effectiveTemplateId: string | undefined = typeof templateId === 'string' && templateId ? templateId : undefined;
+    if (!effectiveTemplateId && getPlanLimits(getUserPlan(user)).customChecklists) {
+      effectiveTemplateId = matchChecklistRule(workflow.rules, { dealType, state: earlyState })?.templateId;
+    }
+
+    if (effectiveTemplateId && effectiveTemplateId !== BASELINE_TEMPLATE_ID) {
       const { customChecklists } = getPlanLimits(getUserPlan(user));
       if (!customChecklists) {
         return NextResponse.json(
@@ -281,15 +292,16 @@ export async function POST(request: NextRequest) {
       const { data: template } = await supabaseServer
         .from('checklist_templates')
         .select('name, steps, tc_user_id')
-        .eq('id', templateId)
+        .eq('id', effectiveTemplateId)
         .single();
 
-      if (!template || !visibleIds.includes(template.tc_user_id)) {
+      if ((!template || !visibleIds.includes(template.tc_user_id)) && templateId) {
         return NextResponse.json({ error: 'Checklist template not found' }, { status: 400 });
       }
 
-      const steps = normalizeTemplateSteps(template.steps);
-      if (steps.length > 0) {
+      // A rule pointing at a checklist that was deleted falls back to the baseline instead of blocking the deal.
+      const steps = template && visibleIds.includes(template.tc_user_id) ? normalizeTemplateSteps(template.steps) : [];
+      if (template && steps.length > 0) {
         templateSteps = steps;
         templateName = template.name;
       }
@@ -301,14 +313,16 @@ export async function POST(request: NextRequest) {
     // odds -- see add-email-ingestion.sql) rather than ever reusing one.
     // The deal's state decides which templates are suggested. Taken from the form when given, otherwise guessed from the
     // address; stored only when the templates feature is on (the column comes with add-templates-automation.sql).
-    const dealState = isStateCode(propertyState) ? propertyState : stateFromAddress(typeof propertyAddress === 'string' ? propertyAddress : null);
+    const dealState = earlyState;
     const stateField = isFeatureOn('templates') && dealState ? { property_state: dealState } : {};
     let transaction: ({ id: string; agent_id: string } & Record<string, unknown>) | null = null;
     let txError: { code?: string; message?: string } | null = null;
-    for (let attempt = 0; attempt < 5 && !transaction; attempt++) {
+    let withDealType = !!dealType;
+    for (let attempt = 0; attempt < 6 && !transaction; attempt++) {
       const result = await supabaseServer
         .from('transactions')
         .insert({
+          ...(withDealType ? { deal_type: dealType } : {}),
           agent_id: agentId,
           tc_user_id: user.id,
           file_number: fileNumber,
@@ -331,6 +345,12 @@ export async function POST(request: NextRequest) {
       }
 
       txError = result.error;
+      // The deal_type column comes with add-deal-types.sql; until it is run, create the deal without it.
+      if (withDealType && (result.error.code === '42703' || result.error.code === 'PGRST204' || /deal_type/i.test(result.error.message || ''))) {
+        withDealType = false;
+        txError = null;
+        continue;
+      }
       // 23505 = unique_violation. Only worth retrying if it's specifically
       // the token column -- any other constraint failing means retrying
       // with a new random token would just fail the same way again.

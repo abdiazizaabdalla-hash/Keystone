@@ -11,6 +11,7 @@ import { getVisibleTcUserIds, getTeamForUser } from '@/lib/team';
 import { queueCalendarSync } from '@/lib/calendarSync';
 import { isFeatureOn } from '@/lib/features';
 import { evaluateTemplateRulesQuietly } from '@/lib/templateRules';
+import { cleanDealType } from '@/lib/dealWorkflow';
 import { isStateCode } from '@/lib/usStates';
 import { brokerageOn, brokerageOwnersForDeal } from '@/lib/oversight';
 import { notifyDeal } from '@/lib/notifications';
@@ -26,7 +27,7 @@ export async function PATCH(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const transactionId = searchParams.get('id');
     const body = await request.json();
-    const { status, acceptanceDate, closingDate, propertyState, reopenReason } = body;
+    const { status, acceptanceDate, closingDate, propertyState, reopenReason, dealType } = body;
 
     if (!transactionId) {
       return NextResponse.json({ error: 'Transaction ID is required' }, { status: 400 });
@@ -66,7 +67,7 @@ export async function PATCH(request: NextRequest) {
     // Closed-deal lock (lib/closedLock.ts): after the 72-hour grace period the file is read-only. Moving it off Closed (reopening)
     // needs a written reason and is logged; key dates stay frozen until then.
     let reopening = false;
-    if (status !== undefined || acceptanceDate !== undefined || closingDate !== undefined) {
+    if (status !== undefined || acceptanceDate !== undefined || closingDate !== undefined || dealType !== undefined) {
       const { data: lockRow, error: lockErr } = await supabaseServer.from('transactions').select('status, closed_at').eq('id', transactionId).maybeSingle();
       const lock = lockErr ? { state: 'open' as const } : closeLockState(lockRow?.status as string, lockRow?.closed_at as string | null);
       if (lock.state === 'locked') {
@@ -98,6 +99,7 @@ export async function PATCH(request: NextRequest) {
     }
     if (acceptanceDate !== undefined) updateFields.acceptance_date = acceptanceDate || null;
     if (closingDate !== undefined) updateFields.closing_date = closingDate || null;
+    if (dealType !== undefined) updateFields.deal_type = cleanDealType(dealType);
     if (propertyState !== undefined && isFeatureOn('templates')) {
       if (propertyState !== null && propertyState !== '' && !isStateCode(propertyState)) {
         return NextResponse.json({ error: 'That is not a US state code' }, { status: 400 });
@@ -132,6 +134,12 @@ export async function PATCH(request: NextRequest) {
     if (updateError && isMissingClosedAt(updateError) && 'closed_at' in updateFields) {
       const { closed_at: _omit, ...withoutClosedAt } = updateFields; // eslint-disable-line @typescript-eslint/no-unused-vars
       ({ data: transaction, error: updateError } = await supabaseServer.from('transactions').update(withoutClosedAt).eq('id', transactionId).select().single());
+    }
+
+    // deal_type exists only once add-deal-types.sql has run; until then the rest of the save still goes through.
+    if (updateError && 'deal_type' in updateFields && (updateError.code === '42703' || updateError.code === 'PGRST204' || /deal_type/i.test(updateError.message || ''))) {
+      const { deal_type: _dt, ...withoutType } = updateFields; // eslint-disable-line @typescript-eslint/no-unused-vars
+      ({ data: transaction, error: updateError } = await supabaseServer.from('transactions').update(withoutType).eq('id', transactionId).select().single());
     }
 
     if (updateError) throw updateError;

@@ -10,6 +10,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import AutomationSettingsCard from '@/components/AutomationSettingsCard';
+import DealWorkflowCard from '@/components/DealWorkflowCard';
 import IntegrationsCard from '@/components/IntegrationsCard';
 import ConnectedAccountsCard from '@/components/ConnectedAccountsCard';
 import AppInstallCard from '@/components/AppInstallCard';
@@ -126,6 +127,8 @@ function SettingsContent() {
     }[]
   >([]);
   const [canUseCustomTemplates, setCanUseCustomTemplates] = useState(false);
+  // Agent Pro (a paid or granted Pro plan, not a brokerage-provided Basic workspace) gets the same automation, integrations and template tools a Pro coordinator has.
+  const agentHasPro = isAgentAcct && (canUseCustomTemplates || agentLevel === 'pro');
   const [showBaselineSteps, setShowBaselineSteps] = useState(false);
   const [templateMessage, setTemplateMessage] = useState('');
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null); // 'new' or a template id
@@ -702,11 +705,12 @@ function SettingsContent() {
 
         </div>
         <div className={tab === 'connections' ? 'space-y-6' : 'hidden'}>
-          {!isAgentAcct && <ConnectedAccountsCard />}
-          {!isAgentAcct && <IntegrationsCard />}
+          <ConnectedAccountsCard />
+          {(!isAgentAcct || agentHasPro) && <IntegrationsCard />}
         </div>
         <div className={tab === 'workflow' ? 'space-y-6' : 'hidden'}>
-          {!isAgentAcct && <AutomationSettingsCard />}
+          {(!isAgentAcct || agentHasPro) && <DealWorkflowCard />}
+          {(!isAgentAcct || agentHasPro) && <AutomationSettingsCard />}
         </div>
 
         <div className={tab === 'workflow' ? 'space-y-6' : 'hidden'}>

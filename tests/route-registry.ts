@@ -105,6 +105,7 @@ export const ROUTES: Record<string, RouteEntry> = {
   '/api/calendar/feed': { kind: 'session', methods: ['GET', 'POST'], collaboratorWrites: "Personal calendar feed token for the caller only; the feed shows only deals they can see." },
   '/api/calendar/ics/[token]': { kind: 'token', methods: ['GET'], why: "Private calendar feed addressed by an unguessable token." },
   '/api/calendar/preferences': { kind: 'session', methods: ['GET', 'PUT'], collaboratorWrites: "Personal display preferences for the caller only." },
+  '/api/deal-workflow': { kind: 'session', methods: ['GET', 'PUT'], why: 'Saves the caller\'s own deal types and checklist rules in their account preferences; rules need the custom-checklist plan and may only point at checklists the caller can see.' },
   '/api/checklist-templates': { kind: 'session', methods: ['GET', 'POST'] },
   '/api/checklist-templates/[id]': { kind: 'session', methods: ['DELETE', 'PATCH'] },
   '/api/client-messages': { kind: 'session', methods: ['GET', 'POST'] },

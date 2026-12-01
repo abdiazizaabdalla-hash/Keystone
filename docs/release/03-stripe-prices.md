@@ -16,8 +16,8 @@ Every price Relay bills has its own environment variable (see `src/lib/stripePri
 | `STRIPE_PRICE_TC_STARTER` | Coordinator Starter | $19 / month |
 | `STRIPE_PRICE_TC_PRO` | Coordinator Pro | $39 / month |
 | `STRIPE_PRICE_TC_TEAM` | Coordinator Team | graduated: $89 flat for 3 seats, then $30 per seat |
-| `STRIPE_PRICE_BROKERAGE_BASIC` | Brokerage, graduated: first 10 agents flat $99, then $15 each | $99 / month for 10 agents |
-| `STRIPE_PRICE_BROKERAGE_PRO` | Brokerage Pro, graduated: first 25 agents flat $199, then $20 each | $199 / month for 25 agents |
+| `STRIPE_PRICE_BROKERAGE_BASIC` | Brokerage Basic, graduated: first 10 agents flat $200, then $20 each | $200 / month for 10 agents |
+| `STRIPE_PRICE_BROKERAGE_PRO` | Brokerage Pro, graduated: first 10 agents flat $250, then $25 each | $250 / month for 10 agents |
 
 Fallbacks, so nothing breaks while you switch over: an unset agent variable uses the coordinator one, and an unset coordinator
 variable uses the original shared `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_PRO` or `STRIPE_PRICE_TEAM`.
@@ -29,7 +29,7 @@ Use Secret or Config for the type; the `price_...` ids are not sensitive. Produc
 ## How brokerage billing works
 
 - The owner subscribes from Collaborate (after a pilot ends, or any time the account is not paid). Checkout starts one subscription on the
-  tier's graduated price, at the included agents plus any extra agents already bought (quantity 10 or 25 means no extras).
+  tier's graduated price, at the included agents plus any extra agents already bought (quantity 10 means no extras).
 - Stripe confirms payment by webhook (`checkout.session.completed`); only then does the account become Brokerage / Brokerage Pro.
 - Extra agents: the owner sets the number in Collaborate. Relay sets the subscription quantity to the included agents plus the extras (prorated) and records the seat allowance together.
 - A cancelled or unpaid subscription pauses management and keeps every record, like an ended pilot. Subscribing again restores it.

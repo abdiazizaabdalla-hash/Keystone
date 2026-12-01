@@ -152,7 +152,7 @@ export function WhoPaysIllustration() {
   const cols = [
     { x: 30, h: 'Coordinators', s: 'Choose a plan', p: 'From $19 a month', hot: false },
     { x: 290, h: 'Agents', s: 'Starter or Pro', s2: '', p: '$19 or $39 a month', hot: true },
-    { x: 550, h: 'Brokerages', s: 'One plan covers your agents', p: 'From $99 a month', hot: false },
+    { x: 550, h: 'Brokerages', s: 'One plan covers your agents', p: 'From $20 per agent a month', hot: false },
   ];
   return (
     <svg viewBox="0 0 800 190" className={frame} role="img" aria-label="Coordinators pay from 19 dollars a month, agents choose Starter at 19 dollars or Pro at 39 dollars a month, brokerages pay from 99 dollars a month">

@@ -610,9 +610,9 @@ export default function AdminPage() {
                       aria-label={`Plan for ${user.email}`}
                       className="bg-slate-700 border border-slate-600 rounded-md px-2 py-1 text-sm text-slate-100 disabled:opacity-50"
                     >
-                      {(['starter', 'pro', 'team', ...(user.plan === 'brokerage' ? (['brokerage'] as const) : [])] as const).map((id) => (
+                      {(user.account_type === 'agent' && user.plan !== 'team' && user.plan !== 'brokerage' ? (['starter', 'pro'] as const) : (['starter', 'pro', 'team', ...(user.plan === 'brokerage' ? (['brokerage'] as const) : [])] as const)).map((id) => (
                         <option key={id} value={id}>
-                          {getPlan(id).name}
+                          {user.account_type === 'agent' && (id === 'starter' || id === 'pro') ? `Agent ${getPlan(id).name}` : getPlan(id).name}
                         </option>
                       ))}
                       <option value="brokerage_basic">Brokerage</option>

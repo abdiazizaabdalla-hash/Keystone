@@ -1,3 +1,4 @@
+import { cleanDealType } from './dealWorkflow';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from './supabase';
 import { getUserFromRequest, AuthError } from './auth';
@@ -112,6 +113,12 @@ export function cleanRuleInput(body: Record<string, unknown>, forCreate: boolean
     out.repeat_years = n;
   }
   if (body.enabled !== undefined) out.enabled = body.enabled === true;
+  if (body.deal_types !== undefined) {
+    if (!Array.isArray(body.deal_types)) throw new AuthError('Deal types must be a list.', 400);
+    const types = body.deal_types.map((t) => cleanDealType(t)).filter((t): t is string => !!t).slice(0, 20);
+    // A brand-new rule with no types is left out, so creating rules keeps working before add-deal-types.sql is run.
+    if (!forCreate || types.length > 0) out.deal_types = types;
+  }
   if (body.recipient_roles !== undefined) {
     if (!Array.isArray(body.recipient_roles)) throw new AuthError('Recipients must be a list.', 400);
     const roles = body.recipient_roles.filter((r): r is string => typeof r === 'string').map((r) => CONTACT_CATEGORIES.find((c) => c.toLowerCase() === r.trim().toLowerCase()));

@@ -4,11 +4,11 @@ import { brokerageLineItems, brokerageQuantity, extraSeatsFromQuantity, minimumE
 describe('brokerage quantity', () => {
   it('bills the included agents when no extra agents are bought', () => {
     expect(brokerageQuantity('basic', 0)).toBe(10);
-    expect(brokerageQuantity('pro', 0)).toBe(25);
+    expect(brokerageQuantity('pro', 0)).toBe(10);
   });
   it('adds the extra agents to the included number', () => {
     expect(brokerageQuantity('basic', 2)).toBe(12);
-    expect(brokerageQuantity('pro', 5)).toBe(30);
+    expect(brokerageQuantity('pro', 5)).toBe(15);
   });
   it('ignores a negative number', () => {
     expect(brokerageQuantity('basic', -3)).toBe(10);
@@ -16,11 +16,11 @@ describe('brokerage quantity', () => {
   it('reads extra agents back from a quantity', () => {
     expect(extraSeatsFromQuantity('basic', 12)).toBe(2);
     expect(extraSeatsFromQuantity('basic', 10)).toBe(0);
-    expect(extraSeatsFromQuantity('pro', 20)).toBe(0);
+    expect(extraSeatsFromQuantity('pro', 20)).toBe(10);
   });
   it('makes one Checkout line item at that quantity', () => {
     expect(brokerageLineItems('price_x', 'basic', 2)).toEqual([{ price: 'price_x', quantity: 12 }]);
-    expect(brokerageLineItems('price_y', 'pro', 0)).toEqual([{ price: 'price_y', quantity: 25 }]);
+    expect(brokerageLineItems('price_y', 'pro', 0)).toEqual([{ price: 'price_y', quantity: 10 }]);
   });
 });
 
@@ -28,8 +28,8 @@ describe('extra agents', () => {
   it('counts joined and invited agents against the included number', () => {
     expect(minimumExtraSeats('basic', { active: 8, pending: 1 })).toBe(0);
     expect(minimumExtraSeats('basic', { active: 10, pending: 3 })).toBe(3);
-    expect(minimumExtraSeats('pro', { active: 25, pending: 0 })).toBe(0);
-    expect(minimumExtraSeats('pro', { active: 27, pending: 1 })).toBe(3);
+    expect(minimumExtraSeats('pro', { active: 10, pending: 0 })).toBe(0);
+    expect(minimumExtraSeats('pro', { active: 12, pending: 1 })).toBe(3);
   });
   it('accepts a number at or above the minimum', () => {
     expect(validateExtraSeats('basic', 3, { active: 10, pending: 3 })).toBeNull();
