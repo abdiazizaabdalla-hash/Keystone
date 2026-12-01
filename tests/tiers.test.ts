@@ -26,9 +26,9 @@ describe('brokerage tiers', () => {
     expect(BROKERAGE_LIMITS.pro.requiredDocumentLists).toBeGreaterThan(1);
     expect(BROKERAGE_LIMITS.pro.extraAdministrators).toBeGreaterThan(BROKERAGE_LIMITS.basic.extraAdministrators);
   });
-  it('seat limits: 10 and 25 included, extra seats on top, bad extras ignored', () => {
+  it('seat limits: 10 included on both tiers, extra seats on top, bad extras ignored', () => {
     expect(brokerageSeatLimit('basic')).toBe(10);
-    expect(brokerageSeatLimit('pro')).toBe(25);
+    expect(brokerageSeatLimit('pro')).toBe(10);
     expect(brokerageSeatLimit('basic', 4)).toBe(14);
     expect(brokerageSeatLimit('basic', -3)).toBe(10);
     expect(brokerageSeatLimit('basic', 1.5)).toBe(10);

@@ -1,3 +1,4 @@
+import type { User } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase';
 import { getUserFromRequest, AuthError } from '@/lib/auth';
@@ -19,8 +20,15 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
     }
 
-    const { data: usersData, error: usersError } = await supabaseServer.auth.admin.listUsers();
-    if (usersError) throw usersError;
+    // Every auth user, not just the first page: accounts created later would otherwise be missing from every admin tab.
+    const allUsers: User[] = [];
+    for (let page = 1; page <= 50; page++) {
+      const { data: pageData, error: pageError } = await supabaseServer.auth.admin.listUsers({ page, perPage: 1000 });
+      if (pageError) throw pageError;
+      allUsers.push(...pageData.users);
+      if (pageData.users.length < 1000) break;
+    }
+    const usersData = { users: allUsers };
 
     // Every agent profile, transaction, and invoice in one go, then group
     // in memory by tc_user_id -- far fewer round trips than a per-user

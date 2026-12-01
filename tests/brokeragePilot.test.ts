@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { PilotError, accessFor, addDays, convert, daysLeft, effectiveStatus, extend, newPilot, noticeDue, noticeText, seatCheck, terminate, type AccountRow } from '@/lib/brokeragePilot';
+import { PilotError, accessFor, addDays, daysLeft, effectiveStatus, extend, newPilot, noticeDue, noticeText, seatCheck, terminate, type AccountRow } from '@/lib/brokeragePilot';
 
 const today = '2026-11-05';
 const pilot = (over: Partial<AccountRow> = {}): AccountRow => ({ ...newPilot(today), ...over });
 
 describe('a new pilot', () => {
-  it('is 30 days of Brokerage Pro with up to 25 agents and no extension used', () => {
+  it('is 30 days of Brokerage Pro with up to 10 agents and no extension used', () => {
     const p = newPilot(today);
     expect(p).toMatchObject({ status: 'pilot', tier: 'pro', pilot_started_on: '2026-11-05', pilot_ends_on: '2026-12-05', extension_used: false });
-    expect(accessFor(pilot(), today)).toMatchObject({ status: 'pilot', tier: 'pro', canManage: true, seatLimit: 25, daysLeft: 30 });
+    expect(accessFor(pilot(), today)).toMatchObject({ status: 'pilot', tier: 'pro', canManage: true, seatLimit: 10, daysLeft: 30 });
   });
   it('counts down and expires on the end date even before any job records it', () => {
     expect(daysLeft(pilot(), '2026-11-25')).toBe(10);
@@ -25,14 +25,14 @@ describe('after the pilot ends: preserve everything, stop managing, offer an upg
     expect(expired).toMatchObject({ status: 'pilot_expired', tier: null, canManage: false, readOnly: true, keepsData: true, canMessage: true, canExport: true, seatLimit: 0, canRequestUpgrade: true });
   });
   it('cannot invite once expired or terminated, and the seat limit applies while active', () => {
-    expect(seatCheck(pilot(), { active: 24, pending: 0 }, today)).toMatchObject({ ok: true, limit: 25 });
-    expect(seatCheck(pilot(), { active: 24, pending: 1 }, today)).toMatchObject({ ok: false, reason: 'seat_limit' });
+    expect(seatCheck(pilot(), { active: 9, pending: 0 }, today)).toMatchObject({ ok: true, limit: 10 });
+    expect(seatCheck(pilot(), { active: 9, pending: 1 }, today)).toMatchObject({ ok: false, reason: 'seat_limit' });
     expect(seatCheck(pilot(), { active: 1, pending: 0 }, '2026-12-06')).toMatchObject({ ok: false, reason: 'not_managing' });
     expect(seatCheck(pilot({ status: 'terminated' }), { active: 1, pending: 0 }, today)).toMatchObject({ ok: false, reason: 'not_managing' });
   });
   it('a converted account is back to full Pro and is not asked to upgrade again', () => {
     const c = pilot({ status: 'converted' });
-    expect(accessFor(c, '2027-06-01')).toMatchObject({ status: 'converted', tier: 'pro', canManage: true, seatLimit: 25, canRequestUpgrade: false });
+    expect(accessFor(c, '2027-06-01')).toMatchObject({ status: 'converted', tier: 'pro', canManage: true, seatLimit: 10, canRequestUpgrade: false });
   });
 });
 
@@ -43,12 +43,6 @@ describe('admin actions', () => {
     expect(() => extend(pilot({ extension_used: true }), today)).toThrow(PilotError);
     expect(() => extend(pilot({ status: 'converted' }), today)).toThrow(PilotError);
     expect(() => extend(pilot({ status: 'terminated' }), today)).toThrow(PilotError);
-  });
-  it('converts a pilot or an expired pilot to Pro, and records the date; it does nothing else', () => {
-    expect(convert(pilot(), today)).toEqual({ status: 'converted', tier: 'pro', converted_on: today });
-    expect(convert(pilot(), '2027-01-01')).toMatchObject({ status: 'converted' });
-    expect(() => convert(pilot({ status: 'converted' }), today)).toThrow(PilotError);
-    expect(() => convert(pilot({ status: 'terminated' }), today)).toThrow(PilotError);
   });
   it('terminates once', () => {
     expect(terminate(pilot(), today)).toEqual({ status: 'terminated', terminated_on: today });

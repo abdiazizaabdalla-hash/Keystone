@@ -2,7 +2,7 @@ import { AuthError } from './auth';
 import { supabaseServer } from './supabase';
 import { brokerageHas, type BrokerageFeature } from './tiers';
 import { sendBrokerageEmail } from './oversightServer';
-import { PilotError, accessFor, convert, daysLeft, effectiveStatus, extend, newPilot, noticeDue, noticeText, seatCheck, terminate, type AccountRow, type AccountStatus } from './brokeragePilot';
+import { PilotError, accessFor, daysLeft, effectiveStatus, extend, newPilot, noticeDue, noticeText, seatCheck, terminate, type AccountRow, type AccountStatus } from './brokeragePilot';
 
 // Reads and writes a brokerage's account (tier, seats, pilot). Relay's own record of what was granted: nothing here talks to Stripe.
 //
@@ -90,19 +90,19 @@ async function save(ownerId: string, changes: Record<string, unknown>) {
 
 /** Starts the 30-day complimentary Pro pilot. The owner must already be on a Team plan (the shared-workspace plan a brokerage uses). */
 export async function grantPilot(ownerId: string, adminId: string, note: string | null): Promise<AccountFull> {
-  if (await getAccount(ownerId)) throw new PilotError('This brokerage already has an account. Use extend, convert or terminate.');
+  if (await getAccount(ownerId)) throw new PilotError('This brokerage already has an account. Use extend or terminate.');
   const pilot = newPilot(today());
   const { error } = await supabaseServer.from('brokerage_accounts').insert({ owner_user_id: ownerId, ...pilot, notes: note });
   if (error) throw error;
   await recordEvent(ownerId, 'granted', { endsOn: pilot.pilot_ends_on, actorId: adminId, note });
   await tellOwner(ownerId, adminId, 'brokerage_pilot_granted', 'Your 30-day Brokerage Pro pilot has started', [
-    `Your complimentary Brokerage Pro pilot is live and runs until ${fmt(pilot.pilot_ends_on)}. It includes up to 25 agents and every Pro feature.`,
+    `Your complimentary Brokerage Pro pilot is live and runs until ${fmt(pilot.pilot_ends_on)}. It includes up to 10 agents and every Pro feature.`,
     'No payment method is needed, you will not be charged, and nothing renews automatically. We will remind you 14, 7 and 3 days before it ends.',
   ]);
   return (await getAccount(ownerId))!;
 }
 
-export type AdminAction = 'extend' | 'convert' | 'terminate';
+export type AdminAction = 'extend' | 'terminate';
 
 export async function applyAdminAction(ownerId: string, adminId: string, action: AdminAction, note: string | null): Promise<AccountFull> {
   const account = await getAccount(ownerId);
@@ -113,11 +113,6 @@ export async function applyAdminAction(ownerId: string, adminId: string, action:
     await save(ownerId, changes);
     await recordEvent(ownerId, 'extended', { endsOn: changes.pilot_ends_on ?? null, actorId: adminId, note });
     await tellOwner(ownerId, adminId, 'brokerage_pilot_extended', 'Your Brokerage Pro pilot was extended by 15 days', [`Your pilot now runs until ${fmt(changes.pilot_ends_on ?? null)}. Still no payment and no automatic billing.`]);
-  } else if (action === 'convert') {
-    const changes = convert(account, now);
-    await save(ownerId, changes);
-    await recordEvent(ownerId, 'converted', { actorId: adminId, note });
-    await tellOwner(ownerId, adminId, 'brokerage_pilot_converted', 'Welcome to Brokerage Pro', ['Your brokerage is now on Brokerage Pro: up to 25 agents and every Pro feature, with nothing paused.']);
   } else {
     const changes = terminate(account, now);
     await save(ownerId, changes);
@@ -202,7 +197,7 @@ export async function markSubscribed(ownerId: string, tier: 'basic' | 'pro'): Pr
   }
   await recordEvent(ownerId, 'subscribed', { note: `Subscribed to ${tier === 'pro' ? 'Brokerage Pro' : 'Brokerage'} through Stripe` });
   await tellOwner(ownerId, null, 'brokerage_subscribed', `Welcome to ${tier === 'pro' ? 'Brokerage Pro' : 'Brokerage'}`, [
-    `Your subscription is active. Your plan includes ${tier === 'pro' ? 25 : 10} agents. You can add more agents any time from Collaborate.`,
+    `Your subscription is active. Your plan includes 10 agents. You can add more agents any time from Collaborate.`,
   ]);
 }
 

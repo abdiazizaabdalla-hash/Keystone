@@ -42,7 +42,7 @@ const PRO_BROKERAGE: BrokerageFeature[] = [...BASIC_BROKERAGE, 'compliance_templ
 export const BROKERAGE_FEATURES: Record<Tier, readonly BrokerageFeature[]> = { basic: BASIC_BROKERAGE, pro: PRO_BROKERAGE };
 
 /** Agents included with each brokerage tier. Extra seats are added on top. */
-export const BROKERAGE_INCLUDED_SEATS: Record<Tier, number> = { basic: 10, pro: 25 };
+export const BROKERAGE_INCLUDED_SEATS: Record<Tier, number> = { basic: 10, pro: 10 };
 
 /**
  * Numeric limits that differ by tier. Confirmed: one extra administrator on Basic, five on Pro (no multi-administrator feature is built yet).

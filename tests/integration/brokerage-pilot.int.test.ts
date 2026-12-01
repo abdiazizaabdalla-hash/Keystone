@@ -52,7 +52,7 @@ describe('granting a pilot', () => {
     expect(list.unmanaged.map((u) => u.ownerId)).toContain(owner.id);
   });
 
-  it('starts 30 days of Pro with 25 agents, emails the owner, and cannot be granted twice', async () => {
+  it('starts 30 days of Pro with 10 agents, emails the owner, and cannot be granted twice', async () => {
     const res = await asAdmin('/x', { email: owner.email, note: 'First pilot' });
     expect(res.status).toBe(201);
     expect((res.json as { endsOn: string }).endsOn).toBe(addDays(today, PILOT_DAYS));
@@ -62,7 +62,7 @@ describe('granting a pilot', () => {
     expect(welcome[0].body as string).toMatch(/no payment|not be charged/i);
     expect((await asAdmin('/x', { email: owner.email })).status).toBe(409);
     const status = await call(h(account), owner, { method: 'GET', path: '/api/brokerage/account' });
-    expect(status.json).toMatchObject({ account: { status: 'pilot', daysLeft: 30, canManage: true, seats: { active: 1, limit: 25 } } });
+    expect(status.json).toMatchObject({ account: { status: 'pilot', daysLeft: 30, canManage: true, seats: { active: 1, limit: 10 } } });
   });
 
   it('shows the account to its owner only', async () => {
@@ -76,13 +76,13 @@ describe('granting a pilot', () => {
 });
 
 describe('during the pilot', () => {
-  it('lets the owner invite, up to the 25-agent allowance counting open invitations', async () => {
+  it('lets the owner invite, up to the 10-agent allowance counting open invitations', async () => {
     expect((await inviteMail(owner, `pl-in-${Date.now()}@example.test`)).status).toBe(201);
-    const rows = Array.from({ length: 23 }, (_, i) => ({ owner_user_id: owner.id, agent_user_id: null, invited_email: `pl-fill-${i}-${Date.now()}@example.test`, status: 'pending' }));
+    const rows = Array.from({ length: 8 }, (_, i) => ({ owner_user_id: owner.id, agent_user_id: null, invited_email: `pl-fill-${i}-${Date.now()}@example.test`, status: 'pending' }));
     await admin.from('brokerage_links').insert(rows);
     const full = await inviteMail(owner, `pl-over-${Date.now()}@example.test`);
     expect(full.status).toBe(400);
-    expect((full.json as { error: string }).error).toMatch(/includes 25 agents/);
+    expect((full.json as { error: string }).error).toMatch(/includes 10 agents/);
     await admin.from('brokerage_links').delete().eq('owner_user_id', owner.id).eq('status', 'pending');
   });
 });
@@ -163,19 +163,13 @@ describe('admin controls', () => {
     expect((await inviteMail(owner, `pl-term-${Date.now()}@example.test`)).status).toBe(403);
     expect((await call(h(roster), owner, { method: 'GET', path: '/x' })).status).toBe(200);
     expect((await act('terminate')).status).toBe(409);
-    expect((await act('convert')).status).toBe(409);
+    expect((await act('convert')).status).toBe(400);
   });
 
-  it('convert records the paid plan without any billing and restores full Pro', async () => {
+  it('convert is not an admin action: conversion only follows a Stripe payment', async () => {
     const o2 = await createActor('pl-conv', { plan: 'team' });
     expect((await asAdmin('/x', { email: o2.email })).status).toBe(201);
-    await admin.from('brokerage_accounts').update({ pilot_ends_on: addDays(today, -3) }).eq('owner_user_id', o2.id);
-    expect((await inviteMail(o2, `pl-c1-${Date.now()}@example.test`)).status).toBe(403);
-    expect((await act('convert', o2.id)).status).toBe(200);
-    expect(await row(o2.id)).toMatchObject({ status: 'converted', tier: 'pro' });
-    expect((await row(o2.id)).converted_on).toBe(today);
-    expect((await inviteMail(o2, `pl-c2-${Date.now()}@example.test`)).status).toBe(201);
-    expect((await call(h(accountPost), o2, { method: 'POST', path: '/x', body: { action: 'request_upgrade' } })).status).toBe(409);
-    expect((await act('convert', other.id)).status).toBe(404);
+    expect((await act('convert', o2.id)).status).toBe(400);
+    expect(await row(o2.id)).toMatchObject({ status: 'pilot' });
   });
 });
