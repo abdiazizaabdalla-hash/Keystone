@@ -1,8 +1,7 @@
 import { BROKERAGE_PRICING, dollars } from './brokeragePricing';
 
 // Prices and plain-language feature lists for the agent and brokerage sections of the public site. Copy only: nothing here bills anyone.
-// The Starter, Pro and Team plans (which agents share with coordinators) come from plans.ts. Billing for the brokerage tiers is not built yet, so the
-// site offers a pilot for those (see docs/PRICING_ENTITLEMENT_DESIGN.md); the numbers below are the ones the pilot converts to.
+// The Starter, Pro and Team plans (which agents share with coordinators) come from plans.ts. Brokerages start with a pilot; the numbers below are the ones the pilot converts to (per agent, 10 agents minimum).
 
 export const BROKERAGE_TIERS = {
   basic: {
@@ -10,7 +9,7 @@ export const BROKERAGE_TIERS = {
     price: dollars(BROKERAGE_PRICING.basic.base),
     period: '/month',
     agents: BROKERAGE_PRICING.basic.includedAgents,
-    blurb: 'Run your brokerage from one place. Centralize transaction oversight, monitor compliance and keep your agents organized.',
+    blurb: 'Run your brokerage from one place. Centralize transaction oversight, monitor compliance and keep your agents organized. $20 per agent a month, 10 agents minimum.',
     built: [
       'Full Agent Basic workspace for every agent',
       'Invite and manage your agents',
@@ -32,7 +31,7 @@ export const BROKERAGE_TIERS = {
     price: dollars(BROKERAGE_PRICING.pro.base),
     period: '/month',
     agents: BROKERAGE_PRICING.pro.includedAgents,
-    blurb: 'Take control of brokerage operations. Configurable compliance, deeper reporting, custom workflows and Agent Pro workspaces.',
+    blurb: 'Take control of brokerage operations. Configurable compliance, deeper reporting, custom workflows and Agent Pro workspaces. $25 per agent a month, 10 agents minimum.',
     built: [
       'Everything in Basic',
       'Full Agent Pro workspace for every agent, with automations and custom templates',

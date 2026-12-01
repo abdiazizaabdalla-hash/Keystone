@@ -40,8 +40,8 @@ const COORDINATOR_TEAM_ONLY: Row[] = [
   { feature: 'Seats', cells: ['1', '1', '3 included'] },
 ];
 const BROKERAGE_ROWS: Row[] = [
-  { feature: 'Agents included', cells: [String(BROKERAGE_PRICING.basic.includedAgents), String(BROKERAGE_PRICING.pro.includedAgents)] },
-  { feature: 'Each additional agent, per month', cells: [dollars(BROKERAGE_PRICING.basic.extraAgent), dollars(BROKERAGE_PRICING.pro.extraAgent)] },
+  { feature: 'Minimum seats (every agent is one seat)', cells: [String(BROKERAGE_PRICING.basic.includedAgents), String(BROKERAGE_PRICING.pro.includedAgents)] },
+  { feature: 'Price per agent, per month', cells: [dollars(BROKERAGE_PRICING.basic.extraAgent), dollars(BROKERAGE_PRICING.pro.extraAgent)] },
   { feature: 'Workspace for every agent', cells: ['Agent Basic', 'Agent Pro'] },
   { feature: 'Agents get: custom checklist templates', cells: [false, true] },
   { feature: 'Agents get: automations (reminders and follow-ups)', cells: [false, true] },
@@ -144,13 +144,13 @@ export default function PricingPage() {
 
       <section id="brokerages" className="max-w-6xl mx-auto px-6 py-16 border-t border-slate-700 scroll-mt-4">
         <h2 className="font-display text-3xl font-semibold text-slate-100 mb-2">Brokerages</h2>
-        <p className="text-slate-400 mb-8 max-w-2xl">Every agent gets a full individual Relay Pro account, paid for by the brokerage. Brokerage Pro is $199 a month for 25 agents. The same 25 Agent Pro accounts would cost $975 a month bought one by one. Your agents pay nothing. {PILOT}</p>
+        <p className="text-slate-400 mb-8 max-w-2xl">Every agent gets a full individual Relay Pro account, paid for by the brokerage. Brokerage Pro is $25 per agent a month, with a 10-agent minimum, where an Agent Pro account bought on its own is $39. Your agents pay nothing. {PILOT}</p>
         <div className="grid md:grid-cols-2 gap-6">
           {[basic, pro].map((t, i) => (
             <div key={t.name} className={`rounded-xl border p-8 ${i === 1 ? 'border-blue-500 bg-slate-700 ring-2 ring-blue-500/20' : 'border-slate-700 bg-slate-800/60'}`}>
               <h3 className="font-display text-2xl font-semibold text-slate-100 mb-1">{t.name}</h3>
               <p className="mb-1"><span className="text-4xl font-display font-semibold text-slate-100">{t.price}</span><span className="text-slate-400 ml-1">{t.period}</span></p>
-              <p className="text-sm text-slate-300 mb-4">Includes {t.agents} agents. Extra agents {i === 0 ? extraAgent.basic : extraAgent.pro} a month.</p>
+              <p className="text-sm text-slate-300 mb-4">{i === 0 ? extraAgent.basic : extraAgent.pro} per agent a month. Minimum {t.agents} agents.</p>
               <p className="text-sm text-slate-400">{t.blurb}</p>
             </div>
           ))}

@@ -110,7 +110,7 @@ export default function BrokerageAccountBanner() {
         </div>
         {billing?.subscribed && (
           <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-blue-500/20 pt-3">
-            <span className="text-slate-300">Extra agents beyond the {price.includedAgents} included, ${price.extraAgent} each per month:</span>
+            <span className="text-slate-300">Seats beyond the {price.includedAgents} minimum, ${price.extraAgent} each per month:</span>
             <input type="number" min={0} max={500} value={shown} onChange={(e) => setExtra(Math.max(0, Math.floor(Number(e.target.value) || 0)))} aria-label="Extra agents" className="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-slate-100" />
             {shown !== current && (
               <button type="button" disabled={busy} onClick={() => saveExtra(shown)} className="px-3 py-1.5 bg-blue-500 hover:bg-blue-400 disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition">
@@ -141,7 +141,7 @@ export default function BrokerageAccountBanner() {
         {ended && (
           <>
             <p className="text-slate-100 font-semibold">Your pilot has ended</p>
-            <p className="text-slate-300">Your agents, deals, reviews and messages are all still here and readable. Inviting agents, file review and commission actions are paused, and your agents&apos; workspaces are read-only (they can read and message, not add or change deals) until you upgrade to Brokerage Pro ($199/month).</p>
+            <p className="text-slate-300">Your agents, deals, reviews and messages are all still here and readable. Inviting agents, file review and commission actions are paused, and your agents&apos; workspaces are read-only (they can read and message, not add or change deals) until you upgrade to Brokerage Pro ($25 per agent a month, 10 agents minimum).</p>
           </>
         )}
         {paused && (
