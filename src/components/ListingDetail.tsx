@@ -34,6 +34,7 @@ import ListingReadinessCard from '@/components/ListingReadinessCard';
 import AutomationTab from '@/components/AutomationTab';
 import AutomationBanners, { useAutomationAlerts } from '@/components/AutomationAlerts';
 import ListingFeeInvoiceCard from '@/components/ListingFeeInvoiceCard';
+import ManagedFileCard from '@/components/managed/ManagedFileCard';
 import ListingSignModal, { type ListingSigningRequest } from '@/components/ListingSignModal';
 import { computeReadiness } from '@/lib/listingReadiness';
 import { useWorkspaceAgent } from '@/lib/useWorkspaceAgent';
@@ -1518,6 +1519,7 @@ export default function ListingDetail({ id, ownerView = false }: { id: string; o
             </div>
             <div className="lg:order-1 flex flex-col gap-8 min-w-0">
 {isWorkspaceAgent && !ownerView && <ListingFeeInvoiceCard listingId={id} />}
+<ManagedFileCard kind="listing" fileId={id} canHandOff={isWorkspaceAgent && !ownerView} />
 <OverviewCard title="Key dates" summary={[listing.planned_list_date ? `List ${formatDisplayDate(listing.planned_list_date, { month: 'short', day: 'numeric' })}` : null, listing.expiration_date ? `Expires ${formatDisplayDate(listing.expiration_date, { month: 'short', day: 'numeric' })}` : null].filter(Boolean).join(' · ')}>
             <ul className="space-y-1 text-sm mb-3">
               {listing.planned_list_date && (

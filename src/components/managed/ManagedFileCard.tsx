@@ -1,0 +1,82 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import { authFetch } from '@/lib/authClient';
+import { isFeatureOnClient } from '@/lib/features';
+import { CONFIRM_COPY } from '@/lib/managed/settlement';
+import { MANAGED_DEAL_TYPES } from '@/lib/managed/types';
+import { STATUS_LABEL, btnCls, btnLine, cardCls, inputCls, money, post } from './shared';
+
+interface Detail { id: string; number: string; status: string; role: 'coordinator' | 'client'; closing: { state: string; confirmations: { party: string; at: string; auto?: boolean }[]; autoConfirmOn: string | null }; amounts: { feeCents?: number; payoutCents?: number } }
+
+// On a transaction or listing screen: the managed-service status, closing confirmation for both sides, and (for the owner) the hand-off.
+export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDate }: { kind: 'transaction' | 'listing'; fileId: string; canHandOff: boolean; defaultKeyDate?: string | null }) {
+  const on = isFeatureOnClient('managed');
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [f, setF] = useState({ city: '', state: 'TX', dealType: 'Resale', side: '', keyDate: defaultKeyDate || '' });
+
+  const load = useCallback(async () => {
+    try {
+      const mine = await authFetch('/api/managed/mine');
+      if (!mine.ok) return;
+      const { files } = await mine.json();
+      const hit = (files as { id: string; status: string; transactionId: string | null; listingId: string | null }[]).find((x) => (kind === 'listing' ? x.listingId : x.transactionId) === fileId && !['cancelled'].includes(x.status));
+      if (!hit) { setDetail(null); return; }
+      const res = await authFetch(`/api/managed/requests/${hit.id}`);
+      if (res.ok) setDetail(await res.json());
+    } finally { setLoaded(true); }
+  }, [kind, fileId]);
+  useEffect(() => { if (on) load(); }, [on, load]);
+  if (!on || !loaded || (!detail && !canHandOff)) return null;
+
+  const act = async (fn: () => Promise<{ ok: boolean; data: Record<string, unknown> }>, ok?: string) => {
+    setBusy(true); setMsg(null);
+    try { const r = await fn(); if (!r.ok) setMsg(String(r.data.error)); else { if (ok) setMsg(ok); await load(); } } finally { setBusy(false); }
+  };
+
+  if (!detail) {
+    return (
+      <section className={cardCls} aria-label="RelayManaged">
+        <h2 className="text-lg font-bold text-slate-100">Hand off to RelayManaged</h2>
+        <p className="text-xs text-slate-400 mb-3 max-w-2xl">A vetted coordinator is matched to this file. They are added to it here, so you see the same tabs, documents and tasks. You are billed after closing.</p>
+        <div className="grid sm:grid-cols-5 gap-3">
+          <label className="text-xs text-slate-400">City<input className={inputCls} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
+          <label className="text-xs text-slate-400">State<input className={inputCls} maxLength={2} value={f.state} onChange={(e) => setF({ ...f, state: e.target.value.toUpperCase() })} /></label>
+          <label className="text-xs text-slate-400">Deal type<select className={inputCls} value={f.dealType} onChange={(e) => setF({ ...f, dealType: e.target.value })}>{MANAGED_DEAL_TYPES.map((d) => <option key={d}>{d}</option>)}</select></label>
+          <label className="text-xs text-slate-400">{kind === 'listing' ? 'List date' : 'Closing date'}<input type="date" className={inputCls} value={f.keyDate} onChange={(e) => setF({ ...f, keyDate: e.target.value })} /></label>
+          <div className="flex items-end"><button disabled={busy} className={btnCls} onClick={() => act(() => post('/api/managed/handoff', { kind, fileId, ...f }), 'Handed off. We are finding your coordinator.')}>{busy ? 'Handing off…' : 'Hand off'}</button></div>
+        </div>
+        {msg && <p role="status" className="mt-3 text-sm text-amber-300">{msg}</p>}
+      </section>
+    );
+  }
+
+  const mine = detail.role;
+  const done = detail.closing.confirmations.some((c) => c.party === mine);
+  const state = detail.closing.state;
+  const canConfirm = ['assigned', 'in_progress', 'awaiting_confirmation'].includes(detail.status) && !done && !(mine === 'client' && state === 'open');
+  return (
+    <section className={cardCls} aria-label="RelayManaged">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><h2 className="text-lg font-bold text-slate-100">RelayManaged · {detail.number}</h2><p className="text-sm text-slate-300">{STATUS_LABEL[detail.status] ?? detail.status}</p></div>
+        <p className="text-sm text-slate-400">{mine === 'coordinator' ? `Your payout ${money(detail.amounts.payoutCents)}` : `Fee ${money(detail.amounts.feeCents)}, billed at closing`}</p>
+      </div>
+      {['assigned', 'in_progress', 'awaiting_confirmation'].includes(detail.status) && (
+        <div className="mt-4 rounded-xl border border-white/10 p-4">
+          <ol className="text-sm text-slate-300 space-y-1 mb-3">
+            <li>{detail.closing.confirmations.some((c) => c.party === 'coordinator') ? '✓' : '○'} Coordinator confirms closed and delivered</li>
+            <li>{detail.closing.confirmations.some((c) => c.party === 'client') ? '✓' : '○'} Agent or brokerage confirms closed and satisfied{detail.closing.confirmations.find((c) => c.party === 'client')?.auto ? ' (automatic)' : ''}</li>
+            <li>○ Coordinator is paid and the fee is invoiced</li>
+          </ol>
+          {canConfirm ? (
+            <><p className="text-xs text-slate-400 mb-2 max-w-xl">{CONFIRM_COPY[mine].help}</p><button disabled={busy} className={btnCls} onClick={() => { if (window.confirm(`${CONFIRM_COPY[mine].button}? This cannot be undone.`)) act(() => post(`/api/managed/requests/${detail.id}`, { action: 'confirm' })); }}>{CONFIRM_COPY[mine].button}</button></>
+          ) : done ? <p className="text-xs text-slate-400">You confirmed. {mine === 'coordinator' && detail.closing.autoConfirmOn ? `If the client does not respond, closing is confirmed for them on ${detail.closing.autoConfirmOn}.` : 'Waiting on the other side.'}</p> : <p className="text-xs text-slate-400">The coordinator confirms first.</p>}
+          {mine === 'client' && detail.status === 'assigned' && <button disabled={busy} className={`${btnLine} mt-3 ml-0`} onClick={() => act(() => post(`/api/managed/requests/${detail.id}`, { action: 'different' }), 'Looking for a different coordinator.')}>Request a different coordinator</button>}
+        </div>
+      )}
+      {msg && <p role="status" className="mt-3 text-sm text-amber-300">{msg}</p>}
+    </section>
+  );
+}

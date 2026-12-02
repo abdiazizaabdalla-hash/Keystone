@@ -465,6 +465,7 @@ export default function DashboardLayout({
     ...(isFeatureOnClient('templates') ? [{ href: '/dashboard/templates', label: 'Templates', icon: 'templates' }] : []),
     ...(isTeamPlan(plan) || agentCollaborate ? [{ href: '/dashboard/collaborate', label: 'Collaborate', icon: 'collaborate', badge: collaborateUnread }] : []),
     ...(showAgentsNav ? [{ href: '/dashboard/agents', label: 'Agents', icon: 'agents' }] : []),
+    ...(isFeatureOnClient('managed') ? [{ href: '/dashboard/managed', label: 'Managed', icon: 'collaborate' }] : []),
     ...(brokerageAdmin?.delegated ? [{ href: '/dashboard/brokerage-admin', label: 'Brokerage agents', icon: 'collaborate' }] : []),
   ];
   const moreItems: { href: string; label: string; icon: string; badge?: number }[] = [
@@ -472,6 +473,7 @@ export default function DashboardLayout({
     { href: '/dashboard/settings', label: 'Settings', icon: 'settings' },
     { href: '/dashboard/account', label: 'Account', icon: 'account' },
     ...(isAdmin ? [{ href: '/dashboard/admin', label: 'Admin', icon: 'admin' }] : []),
+    ...(isAdmin && isFeatureOnClient('managed') ? [{ href: '/dashboard/admin/managed', label: 'Managed admin', icon: 'admin' }] : []),
   ];
 
   // Only a paid tier (Pro / Team) is ever named on screen, and never on an agent inside a brokerage.

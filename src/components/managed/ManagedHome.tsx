@@ -1,0 +1,111 @@
+'use client';
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
+import { authFetch } from '@/lib/authClient';
+import { MANAGED_DEAL_TYPES } from '@/lib/managed/types';
+import { STATUS_LABEL, btnCls, btnLine, cardCls, inputCls, money, post, timeLeft } from './shared';
+
+interface Offer { offerId: string; expiresAt: string; payoutCents: number; kind: string; city: string; state: string; dealType: string; side: string | null; keyDate: string }
+interface Coord { status: string; available: boolean; capacity: number; load: number }
+interface FileRow { id: string; number: string; kind: string; transactionId: string | null; listingId: string | null; city: string; state: string; dealType: string; keyDate: string; status: string; role: string; amountCents: number; hasCoordinator: boolean }
+
+const TRACK = ['Applied', 'On the waitlist', 'Active'];
+const fileHref = (f: FileRow) => (f.kind === 'listing' ? `/dashboard/listings/${f.listingId}` : `/dashboard/transactions/${f.transactionId}`);
+
+export default function ManagedHome() {
+  const [coord, setCoord] = useState<Coord | null>(null);
+  const [offers, setOffers] = useState<Offer[]>([]);
+  const [files, setFiles] = useState<FileRow[]>([]);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const [a, setA] = useState({ states: '', capacity: '3', years: '', website: '', business: '', bio: '', dealTypes: ['Resale'] as string[] });
+
+  const load = useCallback(async () => {
+    const [o, m] = await Promise.all([authFetch('/api/managed/offers'), authFetch('/api/managed/mine')]);
+    if (o.ok) { const d = await o.json(); setCoord(d.coordinator); setOffers(d.offers); }
+    if (m.ok) setFiles((await m.json()).files);
+    setReady(true);
+  }, []);
+  useEffect(() => { const first = setTimeout(load, 0); const t = setInterval(load, 30000); return () => { clearTimeout(first); clearInterval(t); }; }, [load]);
+
+  const run = async (fn: () => Promise<{ ok: boolean; data: Record<string, unknown> }>, success?: string) => { setMsg(null); const r = await fn(); setMsg(r.ok ? success ?? null : String(r.data.error)); await load(); return r; };
+  if (!ready) return <div className="p-8 text-slate-400 text-sm">Loading…</div>;
+
+  const clientFiles = files.filter((f) => f.role === 'client');
+  const myFiles = files.filter((f) => f.role === 'coordinator');
+  const step = coord ? (coord.status === 'applied' ? 0 : coord.status === 'waitlist' ? 1 : 2) : -1;
+
+  return (
+    <div className="max-w-5xl mx-auto p-4 sm:p-8 space-y-8">
+      <div><h1 className="text-2xl font-bold text-slate-100">RelayManaged</h1><p className="text-sm text-slate-400">Vetted coordinators for your files, or managed files for your own coordination business. Same account, same file screens.</p></div>
+      {msg && <p role="status" className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-4 py-3 text-sm text-blue-200">{msg}</p>}
+
+      <section>
+        <h2 className="text-lg font-bold text-slate-100 mb-3">Files you handed off</h2>
+        {clientFiles.length === 0 ? <p className={`${cardCls} text-sm text-slate-400`}>Open any transaction or listing of yours and use “Hand off to RelayManaged”. A coordinator is matched, usually within a day, and added to that same file.</p> : (
+          <div className="grid md:grid-cols-2 gap-3">{clientFiles.map((f) => (
+            <Link key={f.id} href={fileHref(f)} className={`${cardCls} block hover:border-white/25 transition`}>
+              <div className="flex justify-between gap-3"><p className="font-semibold text-slate-100">{f.number} · {f.city}, {f.state}</p><span className="text-xs text-slate-300">{STATUS_LABEL[f.status]}</span></div>
+              <p className="text-xs text-slate-400 mt-1">{f.kind === 'listing' ? 'Listing' : 'Transaction'} · {f.dealType} · key date {f.keyDate} · fee {money(f.amountCents)}</p>
+              {f.status === 'awaiting_confirmation' && <p className="text-xs text-amber-300 mt-2">Waiting for you to confirm closing</p>}
+            </Link>
+          ))}</div>
+        )}
+      </section>
+
+      <section>
+        <h2 className="text-lg font-bold text-slate-100 mb-3">Coordinator work</h2>
+        {!coord && !applying && (
+          <div className={cardCls}><p className="text-sm text-slate-300 max-w-2xl">Independent coordinators can receive managed files from brokerages and agents. You work them in your existing Relay account, next to your own deals, and are paid per file through Stripe after closing is confirmed.</p><button className={`${btnCls} mt-3`} onClick={() => setApplying(true)}>Apply as a coordinator</button></div>
+        )}
+        {!coord && applying && (
+          <form className={`${cardCls} grid sm:grid-cols-2 gap-3`} onSubmit={(e) => { e.preventDefault(); run(() => post('/api/managed/apply', { ...a, capacity: Number(a.capacity), years: Number(a.years) }), 'Application received. We will review it and place you on the waitlist.'); }}>
+            <label className="text-xs text-slate-400">States you serve<input required className={inputCls} placeholder="TX, OK" value={a.states} onChange={(e) => setA({ ...a, states: e.target.value })} /></label>
+            <label className="text-xs text-slate-400">Years of experience<input required type="number" min={0} className={inputCls} value={a.years} onChange={(e) => setA({ ...a, years: e.target.value })} /></label>
+            <label className="text-xs text-slate-400">Business website<input required type="url" className={inputCls} placeholder="https://yourbusiness.com" value={a.website} onChange={(e) => setA({ ...a, website: e.target.value })} /></label>
+            <label className="text-xs text-slate-400">Files per month you can take<input required type="number" min={1} max={30} className={inputCls} value={a.capacity} onChange={(e) => setA({ ...a, capacity: e.target.value })} /></label>
+            <label className="text-xs text-slate-400 sm:col-span-2">Business name (optional)<input className={inputCls} value={a.business} onChange={(e) => setA({ ...a, business: e.target.value })} /></label>
+            <fieldset className="sm:col-span-2 flex flex-wrap gap-4 text-sm text-slate-200">{MANAGED_DEAL_TYPES.map((d) => <label key={d} className="flex items-center gap-2"><input type="checkbox" checked={a.dealTypes.includes(d)} onChange={(e) => setA({ ...a, dealTypes: e.target.checked ? [...a.dealTypes, d] : a.dealTypes.filter((x) => x !== d) })} />{d}</label>)}</fieldset>
+            <label className="text-xs text-slate-400 sm:col-span-2">About you<textarea rows={3} className={inputCls} value={a.bio} onChange={(e) => setA({ ...a, bio: e.target.value })} /></label>
+            <div className="sm:col-span-2"><button className={btnCls}>Submit application</button></div>
+          </form>
+        )}
+        {coord && coord.status !== 'active' && coord.status !== 'paused' && (
+          <div className={cardCls}>
+            <ol className="grid grid-cols-3 gap-2 mb-3">{TRACK.map((t, i) => <li key={t}><div className={`h-1.5 rounded-full mb-1 ${i <= step ? 'bg-blue-500' : 'bg-white/10'}`} /><span className={`text-xs ${i === step ? 'text-slate-100 font-semibold' : 'text-slate-500'}`}>{t}</span></li>)}</ol>
+            <p className="text-sm text-slate-300">{coord.status === 'declined' ? 'We are not able to offer a place right now.' : coord.status === 'waitlist' ? 'You are approved and on the waitlist. Files are offered to active coordinators first. Volume varies by state and season, and nothing is guaranteed.' : 'We are reviewing your application.'}</p>
+          </div>
+        )}
+        {coord && (coord.status === 'active' || coord.status === 'paused') && (
+          <>
+            <div className={`${cardCls} flex flex-wrap items-center justify-between gap-3 mb-4`}>
+              <p className="text-sm text-slate-300">Capacity this month <b className="text-slate-100">{coord.load} / {coord.capacity}</b> · {coord.status === 'paused' ? 'paused by RelayManaged' : coord.available ? 'taking new files' : 'not taking new files'}</p>
+            </div>
+            <h3 className="text-sm font-semibold text-slate-200 mb-2">Offered to you</h3>
+            {offers.length === 0 ? <p className={`${cardCls} text-sm text-slate-400`}>No open offers. New files matching your states and deal types appear here and last 24 hours.</p> : (
+              <div className="grid md:grid-cols-2 gap-3 mb-4">{offers.map((o) => (
+                <div key={o.offerId} className={cardCls}>
+                  <div className="flex justify-between"><p className="font-semibold text-slate-100">{o.kind === 'listing' ? 'Listing' : 'Transaction'} in {o.city}, {o.state}</p><span className="text-xs text-amber-300">{timeLeft(o.expiresAt)}</span></div>
+                  <p className="text-xs text-slate-400 mt-1">{o.dealType}{o.side ? ` · ${o.side}` : ''} · key date {o.keyDate}</p>
+                  <p className="text-sm text-slate-200 mt-2">Your payout <b>{money(o.payoutCents)}</b></p>
+                  <p className="text-xs text-slate-500 mt-1">The address and client are shown once you accept.</p>
+                  <div className="flex gap-2 mt-3">
+                    <button className={btnCls} disabled={coord.load >= coord.capacity || !coord.available} onClick={() => run(() => post(`/api/managed/offers/${o.offerId}`, { action: 'accept' }), 'Accepted. The file is now in your account.')}>Accept file</button>
+                    <button className={btnLine} onClick={() => run(() => post(`/api/managed/offers/${o.offerId}`, { action: 'decline' }))}>Pass</button>
+                  </div>
+                </div>
+              ))}</div>
+            )}
+            <h3 className="text-sm font-semibold text-slate-200 mb-2">Your managed files</h3>
+            {myFiles.length === 0 ? <p className={`${cardCls} text-sm text-slate-400`}>Accepted files open in your normal Transactions and Listings, with a RelayManaged panel for closing confirmation.</p> : (
+              <div className="grid md:grid-cols-2 gap-3">{myFiles.map((f) => (
+                <Link key={f.id} href={fileHref(f)} className={`${cardCls} block hover:border-white/25 transition`}><div className="flex justify-between gap-3"><p className="font-semibold text-slate-100">{f.number} · {f.city}, {f.state}</p><span className="text-xs text-slate-300">{STATUS_LABEL[f.status]}</span></div><p className="text-xs text-slate-400 mt-1">{f.dealType} · key date {f.keyDate} · payout {money(f.amountCents)}</p></Link>
+              ))}</div>
+            )}
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

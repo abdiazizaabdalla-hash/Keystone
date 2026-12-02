@@ -15,6 +15,7 @@ import UseTemplateModal from '@/components/UseTemplateModal';
 import DealStateDocs from '@/components/DealStateDocs';
 import LibraryPicker from '@/components/LibraryPicker';
 import DealInvoicesCard from '@/components/DealInvoicesCard';
+import ManagedFileCard from '@/components/managed/ManagedFileCard';
 import CommissionBox from '@/components/CommissionBox';
 import CommissionAndInvoices from '@/components/CommissionAndInvoices';
 import { authFetch, AuthRequiredError } from '@/lib/authClient';
@@ -3386,6 +3387,8 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
           />
           </div>
           </div>
+
+          <ManagedFileCard kind="transaction" fileId={transaction.id} canHandOff={isAgentAcct && !ownerView && !transaction.shared} defaultKeyDate={transaction.closing_date ?? null} />
 
           {isAgentAcct && !ownerView && !transaction.shared && <DealCoordinatorInvoices transactionId={transaction.id} />}
 

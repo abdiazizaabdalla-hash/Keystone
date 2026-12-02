@@ -20,9 +20,23 @@ create table if not exists public.managed_coordinators (
   activated_at timestamptz
 );
 
+create sequence if not exists public.managed_request_seq start 1001;
+
+-- Per-customer pricing: an agent or brokerage can have its own fee and payout. No row means the defaults ($500 fee, $150 payout).
+create table if not exists public.managed_pricing (
+  payer_user_id uuid primary key,
+  fee_cents int not null check (fee_cents >= 0),
+  payout_cents int not null check (payout_cents >= 0),
+  retention_cents int not null default 0 check (retention_cents >= 0),
+  note text,
+  updated_at timestamptz not null default now(),
+  constraint managed_pricing_payout_le_fee check (payout_cents <= fee_cents)
+);
+alter table public.managed_pricing enable row level security;
+
 create table if not exists public.managed_requests (
   id uuid primary key default gen_random_uuid(),
-  number text unique,
+  number text unique default ('RM-' || nextval('public.managed_request_seq')),
   kind text not null check (kind in ('transaction','listing')),
   transaction_id uuid references public.transactions(id) on delete set null,
   listing_id uuid references public.listings(id) on delete set null,
