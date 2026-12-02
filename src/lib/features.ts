@@ -10,9 +10,10 @@
 // Names: agent_workspace (agent workspace screens and routing), automation (the AI assistant),
 // templates (state-filtered document and email templates, and rules that generate them),
 // brokerage (a brokerage owner oversees the deals of agents who accept an invite),
+// managed (RelayManaged: hand files to vetted coordinators, pairing, closing confirmation and payouts),
 // other_invoices (a coordinator's invoices to anyone, for anything: Invoices → Other invoices).
 
-export type FeatureName = 'agent_workspace' | 'automation' | 'templates' | 'brokerage' | 'other_invoices';
+export type FeatureName = 'agent_workspace' | 'automation' | 'templates' | 'brokerage' | 'other_invoices' | 'managed';
 
 function parse(list: string | undefined): Set<string> {
   return new Set(
