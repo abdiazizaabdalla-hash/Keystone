@@ -1519,7 +1519,7 @@ export default function ListingDetail({ id, ownerView = false }: { id: string; o
             </div>
             <div className="lg:order-1 flex flex-col gap-8 min-w-0">
 {isWorkspaceAgent && !ownerView && <ListingFeeInvoiceCard listingId={id} />}
-<ManagedFileCard kind="listing" fileId={id} canHandOff={isWorkspaceAgent && !ownerView} />
+<ManagedFileCard kind="listing" fileId={id} canHandOff={(isWorkspaceAgent && !ownerView) || Boolean(ownerView)} />
 <OverviewCard title="Key dates" summary={[listing.planned_list_date ? `List ${formatDisplayDate(listing.planned_list_date, { month: 'short', day: 'numeric' })}` : null, listing.expiration_date ? `Expires ${formatDisplayDate(listing.expiration_date, { month: 'short', day: 'numeric' })}` : null].filter(Boolean).join(' · ')}>
             <ul className="space-y-1 text-sm mb-3">
               {listing.planned_list_date && (

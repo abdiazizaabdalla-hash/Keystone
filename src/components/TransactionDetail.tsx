@@ -3388,7 +3388,7 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
           </div>
           </div>
 
-          <ManagedFileCard kind="transaction" fileId={transaction.id} canHandOff={isAgentAcct && !ownerView && !transaction.shared} defaultKeyDate={transaction.closing_date ?? null} />
+          <ManagedFileCard kind="transaction" fileId={transaction.id} canHandOff={(isAgentAcct && !ownerView && !transaction.shared) || Boolean(ownerView)} defaultKeyDate={transaction.closing_date ?? null} />
 
           {isAgentAcct && !ownerView && !transaction.shared && <DealCoordinatorInvoices transactionId={transaction.id} />}
 

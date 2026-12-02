@@ -20,5 +20,14 @@ Everything is behind the `managed` feature flag (`RELAY_FEATURES` / `NEXT_PUBLIC
 - Relay's existing Connect integration (Standard accounts, direct charges) is unchanged. Transfers to a Standard connected account need that account's `transfers` capability: verify in test mode before any live use.
 - Retention fees: `retention_cents` is reserved and subtracted from the payout when set; no UI yet.
 
+## Added since first cut
+- **Brokerage owner hand-off:** a brokerage owner can hand off a file owned by an agent on their active roster (the owner shown on that agent's file screen). The agent stays the file's owner; the brokerage owner is the payer.
+- **Bell notifications** (existing notification types, respecting muted types): offers, accepted, closing confirmation requested, closed (invoice / payout).
+- **Stripe webhook** (`/api/stripe/webhook`): `invoice.paid` records `paid_at` on the managed ledger. A full refund of a managed invoice no longer triggers Relay's subscription-refund suspension (it would have suspended the payer); lookup failures fail safe.
+- **Admin pricing** per file (fee, payout, retention) in the Files tab.
+
+## Needs before live
+Add `invoice.paid` to the events the platform webhook endpoint listens for in Stripe (a Stripe change: not done).
+
 ## Not built
-Brokerage owner handing off on behalf of an agent; email notifications for offers and confirmations; reports; retention fee UI; stripe webhooks for invoice paid status (invoice state is not synced back); a hand-off picker outside the file screens.
+Email notifications (bell only); reports; per-payer default pricing screen (API exists); a hand-off picker outside the file screens.

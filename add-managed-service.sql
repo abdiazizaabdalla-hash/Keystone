@@ -99,8 +99,10 @@ create table if not exists public.managed_ledger (
   stripe_ref text,
   message text,
   created_at timestamptz not null default now(),
-  settled_at timestamptz
+  settled_at timestamptz,
+  paid_at timestamptz
 );
+alter table public.managed_ledger add column if not exists paid_at timestamptz;
 
 create table if not exists public.managed_audit (
   id bigint generated always as identity primary key,

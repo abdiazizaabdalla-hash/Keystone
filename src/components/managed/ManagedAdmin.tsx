@@ -7,6 +7,13 @@ interface Req { id: string; number: string; kind: string; transaction_id: string
 interface Coord { user_id: string; email: string | null; name: string | null; status: string; states: string[]; deal_types: string[]; monthly_capacity: number; years_experience: number; website: string | null; business_name: string | null; bio: string | null; available: boolean; load: number }
 interface Ledger { id: string; request_id: string; kind: string; amount_cents: number; status: string; stripe_ref: string | null; message: string | null; created_at: string }
 interface Audit { id: number; at: string; actor: string; action: string; target: string | null; detail: string | null }
+function PricingForm({ r, onSave }: { r: { fee_cents: number; payout_cents: number; retention_cents: number }; onSave: (v: { feeCents: number; payoutCents: number; retentionCents: number }) => void }) {
+  const [v, setV] = useState({ fee: String(r.fee_cents / 100), payout: String(r.payout_cents / 100), retention: String(r.retention_cents / 100) });
+  const c = (x: string) => Math.round(Number(x) * 100);
+  const field = (k: 'fee' | 'payout' | 'retention', label: string) => <label className="text-[11px] text-slate-400">{label}<input type="number" min={0} className={`${inputCls} !w-20 !py-1`} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></label>;
+  return <span className="flex items-end gap-2">{field('fee', 'Fee $')}{field('payout', 'Payout $')}{field('retention', 'Retention $')}<button className={btnLine} onClick={() => onSave({ feeCents: c(v.fee), payoutCents: c(v.payout), retentionCents: c(v.retention) })}>Save pricing</button></span>;
+}
+
 const TABS = ['Files', 'Coordinators', 'Money', 'Audit'] as const;
 
 export default function ManagedAdmin() {
@@ -49,6 +56,7 @@ export default function ManagedAdmin() {
                   <button className={btnLine} onClick={() => act({ action: 'flags', requestId: r.id, disputed: !r.disputed }, r.disputed ? 'Dispute cleared.' : 'Marked disputed. Payment is held.')}>{r.disputed ? 'Clear dispute' : 'Mark disputed'}</button>
                   <button className={btnLine} onClick={() => act({ action: 'flags', requestId: r.id, paused: !r.paused })}>{r.paused ? 'Resume auto-confirm' : 'Pause auto-confirm'}</button>
                   {r.status === 'awaiting_confirmation' && <button className={btnLine} onClick={() => act({ action: 'settle', requestId: r.id }, 'Checked for settlement.')}>Run settlement check</button>}
+                  <PricingForm r={r} onSave={(v) => act({ action: 'pricing', requestId: r.id, ...v }, 'Pricing saved.')} />
                   <button className={btnLine} onClick={() => { if (window.confirm('Cancel this file?')) act({ action: 'cancel', requestId: r.id }, 'Cancelled.'); }}>Cancel</button>
                 </div>
               )}

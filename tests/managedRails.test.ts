@@ -50,3 +50,14 @@ describe('feature flag', () => {
     expect(isFeatureOn('managed', 'brokerage,managed')).toBe(true);
   });
 });
+
+import { handOffPath } from '@/lib/managed/service';
+describe('who may hand a file off', () => {
+  it('the owner, or the brokerage owner of an agent on the active roster, and nobody else', () => {
+    expect(handOffPath('agent1', 'agent1', [])).toBe('owner');
+    expect(handOffPath('broker', 'agent1', ['agent1', 'agent2'])).toBe('brokerage');
+    expect(handOffPath('broker', 'stranger', ['agent1'])).toBeNull();
+    expect(handOffPath('other', 'agent1', [])).toBeNull();
+    expect(handOffPath('x', null, ['x'])).toBeNull();
+  });
+});

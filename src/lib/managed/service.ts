@@ -5,6 +5,10 @@ import { DEFAULT_PRICING, MANAGED_DEAL_TYPES, type Confirmation, type ConfirmPar
 import { planRound, checkAccept, canRequestDifferent } from './offers';
 import { effectiveConfirmations, settlementPlan } from './settlement';
 import { runSettlement, type PaymentRails } from './payouts';
+import { notifyManaged } from './notify';
+import { activeAgentIds } from '../oversight';
+
+const CENTS = (c: number) => `$${Math.round(c / 100).toLocaleString('en-US')}`;
 
 type Person = { id: string; email?: string | null; user_metadata?: Record<string, unknown> | null; app_metadata?: Record<string, unknown> | null };
 const iso = (d: Date) => d.toISOString();
@@ -55,6 +59,13 @@ export function validateHandOff(i: Partial<HandOffInput>, today: string): string
   return null;
 }
 
+/** Who may hand a file off: its owner, or the brokerage owner of an agent on their active roster. Pure so it is tested directly. */
+export function handOffPath(callerId: string, fileOwnerId: string | null, rosterAgentIds: string[]): 'owner' | 'brokerage' | null {
+  if (!fileOwnerId) return null;
+  if (fileOwnerId === callerId) return 'owner';
+  return rosterAgentIds.includes(fileOwnerId) ? 'brokerage' : null;
+}
+
 /** The file stays the agent's own, created with Relay's normal forms. This only adds the managed service on top of it. */
 export async function createRequest(user: Person, input: HandOffInput, now = new Date()) {
   const problem = validateHandOff(input, iso(now).slice(0, 10));
@@ -62,19 +73,21 @@ export async function createRequest(user: Person, input: HandOffInput, now = new
   const table = input.kind === 'listing' ? 'listings' : 'transactions';
   const { data: file } = await db.from(table).select('id, tc_user_id').eq('id', input.fileId).maybeSingle();
   if (!file) throw new AuthError('File not found', 404);
-  if (file.tc_user_id !== user.id) throw new AuthError('You can only hand off your own files.', 403);
+  const path = handOffPath(user.id, file.tc_user_id as string | null, file.tc_user_id === user.id ? [] : await activeAgentIds(user.id));
+  if (!path) throw new AuthError('You can only hand off your own files, or files of agents on your brokerage roster.', 403);
   const col = input.kind === 'listing' ? 'listing_id' : 'transaction_id';
   const { data: dup } = await db.from('managed_requests').select('id').eq(col, input.fileId).not('status', 'in', '(cancelled,closed)').maybeSingle();
   if (dup) throw new AuthError('This file is already with RelayManaged.', 409);
-  const payer = await payerFor(user);
+  // A brokerage owner handing off an agent's file is the payer; the agent stays the file's owner so the coordinator is added to the agent's file.
+  const payer = path === 'brokerage' ? { payerType: 'brokerage' as const, payerUserId: user.id, brokerageOwnerId: user.id } : await payerFor(user);
   const pricing = await pricingFor(payer.payerUserId);
   const { data: row, error } = await db.from('managed_requests').insert({
-    kind: input.kind, [col]: input.fileId, requested_by: user.id, payer_type: payer.payerType, payer_user_id: payer.payerUserId, brokerage_owner_id: payer.brokerageOwnerId,
+    kind: input.kind, [col]: input.fileId, requested_by: file.tc_user_id, payer_type: payer.payerType, payer_user_id: payer.payerUserId, brokerage_owner_id: payer.brokerageOwnerId,
     city: input.city.trim(), state: input.state.toUpperCase(), deal_type: input.dealType, side: input.side ?? null, key_date: input.keyDate,
     fee_cents: pricing.feeCents, payout_cents: pricing.payoutCents, retention_cents: pricing.retentionCents,
   }).select('*').single();
   if (error) throw error;
-  await audit(user.email || user.id, 'request.created', row.number, `${input.kind} ${input.city}, ${input.state}`);
+  await audit(user.email || user.id, 'request.created', row.number, `${input.kind} ${input.city}, ${input.state}${path === 'brokerage' ? ' (by brokerage owner)' : ''}`);
   await offerRound(row.id, now);
   return row;
 }
@@ -90,6 +103,7 @@ export async function offerRound(requestId: string, now = new Date()) {
   ]);
   const plan = planRound({ request: { state: r.state, dealType: r.deal_type }, coordinators: (coords || []).map(toCoordinator), loads, previousOffers: (prev || []).map((o) => ({ tcUserId: o.tc_user_id as string })), excluded: r.excluded_tc_ids || [], now });
   if (plan.kind === 'unfilled') {
+    // (admins see unfilled files in the Managed admin tab)
     const { count } = await db.from('managed_offers').select('id', { count: 'exact', head: true }).eq('request_id', requestId).eq('status', 'offered');
     if (!count) { await db.from('managed_requests').update({ status: 'unfilled' }).eq('id', requestId); await audit('system', 'request.unfilled', r.number); }
     return;
@@ -97,6 +111,7 @@ export async function offerRound(requestId: string, now = new Date()) {
   await db.from('managed_offers').insert(plan.tcUserIds.map((tc) => ({ request_id: requestId, tc_user_id: tc, payout_cents: r.payout_cents, expires_at: plan.expiresAt })));
   await db.from('managed_requests').update({ status: 'offered' }).eq('id', requestId);
   await audit('system', 'request.offered', r.number, `${plan.tcUserIds.length} coordinators`);
+  for (const tc of plan.tcUserIds) await notifyManaged(tc, null, 'invite', `New file offered: ${r.kind} in ${r.city}, ${r.state} · ${CENTS(r.payout_cents)} payout`, '/dashboard/managed');
 }
 
 /** Expires stale offers and moves those files on. Run from the cron route and before offers are listed. */
@@ -138,6 +153,7 @@ export async function acceptOffer(offerId: string, user: Person, now = new Date(
   if (data !== 'ok') return { result: data as AcceptResult };
   await attachCoordinator(offer.request_id, user);
   await audit(user.email || user.id, 'offer.accepted', r?.number ?? offer.request_id);
+  if (r) await notifyManaged(r.requested_by, user.id, 'invite', `A coordinator accepted ${r.number} in ${r.city}, ${r.state}`, r.kind === 'listing' ? `/dashboard/listings/${r.listing_id}` : `/dashboard/transactions/${r.transaction_id}`);
   return { result: 'ok', requestId: offer.request_id };
 }
 
@@ -202,6 +218,8 @@ export async function confirmClosing(requestId: string, user: Person, rails: Pay
   await db.from('managed_confirmations').upsert({ request_id: requestId, party, confirmed_by: user.id }, { onConflict: 'request_id,party', ignoreDuplicates: true });
   if (r.status === 'assigned' || r.status === 'in_progress') await db.from('managed_requests').update({ status: 'awaiting_confirmation' }).eq('id', requestId);
   await audit(user.email || user.id, `closing.confirmed.${party}`, r.number);
+  const fileLink = r.kind === 'listing' ? `/dashboard/listings/${r.listing_id}` : `/dashboard/transactions/${r.transaction_id}`;
+  if (party === 'coordinator') { await notifyManaged(r.requested_by, user.id, 'stage_changed', `${r.number}: your coordinator confirmed closing. Please confirm to release payment.`, fileLink); if (r.payer_user_id !== r.requested_by) await notifyManaged(r.payer_user_id, user.id, 'stage_changed', `${r.number}: coordinator confirmed closing. Awaiting confirmation.`, '/dashboard/managed'); }
   return settleIfReady(requestId, rails, now);
 }
 
@@ -234,6 +252,8 @@ export async function settleIfReady(requestId: string, rails: PaymentRails, now 
   else await db.from('managed_ledger').update({ status: 'waiting', message: outcome.reason }).eq('request_id', requestId).eq('kind', 'payout');
   await db.from('managed_requests').update({ status: 'closed', closed_at: settledAt }).eq('id', requestId);
   await audit('system', 'settlement.done', r.number, outcome.status);
+  await notifyManaged(r.payer_user_id, null, 'invoice', `${r.number}: closed. ${CENTS(r.fee_cents)} invoiced for this file.`, '/dashboard/managed');
+  await notifyManaged(r.tc_user_id, null, 'invoice', outcome.status === 'settled' ? `${r.number}: closed. ${CENTS(r.payout_cents - r.retention_cents)} is on its way to your Stripe account.` : `${r.number}: closed. Connect Stripe to receive your ${CENTS(r.payout_cents - r.retention_cents)} payout.`, '/dashboard/managed');
   return { settled: true, payoutWaiting: outcome.status === 'payout_waiting' };
 }
 async function addressOf(r: { transaction_id: string | null; listing_id: string | null; city: string }) {

@@ -12,6 +12,7 @@ import { ensureTeamForOwner, dissolveTeamMembership } from '@/lib/team';
 import { applyFullRefund, latestChargeFullyRefunded } from '@/lib/refundSuspend';
 import { applyBrokerageCheckout, applyBrokerageSubscriptionEvent, isBrokerageSubscription } from '@/lib/brokerageStripe';
 import { BROKERAGE_SUBSCRIPTION_KIND } from '@/lib/brokerageBilling';
+import { isManagedCharge, recordManagedInvoicePaid } from '@/lib/managed/webhook';
 
 // Stripe calls this directly (no user session), authenticating itself via
 // the signature header instead — so this route reads the RAW body rather
@@ -184,6 +185,12 @@ export async function POST(request: NextRequest) {
         break;
       }
 
+      case 'invoice.paid': {
+        // A RelayManaged invoice was paid. Anything else (subscription invoices) is handled elsewhere and ignored here.
+        await recordManagedInvoicePaid(event.data.object as Stripe.Invoice);
+        break;
+      }
+
       case 'charge.refunded': {
         // A subscription payment was refunded in Stripe. Everything charged
         // on the platform account is a Relay subscription (agent invoice
@@ -193,6 +200,8 @@ export async function POST(request: NextRequest) {
         // suspend sign-in until an admin reactivates them. Partial refunds
         // (goodwill credits) leave the account alone.
         const charge = event.data.object as Stripe.Charge;
+        // A refund of a RelayManaged invoice is not a cancelled subscription: never suspend the payer for it.
+        if (await isManagedCharge(charge)) break;
         const customerId = typeof charge.customer === 'string' ? charge.customer : charge.customer?.id;
         if (!customerId) break;
 
