@@ -7,9 +7,37 @@ import { STATUS_LABEL, btnCls, btnLine, cardCls, inputCls, money, post, timeLeft
 
 interface Offer { offerId: string; expiresAt: string; payoutCents: number; kind: string; city: string; state: string; dealType: string; side: string | null; keyDate: string }
 interface Coord { status: string; available: boolean; capacity: number; load: number }
-interface FileRow { id: string; number: string; kind: string; transactionId: string | null; listingId: string | null; city: string; state: string; dealType: string; keyDate: string; status: string; role: string; amountCents: number; hasCoordinator: boolean }
+interface FileRow { id: string; number: string; kind: string; transactionId: string | null; listingId: string | null; city: string; state: string; dealType: string; keyDate: string; status: string; role: string; setupApproved?: boolean; amountCents: number; hasCoordinator: boolean }
+
+function NewRequest({ onDone }: { onDone: (m: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [f, setF] = useState({ kind: 'transaction', city: '', state: 'TX', dealType: 'Resale', side: '', keyDate: '' });
+  if (!open) return <button className={btnCls} onClick={() => setOpen(true)}>Request a coordinator</button>;
+  return (
+    <form className={`${cardCls} grid sm:grid-cols-6 gap-3`} onSubmit={async (e) => {
+      e.preventDefault(); setBusy(true); setErr(null);
+      const r = await post('/api/managed/handoff', f);
+      setBusy(false);
+      if (!r.ok) { setErr(String(r.data.error)); return; }
+      setOpen(false); onDone('Requested. We are finding your coordinator; you will upload the agreement once they accept.');
+    }}>
+      <p className="sm:col-span-6 text-xs text-slate-400">Only a few details now. Once a coordinator accepts, you upload the agreement and the file is created for you both.</p>
+      <label className="text-xs text-slate-400">Type<select className={inputCls} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="transaction">Transaction</option><option value="listing">Listing</option></select></label>
+      <label className="text-xs text-slate-400">City<input required className={inputCls} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
+      <label className="text-xs text-slate-400">State<input required maxLength={2} className={inputCls} value={f.state} onChange={(e) => setF({ ...f, state: e.target.value.toUpperCase() })} /></label>
+      <label className="text-xs text-slate-400">Deal type<select className={inputCls} value={f.dealType} onChange={(e) => setF({ ...f, dealType: e.target.value })}>{MANAGED_DEAL_TYPES.map((d) => <option key={d}>{d}</option>)}</select></label>
+      <label className="text-xs text-slate-400">{f.kind === 'listing' ? 'List date' : 'Closing date'}<input required type="date" className={inputCls} value={f.keyDate} onChange={(e) => setF({ ...f, keyDate: e.target.value })} /></label>
+      <div className="flex items-end gap-2"><button disabled={busy} className={btnCls}>{busy ? 'Requesting…' : 'Request'}</button><button type="button" className={btnLine} onClick={() => setOpen(false)}>Cancel</button></div>
+      {err && <p role="alert" className="sm:col-span-6 text-sm text-red-300">{err}</p>}
+    </form>
+  );
+}
 
 const TRACK = ['Applied', 'On the waitlist', 'Active'];
+const hasFile = (f: FileRow) => Boolean(f.transactionId || f.listingId);
+const startHref = (f: FileRow) => (f.kind === 'listing' ? `/dashboard/listings?managed=${f.id}` : `/dashboard/transactions/new?managed=${f.id}`);
 const fileHref = (f: FileRow) => (f.kind === 'listing' ? `/dashboard/listings/${f.listingId}` : `/dashboard/transactions/${f.transactionId}`);
 
 export default function ManagedHome() {
@@ -42,15 +70,24 @@ export default function ManagedHome() {
       {msg && <p role="status" className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-4 py-3 text-sm text-blue-200">{msg}</p>}
 
       <section>
-        <h2 className="text-lg font-bold text-slate-100 mb-3">Files you handed off</h2>
-        {clientFiles.length === 0 ? <p className={`${cardCls} text-sm text-slate-400`}>Open any transaction or listing of yours and use “Hand off to RelayManaged”. A coordinator is matched, usually within a day, and added to that same file.</p> : (
-          <div className="grid md:grid-cols-2 gap-3">{clientFiles.map((f) => (
-            <Link key={f.id} href={fileHref(f)} className={`${cardCls} block hover:border-white/25 transition`}>
-              <div className="flex justify-between gap-3"><p className="font-semibold text-slate-100">{f.number} · {f.city}, {f.state}</p><span className="text-xs text-slate-300">{STATUS_LABEL[f.status]}</span></div>
-              <p className="text-xs text-slate-400 mt-1">{f.kind === 'listing' ? 'Listing' : 'Transaction'} · {f.dealType} · key date {f.keyDate} · fee {money(f.amountCents)}</p>
-              {f.status === 'awaiting_confirmation' && <p className="text-xs text-amber-300 mt-2">Waiting for you to confirm closing</p>}
-            </Link>
-          ))}</div>
+        <h2 className="text-lg font-bold text-slate-100 mb-3">Your managed files</h2>
+        <NewRequest onDone={(m) => { setMsg(m); load(); }} />
+        {clientFiles.length > 0 && (
+          <div className="grid md:grid-cols-2 gap-3 mt-4">{clientFiles.map((f) => {
+            const body = (
+              <>
+                <div className="flex justify-between gap-3"><p className="font-semibold text-slate-100">{f.number} · {f.city}, {f.state}</p><span className="text-xs text-slate-300">{STATUS_LABEL[f.status]}</span></div>
+                <p className="text-xs text-slate-400 mt-1">{f.kind === 'listing' ? 'Listing' : 'Transaction'} · {f.dealType} · key date {f.keyDate} · fee {money(f.amountCents)}</p>
+                {!hasFile(f) && f.hasCoordinator && <p className="text-xs text-emerald-600 font-semibold mt-2">A coordinator accepted. Upload the {f.kind === 'listing' ? 'listing' : 'purchase'} agreement to start the file →</p>}
+                {!hasFile(f) && !f.hasCoordinator && <p className="text-xs text-slate-400 mt-2">Finding your coordinator. The file is created once they accept.</p>}
+                {hasFile(f) && f.hasCoordinator && !f.setupApproved && <p className="text-xs text-amber-300 mt-2">Waiting for your check that everything is set up right</p>}
+                {hasFile(f) && f.setupApproved && <p className="text-xs text-emerald-600 mt-2">✓ Set up and approved</p>}
+                {f.status === 'awaiting_confirmation' && <p className="text-xs text-amber-300 mt-2">Waiting for you to confirm closing</p>}
+              </>
+            );
+            const href = hasFile(f) ? fileHref(f) : f.hasCoordinator ? startHref(f) : null;
+            return href ? <Link key={f.id} href={href} className={`${cardCls} block hover:border-white/25 transition`}>{body}</Link> : <div key={f.id} className={cardCls}>{body}</div>;
+          })}</div>
         )}
       </section>
 

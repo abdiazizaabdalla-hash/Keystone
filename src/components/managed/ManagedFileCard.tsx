@@ -6,7 +6,7 @@ import { CONFIRM_COPY } from '@/lib/managed/settlement';
 import { MANAGED_DEAL_TYPES } from '@/lib/managed/types';
 import { STATUS_LABEL, btnCls, btnLine, cardCls, inputCls, money, post } from './shared';
 
-interface Detail { id: string; number: string; status: string; role: 'coordinator' | 'client'; closing: { state: string; confirmations: { party: string; at: string; auto?: boolean }[]; autoConfirmOn: string | null }; amounts: { feeCents?: number; payoutCents?: number } }
+interface Detail { id: string; number: string; status: string; hasFile?: boolean; setupApprovedAt?: string | null; canApprove?: boolean; role: 'coordinator' | 'client'; closing: { state: string; confirmations: { party: string; at: string; auto?: boolean }[]; autoConfirmOn: string | null }; amounts: { feeCents?: number; payoutCents?: number } }
 
 // On a transaction or listing screen: the managed-service status, closing confirmation for both sides, and (for the owner) the hand-off.
 export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDate }: { kind: 'transaction' | 'listing'; fileId: string; canHandOff: boolean; defaultKeyDate?: string | null }) {
@@ -63,6 +63,15 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
         <div><h2 className="text-lg font-bold text-slate-100">RelayManaged · {detail.number}</h2><p className="text-sm text-slate-300">{STATUS_LABEL[detail.status] ?? detail.status}</p></div>
         <p className="text-sm text-slate-400">{mine === 'coordinator' ? `Your payout ${money(detail.amounts.payoutCents)}` : `Fee ${money(detail.amounts.feeCents)}, billed at closing`}</p>
       </div>
+      {detail.hasFile && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 p-4">
+          {detail.setupApprovedAt
+            ? <p className="text-sm font-semibold text-emerald-600">✓ Everything checked and approved</p>
+            : detail.canApprove
+              ? <><p className="text-sm text-slate-300 flex-1 min-w-48">Check the details and documents here, then confirm everything is set up correctly.</p><button disabled={busy} className={btnCls} onClick={() => act(() => post(`/api/managed/requests/${detail.id}`, { action: 'approve_setup' }), 'Marked as checked.')}>✓ Everything looks good</button></>
+              : <p className="text-sm text-slate-400">Waiting for the agent or brokerage to confirm the file is set up correctly.</p>}
+        </div>
+      )}
       {['assigned', 'in_progress', 'awaiting_confirmation'].includes(detail.status) && (
         <div className="mt-4 rounded-xl border border-white/10 p-4">
           <ol className="text-sm text-slate-300 space-y-1 mb-3">

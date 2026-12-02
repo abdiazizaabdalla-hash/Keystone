@@ -35,6 +35,9 @@ describe('hand-off validation', () => {
   it('explains what is missing', () => {
     expect(validateHandOff({ ...ok, kind: undefined }, '2026-12-02')).toMatch(/transaction or a listing/);
     expect(validateHandOff({ ...ok, fileId: '' }, '2026-12-02')).toMatch(/file/);
+    // A request with no file yet (the file is created after a coordinator accepts) is valid.
+    expect(validateHandOff({ ...ok, fileId: undefined }, '2026-12-02', { needsFile: false })).toBeNull();
+    expect(validateHandOff({ ...ok, fileId: undefined, city: '' }, '2026-12-02', { needsFile: false })).toMatch(/city/i);
     expect(validateHandOff({ ...ok, city: ' ' }, '2026-12-02')).toMatch(/city/);
     expect(validateHandOff({ ...ok, state: 'Texas' }, '2026-12-02')).toMatch(/2-letter/);
     expect(validateHandOff({ ...ok, dealType: 'Castle' }, '2026-12-02')).toMatch(/deal type/);

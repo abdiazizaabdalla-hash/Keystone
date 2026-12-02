@@ -26,6 +26,14 @@ Everything is behind the `managed` feature flag (`RELAY_FEATURES` / `NEXT_PUBLIC
 - **Stripe webhook** (`/api/stripe/webhook`): `invoice.paid` records `paid_at` on the managed ledger. A full refund of a managed invoice no longer triggers Relay's subscription-refund suspension (it would have suspended the payer); lookup failures fail safe.
 - **Admin pricing** per file (fee, payout, retention) in the Files tab.
 
+## File creation after a coordinator accepts (built)
+1. The agent (or broker) requests a coordinator with only city, state, type, side and key date. No file exists yet.
+2. A coordinator accepts. The agent gets a notification: upload the agreement.
+3. The agent lands on Relay's own new-transaction (or new-listing) form with `?managed=<request>`: the same agreement upload, AI read, fields, checklist and automations.
+4. The agent ticks "Everything looks good" and creates the file; the coordinator is added to it. A broker/agent can also tick the checkmark later from the file's RelayManaged card; the coordinator sees "✓ approved".
+5. Messages inside the deal and Direct Messages are Relay's own. The coordinator is added to the agent's Agents list at acceptance, so DMs work before the file exists.
+White look: set `NEXT_PUBLIC_BRAND=managed` on the second Vercel project (scoped CSS at the end of `globals.css`). Not yet checked visually on every screen.
+
 ## Needs before live
 Add `invoice.paid` to the events the platform webhook endpoint listens for in Stripe (a Stripe change: not done).
 

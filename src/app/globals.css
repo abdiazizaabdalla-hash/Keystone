@@ -162,3 +162,22 @@ body {
     radial-gradient(900px 500px at -10% 110%, rgba(99, 102, 241, 0.10), transparent 60%);
   background-attachment: fixed;
 }
+
+/* RelayManaged look: the same screens in white. The app is built on a dark palette, so this scoped sheet flips it when the deployment sets
+   NEXT_PUBLIC_BRAND=managed (a second Vercel project on the same code). Nothing here applies to relaytc.com. */
+html[data-brand="managed"] { --background: #ffffff; --foreground: #0f172a; color-scheme: light; }
+html[data-brand="managed"] body, html[data-brand="managed"] .app-bg { background-color: #ffffff; background-image: none; color: #0f172a; }
+html[data-brand="managed"] [class*="bg-slate-950"], html[data-brand="managed"] [class*="bg-slate-900"], html[data-brand="managed"] [class*="bg-slate-800"], html[data-brand="managed"] [class*="bg-ink-9"], html[data-brand="managed"] [class*="bg-ink-8"] { background-color: #ffffff; }
+html[data-brand="managed"] [class*="bg-slate-700"], html[data-brand="managed"] [class*="bg-slate-600"], html[data-brand="managed"] [class*="bg-white/"] { background-color: #f1f5f9; }
+html[data-brand="managed"] [class*="hover:bg-white/"]:hover, html[data-brand="managed"] [class*="hover:bg-slate-"]:hover { background-color: #e8eef7; }
+html[data-brand="managed"] [class*="border-white/"], html[data-brand="managed"] [class*="border-slate-"], html[data-brand="managed"] [class*="border-ink-"], html[data-brand="managed"] [class*="divide-"] { border-color: #dbe3ee; }
+html[data-brand="managed"] .text-slate-50, html[data-brand="managed"] .text-slate-100, html[data-brand="managed"] .text-slate-200, html[data-brand="managed"] [class*="text-ink-"] , html[data-brand="managed"] .text-white:not([class*="bg-"]) { color: #0f172a; }
+html[data-brand="managed"] .text-slate-300 { color: #334155; }
+html[data-brand="managed"] .text-slate-400, html[data-brand="managed"] .text-slate-500 { color: #64748b; }
+html[data-brand="managed"] .text-blue-200, html[data-brand="managed"] .text-blue-300, html[data-brand="managed"] .text-blue-400 { color: #1d4ed8; }
+html[data-brand="managed"] .text-emerald-200, html[data-brand="managed"] .text-emerald-300, html[data-brand="managed"] .text-emerald-400 { color: #047857; }
+html[data-brand="managed"] .text-amber-200, html[data-brand="managed"] .text-amber-300, html[data-brand="managed"] .text-amber-400 { color: #b45309; }
+html[data-brand="managed"] .text-red-200, html[data-brand="managed"] .text-red-300, html[data-brand="managed"] .text-red-400 { color: #b91c1c; }
+html[data-brand="managed"] input, html[data-brand="managed"] select, html[data-brand="managed"] textarea { background-color: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+html[data-brand="managed"] ::placeholder { color: #94a3b8; }
+html[data-brand="managed"] button[class*="bg-blue-"], html[data-brand="managed"] a[class*="bg-blue-"] { color: #ffffff; }

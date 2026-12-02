@@ -46,11 +46,11 @@ export async function payerFor(user: Person): Promise<{ payerType: PayerType; pa
 }
 
 // ---------- hand-off ----------
-export interface HandOffInput { kind: ManagedKind; fileId: string; city: string; state: string; dealType: string; side?: string; keyDate: string }
+export interface HandOffInput { kind: ManagedKind; fileId?: string; city: string; state: string; dealType: string; side?: string; keyDate: string }
 
-export function validateHandOff(i: Partial<HandOffInput>, today: string): string | null {
+export function validateHandOff(i: Partial<HandOffInput>, today: string, opts: { needsFile?: boolean } = {}): string | null {
   if (i.kind !== 'transaction' && i.kind !== 'listing') return 'Choose a transaction or a listing.';
-  if (!i.fileId) return 'Choose the file to hand off.';
+  if ((opts.needsFile ?? true) && !i.fileId) return 'Choose the file to hand off.';
   if (!i.city?.trim()) return 'Enter the city.';
   if (!/^[A-Za-z]{2}$/.test(i.state ?? '')) return 'Use the 2-letter state, like TX.';
   if (!i.dealType || !(MANAGED_DEAL_TYPES as string[]).includes(i.dealType)) return 'Choose a deal type.';
@@ -68,26 +68,32 @@ export function handOffPath(callerId: string, fileOwnerId: string | null, roster
 
 /** The file stays the agent's own, created with Relay's normal forms. This only adds the managed service on top of it. */
 export async function createRequest(user: Person, input: HandOffInput, now = new Date()) {
-  const problem = validateHandOff(input, iso(now).slice(0, 10));
+  // No file yet: the request goes out first and the file is created (from the purchase agreement) once a coordinator accepts.
+  const problem = validateHandOff(input, iso(now).slice(0, 10), { needsFile: Boolean(input.fileId) });
   if (problem) throw new AuthError(problem, 422);
   const table = input.kind === 'listing' ? 'listings' : 'transactions';
-  const { data: file } = await db.from(table).select('id, tc_user_id').eq('id', input.fileId).maybeSingle();
-  if (!file) throw new AuthError('File not found', 404);
-  const path = handOffPath(user.id, file.tc_user_id as string | null, file.tc_user_id === user.id ? [] : await activeAgentIds(user.id));
-  if (!path) throw new AuthError('You can only hand off your own files, or files of agents on your brokerage roster.', 403);
   const col = input.kind === 'listing' ? 'listing_id' : 'transaction_id';
-  const { data: dup } = await db.from('managed_requests').select('id').eq(col, input.fileId).not('status', 'in', '(cancelled,closed)').maybeSingle();
-  if (dup) throw new AuthError('This file is already with RelayManaged.', 409);
+  let path: ReturnType<typeof handOffPath> | 'self' = 'self';
+  let requestedBy = user.id;
+  if (input.fileId) {
+    const { data: file } = await db.from(table).select('id, tc_user_id').eq('id', input.fileId).maybeSingle();
+    if (!file) throw new AuthError('File not found', 404);
+    path = handOffPath(user.id, file.tc_user_id as string | null, file.tc_user_id === user.id ? [] : await activeAgentIds(user.id));
+    if (!path) throw new AuthError('You can only hand off your own files, or files of agents on your brokerage roster.', 403);
+    requestedBy = file.tc_user_id as string;
+    const { data: dup } = await db.from('managed_requests').select('id').eq(col, input.fileId).not('status', 'in', '(cancelled,closed)').maybeSingle();
+    if (dup) throw new AuthError('This file is already with RelayManaged.', 409);
+  }
   // A brokerage owner handing off an agent's file is the payer; the agent stays the file's owner so the coordinator is added to the agent's file.
   const payer = path === 'brokerage' ? { payerType: 'brokerage' as const, payerUserId: user.id, brokerageOwnerId: user.id } : await payerFor(user);
   const pricing = await pricingFor(payer.payerUserId);
   const { data: row, error } = await db.from('managed_requests').insert({
-    kind: input.kind, [col]: input.fileId, requested_by: file.tc_user_id, payer_type: payer.payerType, payer_user_id: payer.payerUserId, brokerage_owner_id: payer.brokerageOwnerId,
+    kind: input.kind, ...(input.fileId ? { [col]: input.fileId } : {}), requested_by: requestedBy, payer_type: payer.payerType, payer_user_id: payer.payerUserId, brokerage_owner_id: payer.brokerageOwnerId,
     city: input.city.trim(), state: input.state.toUpperCase(), deal_type: input.dealType, side: input.side ?? null, key_date: input.keyDate,
     fee_cents: pricing.feeCents, payout_cents: pricing.payoutCents, retention_cents: pricing.retentionCents,
   }).select('*').single();
   if (error) throw error;
-  await audit(user.email || user.id, 'request.created', row.number, `${input.kind} ${input.city}, ${input.state}${path === 'brokerage' ? ' (by brokerage owner)' : ''}`);
+  await audit(user.email || user.id, 'request.created', row.number, `${input.kind} ${input.city}, ${input.state}${path === 'brokerage' ? ' (by brokerage owner)' : ''}${input.fileId ? '' : ' (file to be created after acceptance)'}`);
   await offerRound(row.id, now);
   return row;
 }
@@ -153,7 +159,11 @@ export async function acceptOffer(offerId: string, user: Person, now = new Date(
   if (data !== 'ok') return { result: data as AcceptResult };
   await attachCoordinator(offer.request_id, user);
   await audit(user.email || user.id, 'offer.accepted', r?.number ?? offer.request_id);
-  if (r) await notifyManaged(r.requested_by, user.id, 'invite', `A coordinator accepted ${r.number} in ${r.city}, ${r.state}`, r.kind === 'listing' ? `/dashboard/listings/${r.listing_id}` : `/dashboard/transactions/${r.transaction_id}`);
+  if (r) {
+    const hasFile = Boolean(r.transaction_id || r.listing_id);
+    const start = r.kind === 'listing' ? `/dashboard/listings?managed=${r.id}` : `/dashboard/transactions/new?managed=${r.id}`;
+    await notifyManaged(r.requested_by, user.id, 'invite', hasFile ? `A coordinator accepted ${r.number} in ${r.city}, ${r.state}` : `A coordinator accepted ${r.number}. Upload the ${r.kind === 'listing' ? 'listing' : 'purchase'} agreement to start the file.`, hasFile ? (r.kind === 'listing' ? `/dashboard/listings/${r.listing_id}` : `/dashboard/transactions/${r.transaction_id}`) : start);
+  }
   return { result: 'ok', requestId: offer.request_id };
 }
 
@@ -177,7 +187,52 @@ export async function attachCoordinator(requestId: string, tc: Person) {
     await db.from('transaction_agents').upsert({ transaction_id: r.transaction_id, agent_user_id: tc.id, invited_by: r.requested_by }, { onConflict: 'transaction_id,agent_user_id', ignoreDuplicates: true });
     await db.from('agent_invites').upsert({ transaction_id: r.transaction_id, email, invited_by: r.requested_by, status: 'accepted', accepted_at: iso(new Date()) }, { onConflict: 'transaction_id,email' });
     if (owner.user) await addInvitingAgentForCoordinator({ coordinator: tc, agent: owner.user, transactionId: r.transaction_id });
+  } else if (owner.user) {
+    await ensureAgentProfile(tc, owner.user);
   }
+}
+
+/** Before the file exists, the coordinator still gets the agent on their Agents list so direct messages work from the start. Never duplicates. */
+async function ensureAgentProfile(tc: Person, agent: Person) {
+  const email = (agent.email || '').trim().toLowerCase();
+  if (!email) return;
+  const { data: have } = await db.from('agents').select('id').eq('tc_user_id', tc.id).ilike('email', email).limit(1);
+  if (have && have.length) return;
+  const name = String((agent.user_metadata as Record<string, unknown> | null | undefined)?.full_name || '').trim() || email;
+  const { error } = await db.from('agents').insert({ tc_user_id: tc.id, name, email, flat_fee: 400, commission_percent: 0 });
+  if (error) console.error('managed: could not add agent profile (ignored):', error.message);
+}
+
+/** The agent created the file (from the purchase agreement) after a coordinator accepted: link it and bring the coordinator in. */
+export async function attachFile(user: Person, requestId: string, fileId: string, approved: boolean) {
+  const { data: r } = await db.from('managed_requests').select('*').eq('id', requestId).maybeSingle();
+  if (!r || r.requested_by !== user.id) throw new AuthError('Not found', 404);
+  if (r.transaction_id || r.listing_id) throw new AuthError('This request already has a file.', 409);
+  if (!r.tc_user_id || !['assigned', 'in_progress'].includes(r.status)) throw new AuthError('Create the file after a coordinator accepts.', 409);
+  const table = r.kind === 'listing' ? 'listings' : 'transactions';
+  const col = r.kind === 'listing' ? 'listing_id' : 'transaction_id';
+  const { data: file } = await db.from(table).select('id, tc_user_id').eq('id', fileId).maybeSingle();
+  if (!file || file.tc_user_id !== user.id) throw new AuthError('File not found', 404);
+  const { data: dup } = await db.from('managed_requests').select('id').eq(col, fileId).not('status', 'in', '(cancelled,closed)').maybeSingle();
+  if (dup) throw new AuthError('This file is already with RelayManaged.', 409);
+  const now = iso(new Date());
+  const { error } = await db.from('managed_requests').update({ [col]: fileId, setup_approved_at: approved ? now : null, setup_approved_by: approved ? user.id : null }).eq('id', requestId);
+  if (error) throw error;
+  const { data: tc } = await db.auth.admin.getUserById(r.tc_user_id as string);
+  if (tc.user) await attachCoordinator(requestId, tc.user);
+  await audit(user.email || user.id, 'file.attached', r.number, approved ? 'setup approved' : 'setup awaiting approval');
+  await notifyManaged(r.tc_user_id as string, user.id, 'invite', `${r.number}: the file is ready${approved ? ' and approved' : ''}`, r.kind === 'listing' ? `/dashboard/listings/${fileId}` : `/dashboard/transactions/${fileId}`);
+}
+
+/** The checkmark: the client (agent, or the brokerage paying) confirms the file is set up correctly. */
+export async function approveSetup(user: Person, requestId: string) {
+  const { data: r } = await db.from('managed_requests').select('*').eq('id', requestId).maybeSingle();
+  if (!r || ![r.requested_by, r.payer_user_id].includes(user.id)) throw new AuthError('Not found', 404);
+  if (!r.transaction_id && !r.listing_id) throw new AuthError('Create the file first.', 409);
+  if (r.setup_approved_at) return;
+  await db.from('managed_requests').update({ setup_approved_at: iso(new Date()), setup_approved_by: user.id }).eq('id', requestId);
+  await audit(user.email || user.id, 'setup.approved', r.number);
+  if (r.tc_user_id) await notifyManaged(r.tc_user_id as string, user.id, 'stage_changed', `${r.number}: the client confirmed the file is set up correctly`, r.kind === 'listing' ? `/dashboard/listings/${r.listing_id}` : `/dashboard/transactions/${r.transaction_id}`);
 }
 async function detachCoordinator(r: { kind: string; listing_id: string | null; transaction_id: string | null }, tcUserId: string) {
   const { data: u } = await db.auth.admin.getUserById(tcUserId);

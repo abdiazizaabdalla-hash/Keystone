@@ -60,7 +60,9 @@ create table if not exists public.managed_requests (
   created_at timestamptz not null default now(),
   assigned_at timestamptz,
   closed_at timestamptz,
-  constraint managed_requests_has_file check (transaction_id is not null or listing_id is not null),
+  -- the file is created after a coordinator accepts; the client then confirms everything is set up correctly
+  setup_approved_at timestamptz,
+  setup_approved_by uuid,
   constraint managed_requests_payout_le_fee check (payout_cents <= fee_cents)
 );
 create index if not exists idx_managed_requests_status on public.managed_requests (status);

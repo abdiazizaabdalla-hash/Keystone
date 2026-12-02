@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { assertManagedOn, fail } from '@/lib/managed/http';
 import { getUserFromRequest } from '@/lib/auth';
-import { confirmClosing, confirmations, requestDifferent } from '@/lib/managed/service';
+import { approveSetup, attachFile, confirmClosing, confirmations, requestDifferent } from '@/lib/managed/service';
 import { stripeRails } from '@/lib/managed/rails';
 import { supabaseServer } from '@/lib/supabase';
 import { closingState, autoConfirmDay } from '@/lib/managed/settlement';
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const coordinator = confs.find((c) => c.party === 'coordinator');
     const role = r.tc_user_id === user.id ? 'coordinator' : 'client';
     return NextResponse.json({
-      id: r.id, number: r.number, status: r.status, kind: r.kind, transactionId: r.transaction_id, listingId: r.listing_id, role,
+      id: r.id, number: r.number, status: r.status, kind: r.kind, transactionId: r.transaction_id, listingId: r.listing_id, role, hasFile: Boolean(r.transaction_id || r.listing_id), setupApprovedAt: r.setup_approved_at ?? null, canApprove: [r.requested_by, r.payer_user_id].includes(user.id),
       closing: { state: closingState(confs, { disputed: r.disputed }), confirmations: confs, autoConfirmOn: coordinator ? autoConfirmDay(coordinator.at) : null },
       amounts: role === 'coordinator' ? { payoutCents: r.payout_cents } : { feeCents: r.fee_cents },
     });
@@ -34,7 +34,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { user } = await getUserFromRequest(request);
     const { id } = await params;
     if (!(await visible(id, user.id))) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    const { action } = await request.json().catch(() => ({}));
+    const body = await request.json().catch(() => ({}));
+    const { action } = body;
+    if (action === 'attach_file') { await attachFile(user, id, String(body.fileId || ''), body.approved === true); return NextResponse.json({ ok: true }); }
+    if (action === 'approve_setup') { await approveSetup(user, id); return NextResponse.json({ ok: true }); }
     if (action === 'confirm') return NextResponse.json(await confirmClosing(id, user, stripeRails));
     if (action === 'different') { await requestDifferent(id, user); return NextResponse.json({ status: 'rematching' }); }
     return NextResponse.json({ error: 'Unknown action' }, { status: 400 });

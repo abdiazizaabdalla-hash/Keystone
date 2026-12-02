@@ -16,6 +16,7 @@ import { useBrokerageOwner } from '@/lib/useBrokerageOwner';
 import { useAgentAccess } from '@/lib/useAgentAccess';
 import { readPersona } from '@/lib/persona';
 import InvitePersonModal, { type PickedPerson } from '@/components/InvitePersonModal';
+import { ManagedStartBanner, ManagedApproveBox, useManagedStart, linkManagedFile } from '@/components/managed/StartFile';
 import AgentListingsList from '@/components/AgentListingsList';
 import ApplyAutomations, { applyAutomations } from '@/components/ApplyAutomations';
 
@@ -91,6 +92,11 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<'open' | 'all' | 'archived'>('open');
   const [showNew, setShowNew] = useState(false);
+  const managed = useManagedStart();
+  const [managedOk, setManagedOk] = useState(false);
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  // Arriving from RelayManaged (?managed=...): open the same new-listing form straight away.
+  useEffect(() => { if (managed.ready) { const t = setTimeout(() => setShowNew(true), 0); return () => clearTimeout(t); } }, [managed.ready]);
   const [saving, setSaving] = useState(false);
   const [automationIds, setAutomationIds] = useState<string[]>([]);
   const [formError, setFormError] = useState('');
@@ -261,6 +267,8 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
     setDupListing(null);
     setSaving(true);
     try {
+      if (managed.id && createdId) { await linkManagedFile(managed.id, createdId, managedOk); router.push(`/dashboard/listings/${createdId}`); return; }
+      if (managed.id && !managedOk) throw new Error('Check the box to confirm everything looks right.');
       const res = await authFetch('/api/listings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -298,6 +306,7 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
           try { sessionStorage.setItem('relay-automation-apply-error', problem); } catch { /* the listing page still shows what is applied */ }
         }
       }
+      if (managed.id) { setCreatedId(data.id); await linkManagedFile(managed.id, data.id, managedOk); }
       router.push(`/dashboard/listings/${data.id}`);
     } catch (err) {
       if (handleAuth(err)) return;
@@ -424,6 +433,7 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true">
           <form onSubmit={create} className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-slate-800 border border-slate-600 rounded-xl p-6 space-y-3">
             <h2 className="text-lg font-bold text-slate-100">New listing</h2>
+            <ManagedStartBanner managed={managed} kind="listing" />
             {aiAvailable && (
               <div data-tour="listing-upload" className="rounded-lg border border-dashed border-slate-600 bg-slate-900/40 p-3">
                 <p className="text-sm font-semibold text-slate-200">Start from the listing agreement</p>
@@ -568,8 +578,9 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
               </div>
             )}
             <ApplyAutomations category="listing" value={automationIds} onChange={setAutomationIds} />
+            {managed.id && <ManagedApproveBox checked={managedOk} onChange={setManagedOk} />}
             <div className="flex items-center gap-3 pt-1">
-              <button type="submit" data-tour="listing-submit" disabled={saving} className="px-5 py-2.5 bg-blue-500 text-white text-sm font-semibold rounded-lg disabled:opacity-50">
+              <button type="submit" data-tour="listing-submit" disabled={saving || Boolean(managed.id && !managedOk)} className="px-5 py-2.5 bg-blue-500 text-white text-sm font-semibold rounded-lg disabled:opacity-50">
                 {saving ? 'Creating…' : 'Create listing'}
               </button>
               <button type="button" onClick={() => { setShowNew(false); resetNew(); }} className="text-sm text-slate-400 hover:text-slate-200">

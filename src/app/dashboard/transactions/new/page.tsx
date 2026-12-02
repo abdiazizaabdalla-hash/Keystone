@@ -3,6 +3,7 @@
 import AiReadTips from '@/components/AiReadTips';
 import { useAgentHasPortalAccess } from '@/lib/useAgentPortalAccess';
 import { useState, useEffect } from 'react';
+import { ManagedStartBanner, ManagedApproveBox, useManagedStart, linkManagedFile } from '@/components/managed/StartFile';
 import { suggestFileNumber } from '@/lib/fileNumber';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -40,6 +41,9 @@ export default function NewTransactionPage() {
     const t = setTimeout(() => setIsAgentAcct(readPersona().workspace === true), 0);
     return () => clearTimeout(t);
   }, []);
+  const managed = useManagedStart();
+  const [managedOk, setManagedOk] = useState(false);
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const soloAgentId = isAgentAcct && agents.length > 0 ? agents[0].id : null;
   const [templates, setTemplates] = useState<ChecklistTemplate[]>([]);
   const [canUseCustomTemplates, setCanUseCustomTemplates] = useState(false);
@@ -358,6 +362,8 @@ export default function NewTransactionPage() {
     setSubmitting(true);
 
     try {
+      if (managed.id && createdId) { await linkManagedFile(managed.id, createdId, managedOk); router.push(`/dashboard/transactions/${createdId}`); return; }
+      if (managed.id && !managedOk) throw new Error('Check the box to confirm everything looks right.');
       if (!soloAgentId && !formData.agentId) throw new Error('Please select an agent');
       if (!formData.fileNumber) throw new Error('Please enter a file number');
       if (!formData.propertyAddress) throw new Error('Please enter a property address');
@@ -474,6 +480,9 @@ export default function NewTransactionPage() {
           try { sessionStorage.setItem('relay-automation-apply-error', problem); } catch { /* the Automation tab still shows what is applied */ }
         }
       }
+
+      // A RelayManaged file: link it to the request so the accepted coordinator is brought in.
+      if (managed.id && created?.id) { setCreatedId(created.id); await linkManagedFile(managed.id, created.id, managedOk); }
 
       // Straight into the new deal (checklist, documents, dates), not the list of everything.
       router.push(created?.id ? `/dashboard/transactions/${created.id}` : '/dashboard/transactions');
@@ -663,6 +672,8 @@ export default function NewTransactionPage() {
             </div>
           </div>
         )}
+
+        <ManagedStartBanner managed={managed} kind="transaction" />
 
         {/* Form */}
         <form onSubmit={(e) => handleSubmit(e)} className="bg-white/5 border border-white/10 rounded-2xl p-8 space-y-8">
@@ -906,12 +917,14 @@ export default function NewTransactionPage() {
           {/* Saved automations to run on this deal (skippable) */}
           <div className="mt-6"><ApplyAutomations category="transaction" value={automationIds} onChange={setAutomationIds} /></div>
 
+          {managed.id && <ManagedApproveBox checked={managedOk} onChange={setManagedOk} />}
+
           {/* Form Actions */}
           <div className="flex gap-4 pt-6 border-t border-slate-600">
             <button
               type="submit"
               data-tour="tx-submit"
-              disabled={submitting || agents.length === 0}
+              disabled={submitting || agents.length === 0 || Boolean(managed.id && !managedOk)}
               className="flex-1 px-6 py-3 bg-blue-500 hover:bg-blue-400 disabled:from-slate-600 disabled:to-slate-600 text-white font-semibold rounded-lg transition shadow-lg hover:shadow-blue-500/50 disabled:shadow-none"
             >
               {submitting ? (

@@ -20,7 +20,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" data-brand={process.env.NEXT_PUBLIC_BRAND === 'managed' ? 'managed' : undefined}>
       <body className="app-bg text-slate-100">
         {children}
         <SiteAnalytics />
