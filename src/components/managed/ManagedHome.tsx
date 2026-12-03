@@ -9,6 +9,51 @@ interface Offer { offerId: string; expiresAt: string; payoutCents: number; kind:
 interface Coord { status: string; available: boolean; capacity: number; load: number }
 interface FileRow { id: string; number: string; kind: string; transactionId: string | null; listingId: string | null; city: string; state: string; dealType: string; keyDate: string; status: string; role: string; setupApproved?: boolean; amountCents: number; hasCoordinator: boolean }
 
+interface PickFile { kind: 'transaction' | 'listing'; id: string; label: string; date: string }
+// Hand off a file you already created: pick it, confirm a few details, and a coordinator is matched and added to it.
+function HandOffPicker({ onDone }: { onDone: (m: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [files, setFiles] = useState<PickFile[]>([]);
+  const [pick, setPick] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [f, setF] = useState({ city: '', state: 'TX', dealType: 'Resale', keyDate: '' });
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(async () => {
+      const out: PickFile[] = [];
+      try {
+        const tx = await authFetch('/api/transactions'); const txs = tx.ok ? await tx.json() : [];
+        for (const x of Array.isArray(txs) ? txs : []) if (x.status !== 'closed' && x.status !== 'Closed') out.push({ kind: 'transaction', id: x.id, label: `Transaction: ${x.property_address || x.file_number || x.id}`, date: x.closing_date || '' });
+        const ls = await authFetch('/api/listings'); const lj = ls.ok ? await ls.json() : [];
+        for (const x of Array.isArray(lj) ? lj : lj.listings ?? []) out.push({ kind: 'listing', id: x.id, label: `Listing: ${x.property_address || x.id}`, date: '' });
+      } catch { /* the picker simply stays empty */ }
+      setFiles(out);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [open]);
+  if (!open) return <button className={btnLine} onClick={() => setOpen(true)}>Hand off a file I already have</button>;
+  const chosen = files.find((x) => `${x.kind}:${x.id}` === pick);
+  return (
+    <form className={`${cardCls} grid sm:grid-cols-6 gap-3`} onSubmit={async (e) => {
+      e.preventDefault(); if (!chosen) { setErr('Choose a file.'); return; }
+      setBusy(true); setErr(null);
+      const r = await post('/api/managed/handoff', { kind: chosen.kind, fileId: chosen.id, ...f });
+      setBusy(false);
+      if (!r.ok) { setErr(String(r.data.error)); return; }
+      setOpen(false); onDone('Handed off. We are finding your coordinator and will add them to that file.');
+    }}>
+      <label className="text-xs text-slate-400 sm:col-span-6">File<select className={inputCls} value={pick} onChange={(e) => { setPick(e.target.value); const c = files.find((x) => `${x.kind}:${x.id}` === e.target.value); if (c?.date) setF((p) => ({ ...p, keyDate: c.date.slice(0, 10) })); }}><option value="">Choose…</option>{files.map((x) => <option key={`${x.kind}:${x.id}`} value={`${x.kind}:${x.id}`}>{x.label}</option>)}</select></label>
+      <label className="text-xs text-slate-400 sm:col-span-2">City<input required className={inputCls} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
+      <label className="text-xs text-slate-400">State<input required maxLength={2} className={inputCls} value={f.state} onChange={(e) => setF({ ...f, state: e.target.value.toUpperCase() })} /></label>
+      <label className="text-xs text-slate-400">Deal type<select className={inputCls} value={f.dealType} onChange={(e) => setF({ ...f, dealType: e.target.value })}>{MANAGED_DEAL_TYPES.map((d) => <option key={d}>{d}</option>)}</select></label>
+      <label className="text-xs text-slate-400">{chosen?.kind === 'listing' ? 'List date' : 'Closing date'}<input required type="date" className={inputCls} value={f.keyDate} onChange={(e) => setF({ ...f, keyDate: e.target.value })} /></label>
+      <div className="sm:col-span-6 flex gap-2"><button disabled={busy} className={btnCls}>{busy ? 'Handing off…' : 'Hand off'}</button><button type="button" className={btnLine} onClick={() => setOpen(false)}>Cancel</button></div>
+      {err && <p role="alert" className="sm:col-span-6 text-sm text-red-300">{err}</p>}
+    </form>
+  );
+}
+
 function NewRequest({ onDone }: { onDone: (m: string) => void }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -71,7 +116,7 @@ export default function ManagedHome() {
 
       <section>
         <h2 className="text-lg font-bold text-slate-100 mb-3">Your managed files</h2>
-        <NewRequest onDone={(m) => { setMsg(m); load(); }} />
+        <div className="flex flex-wrap items-start gap-3"><NewRequest onDone={(m) => { setMsg(m); load(); }} /><HandOffPicker onDone={(m) => { setMsg(m); load(); }} /></div>
         {clientFiles.length > 0 && (
           <div className="grid md:grid-cols-2 gap-3 mt-4">{clientFiles.map((f) => {
             const body = (

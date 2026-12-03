@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { authFetch } from '@/lib/authClient';
+import type { Report } from '@/lib/managed/report';
 import { STATUS_LABEL, btnCls, btnLine, cardCls, inputCls, money, post } from './shared';
 
 interface Req { id: string; number: string; kind: string; transaction_id: string | null; listing_id: string | null; city: string; state: string; deal_type: string; key_date: string; status: string; tc_user_id: string | null; payer_type: string; payer_user_id: string; fee_cents: number; payout_cents: number; retention_cents: number; disputed: boolean; paused: boolean; created_at: string }
@@ -14,11 +15,34 @@ function PricingForm({ r, onSave }: { r: { fee_cents: number; payout_cents: numb
   return <span className="flex items-end gap-2">{field('fee', 'Fee $')}{field('payout', 'Payout $')}{field('retention', 'Retention $')}<button className={btnLine} onClick={() => onSave({ feeCents: c(v.fee), payoutCents: c(v.payout), retentionCents: c(v.retention) })}>Save pricing</button></span>;
 }
 
-const TABS = ['Files', 'Coordinators', 'Money', 'Audit'] as const;
+interface PricingRow { payer_user_id: string; email: string | null; fee_cents: number; payout_cents: number; retention_cents: number; note: string | null }
+function CustomerPricing({ rows, onSave }: { rows: PricingRow[]; onSave: (v: { payerEmail: string; feeCents: number; payoutCents: number; retentionCents: number; note: string }) => void }) {
+  const [v, setV] = useState({ email: '', fee: '500', payout: '150', retention: '0', note: '' });
+  const c = (x: string) => Math.round(Number(x) * 100);
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-slate-400">Default is $500 fee and $150 payout. Set a different fee, payout and retention (held back for later) for one agent or brokerage. It applies to new files from them; files already requested keep their price.</p>
+      <form className={`${cardCls} grid sm:grid-cols-6 gap-3`} onSubmit={(e) => { e.preventDefault(); onSave({ payerEmail: v.email, feeCents: c(v.fee), payoutCents: c(v.payout), retentionCents: c(v.retention), note: v.note }); }}>
+        <label className="text-xs text-slate-400 sm:col-span-2">Customer email<input required type="email" className={inputCls} value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></label>
+        <label className="text-xs text-slate-400">Fee $<input required type="number" min={0} className={inputCls} value={v.fee} onChange={(e) => setV({ ...v, fee: e.target.value })} /></label>
+        <label className="text-xs text-slate-400">Payout $<input required type="number" min={0} className={inputCls} value={v.payout} onChange={(e) => setV({ ...v, payout: e.target.value })} /></label>
+        <label className="text-xs text-slate-400">Retention $<input type="number" min={0} className={inputCls} value={v.retention} onChange={(e) => setV({ ...v, retention: e.target.value })} /></label>
+        <div className="flex items-end"><button className={btnCls}>Save</button></div>
+        <label className="text-xs text-slate-400 sm:col-span-6">Note (optional)<input className={inputCls} value={v.note} onChange={(e) => setV({ ...v, note: e.target.value })} /></label>
+      </form>
+      <div className={`${cardCls} !p-0 overflow-x-auto`}><table className="w-full text-sm min-w-[36rem]"><thead className="text-xs text-slate-500 text-left"><tr><th className="p-3">Customer</th><th className="p-3">Fee</th><th className="p-3">Payout</th><th className="p-3">Retention</th><th className="p-3">Note</th></tr></thead><tbody className="divide-y divide-white/10 text-slate-300">
+        {rows.map((r) => <tr key={r.payer_user_id}><td className="p-3">{r.email ?? r.payer_user_id.slice(0, 8)}</td><td className="p-3">{money(r.fee_cents)}</td><td className="p-3">{money(r.payout_cents)}</td><td className="p-3">{money(r.retention_cents)}</td><td className="p-3">{r.note}</td></tr>)}
+        {rows.length === 0 && <tr><td className="p-3 text-slate-500" colSpan={5}>Everyone is on the default price.</td></tr>}
+      </tbody></table></div>
+    </div>
+  );
+}
+
+const TABS = ['Files', 'Coordinators', 'Money', 'Reports', 'Pricing', 'Audit'] as const;
 
 export default function ManagedAdmin() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Files');
-  const [d, setD] = useState<{ requests: Req[]; coordinators: Coord[]; ledger: Ledger[]; audit: Audit[] } | null>(null);
+  const [d, setD] = useState<{ requests: Req[]; coordinators: Coord[]; ledger: Ledger[]; audit: Audit[]; report: Report; pricing: PricingRow[] } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [cs, setCs] = useState('applied');
   const [filter, setFilter] = useState('all');
@@ -96,6 +120,22 @@ export default function ManagedAdmin() {
           </tbody></table></div>
         </div>
       )}
+
+      {tab === 'Reports' && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-4 gap-3">
+            {[['Invoiced', money(d.report.invoicedCents)], ['Paid to coordinators', money(d.report.paidOutCents)], ['Margin', money(d.report.marginCents)], ['Payouts waiting', money(d.report.waitingPayoutCents)]].map(([k, v]) => <div key={k} className={cardCls}><p className="text-xs text-slate-400">{k}</p><p className="text-xl font-bold text-slate-100">{v}</p></div>)}
+          </div>
+          <div className={cardCls}><p className="text-sm text-slate-300">Average time to a coordinator accepting: <strong>{d.report.avgHoursToAccept === null ? 'no data yet' : `${d.report.avgHoursToAccept} hours`}</strong></p>
+            <p className="text-sm text-slate-300 mt-2">Files by status: {Object.entries(d.report.byStatus).map(([k, n]) => `${STATUS_LABEL[k] ?? k} ${n}`).join(' · ') || 'none yet'}</p></div>
+          <div className={`${cardCls} !p-0 overflow-x-auto`}><table className="w-full text-sm min-w-[32rem]"><thead className="text-xs text-slate-500 text-left"><tr><th className="p-3">Coordinator</th><th className="p-3">Files</th><th className="p-3">Closed</th><th className="p-3">Earned</th></tr></thead><tbody className="divide-y divide-white/10 text-slate-300">
+            {d.report.perCoordinator.map((c) => { const co = d.coordinators.find((x) => x.user_id === c.tcUserId); return <tr key={c.tcUserId}><td className="p-3">{co?.name || co?.email || c.tcUserId.slice(0, 8)}</td><td className="p-3">{c.files}</td><td className="p-3">{c.closed}</td><td className="p-3">{money(c.earnedCents)}</td></tr>; })}
+            {d.report.perCoordinator.length === 0 && <tr><td className="p-3 text-slate-500" colSpan={4}>No assigned files yet.</td></tr>}
+          </tbody></table></div>
+        </div>
+      )}
+
+      {tab === 'Pricing' && <CustomerPricing rows={d.pricing} onSave={(v) => act({ action: 'payer_pricing', ...v }, 'Customer pricing saved.')} />}
 
       {tab === 'Audit' && <div className={`${cardCls} !p-0 overflow-x-auto`}><table className="w-full text-sm min-w-[40rem]"><tbody className="divide-y divide-white/10 text-slate-300">{d.audit.map((a) => <tr key={a.id}><td className="p-3 whitespace-nowrap">{a.at.slice(0, 16).replace('T', ' ')}</td><td className="p-3">{a.actor}</td><td className="p-3"><code className="text-xs">{a.action}</code></td><td className="p-3">{a.target}</td><td className="p-3">{a.detail}</td></tr>)}</tbody></table></div>}
     </div>
