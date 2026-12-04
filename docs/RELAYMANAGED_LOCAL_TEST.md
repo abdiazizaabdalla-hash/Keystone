@@ -6,7 +6,7 @@ Nothing here touches the live Relay database (keystone), relay-test, Stripe live
 | | Relay (live) | RelayManaged local test |
 |---|---|---|
 | Database | keystone | relaymanaged-dev (`aivkspujmygjmssnrydm`) |
-| Folder | ~/keystone | ~/relaymanaged-app (a git worktree of `managed/integration`) |
+| Folder | ~/keystone | ~/relaymanaged-app (a detached git worktree of `managed/integration`) |
 | Port | 3000 | 3200 |
 | Env file | keystone/.env.local | relaymanaged-app/.env.local (its own) |
 | Stripe / email | n/a | off (or sk_test / test outbox) |
@@ -15,7 +15,7 @@ Nothing here touches the live Relay database (keystone), relay-test, Stripe live
 relaymanaged-dev and refuses if the live project or relay-test shows up in any env value.
 
 ## One-time setup (Terminal, on your Mac)
-1. `cd ~/keystone && git worktree add ~/relaymanaged-app managed/integration`
+1. `cd ~/keystone && git worktree add --detach ~/relaymanaged-app managed/integration` (detached: git does not allow one branch in two folders). To pick up new work later: `cd ~/relaymanaged-app && git checkout --detach managed/integration`. Never commit in this folder.
 2. `cd ~/relaymanaged-app && npm install`
 3. Create `~/relaymanaged-app/.env.local` with (keys from relaymanaged-dev > Project Settings > API Keys > Legacy):
 ```
