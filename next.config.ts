@@ -37,6 +37,14 @@ const nextConfig: NextConfig = {
   // The read-only live-data server (scripts/dev-prod-readonly.mjs) builds into its own folder so it can run next to dev:local.
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   async redirects() {
+    // RelayManaged keeps the redirects of its original site; Relay keeps its own.
+    if (process.env.NEXT_PUBLIC_BRAND === 'managed') {
+      return [
+        { source: '/for-brokerages', destination: '/', permanent: false },
+        { source: '/for-agents', destination: '/contact?role=agent', permanent: false },
+        { source: '/about', destination: '/how-it-works', permanent: false },
+      ];
+    }
     return [
       { source: '/agents', destination: '/for-agents', permanent: false },
       { source: '/transaction-coordinators', destination: '/for-tcs', permanent: false },
@@ -49,8 +57,10 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         { source: '/', destination: '/m' },
+        { source: '/how-it-works', destination: '/m/how-it-works' },
         { source: '/for-coordinators', destination: '/m/for-coordinators' },
         { source: '/careers', destination: '/m/careers' },
+        { source: '/contact', destination: '/m/contact' },
       ],
       afterFiles: [],
       fallback: [],

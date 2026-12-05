@@ -1,0 +1,52 @@
+export type LeadKind = 'consultation' | 'coordinator';
+
+export interface FieldDef { name: string; label: string; type?: 'text' | 'email' | 'tel' | 'textarea' | 'select' | 'number' | 'url'; required?: boolean; options?: string[]; placeholder?: string; }
+
+export const CONSULT_ROLES = [
+  { value: 'brokerage', label: 'A brokerage' },
+  { value: 'agent', label: 'An individual agent' },
+  { value: 'coordinator', label: 'A transaction coordinator' },
+  { value: 'other', label: 'Another real estate professional' },
+];
+
+export const CONSULT_FIELDS: FieldDef[] = [
+  { name: 'name', label: 'Full name', required: true },
+  { name: 'email', label: 'Email', type: 'email', required: true },
+  { name: 'phone', label: 'Phone (optional)', type: 'tel' },
+  { name: 'company', label: 'Brokerage or company (optional)' },
+  { name: 'agents', label: 'Approximate number of agents (brokerages)', type: 'number' },
+  { name: 'message', label: 'What are you looking for?', type: 'textarea', required: true },
+];
+
+export const COORD_FIELDS: FieldDef[] = [
+  { name: 'name', label: 'Full name', required: true },
+  { name: 'email', label: 'Email', type: 'email', required: true },
+  { name: 'phone', label: 'Phone', type: 'tel', required: true },
+  { name: 'business', label: 'Business name (optional)' },
+  { name: 'businessWebsite', label: 'Link to your business website', type: 'url', required: true, placeholder: 'https://yourbusiness.com' },
+  { name: 'years', label: 'Years of transaction coordination experience', type: 'number', required: true, placeholder: 'e.g. 6' },
+  { name: 'monthly', label: 'Transactions you typically manage each month', type: 'number', required: true },
+  { name: 'capacity', label: 'Additional transactions you could take each month', type: 'number', required: true },
+  { name: 'states', label: 'States served', placeholder: 'e.g. TX, OK', required: true },
+  { name: 'types', label: 'Transaction types handled', placeholder: 'Resale, new build, listings, commercial', required: true },
+  { name: 'software', label: 'Software you currently use' },
+  { name: 'independent', label: 'Do you operate independently?', type: 'select', options: ['Yes, fully independent', 'Part of a team or company', 'Employed by a brokerage'], required: true },
+  { name: 'experience', label: 'Short description of your experience', type: 'textarea', required: true },
+];
+
+/** Server-side validation, shared with the form so both agree. Returns an error per field. */
+export function validate(kind: LeadKind, data: Record<string, unknown>): Record<string, string> {
+  const errors: Record<string, string> = {};
+  const fields = kind === 'coordinator' ? COORD_FIELDS : CONSULT_FIELDS;
+  for (const f of fields) {
+    const v = typeof data[f.name] === 'string' ? (data[f.name] as string).trim() : '';
+    if (f.required && !v) errors[f.name] = 'Required';
+    else if (v && f.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errors[f.name] = 'Enter a valid email';
+    else if (v && f.type === 'number' && !(Number(v) >= 0 && Number(v) <= 60)) errors[f.name] = 'Enter a number';
+    else if (v && f.type === 'url' && !/^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(v)) errors[f.name] = 'Enter a valid website, like https://yourbusiness.com';
+    else if (v && f.type === 'select' && f.options && !f.options.includes(v)) errors[f.name] = 'Choose an option';
+    else if (v.length > 3000) errors[f.name] = 'Too long';
+  }
+  if (kind === 'consultation' && !CONSULT_ROLES.some((r) => r.value === data.role)) errors.role = 'Choose one';
+  return errors;
+}

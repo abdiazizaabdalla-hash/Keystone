@@ -5,8 +5,10 @@ import Logo from './Logo';
 
 export const NAV = [
   { href: '/', label: 'Home' },
-  { href: '/for-coordinators', label: 'For coordinators' },
-  { href: '/careers', label: 'Apply' },
+  { href: '/how-it-works', label: 'How It Works' },
+  { href: '/for-coordinators', label: 'Coordinators' },
+  { href: '/careers', label: 'Careers' },
+  { href: '/contact', label: 'Contact' },
 ];
 
 export default function Header({ active }: { active?: string }) {
@@ -22,7 +24,7 @@ export default function Header({ active }: { active?: string }) {
         </nav>
         <div className="flex items-center gap-2">
           <a href="/auth" className="hidden sm:inline text-sm text-slate-300 hover:text-slate-100 px-2">Sign in</a>
-          <Link href="/careers" className="hidden sm:inline-flex px-5 py-2.5 bg-blue-500 hover:bg-blue-400 text-white text-sm font-semibold rounded-full transition whitespace-nowrap">Apply as a coordinator</Link>
+          <Link href="/contact?role=brokerage" className="hidden sm:inline-flex px-5 py-2.5 bg-blue-500 hover:bg-blue-400 text-white text-sm font-semibold rounded-full transition whitespace-nowrap">Book a Consultation</Link>
           <button type="button" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)} className="md:hidden p-2 rounded-lg border border-slate-700 text-slate-200">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">{open ? <path strokeLinecap="round" d="M6 6l12 12M6 18L18 6" /> : <path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h16" />}</svg>
           </button>
@@ -33,7 +35,7 @@ export default function Header({ active }: { active?: string }) {
           {NAV.map((l) => (
             <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="py-2.5 text-slate-200 border-b border-slate-800 last:border-0">{l.label}</Link>
           ))}
-          <Link href="/careers" onClick={() => setOpen(false)} className="mt-3 px-4 py-2.5 bg-blue-500 text-white text-center font-semibold rounded-lg">Apply as a coordinator</Link>
+          <Link href="/contact?role=brokerage" onClick={() => setOpen(false)} className="mt-3 px-4 py-2.5 bg-blue-500 text-white text-center font-semibold rounded-lg">Book a Consultation</Link>
         </nav>
       )}
     </header>
