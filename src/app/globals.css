@@ -246,3 +246,27 @@ html[data-brand="managed"] .managed-site .hover\:text-blue-300:hover { color:#1e
 html[data-brand="managed"] .managed-site .hover\:text-slate-100:hover { color:#0f1b3d }
 html[data-brand="managed"] .managed-site .hover\:text-slate-200:hover { color:#1f2a44 }
 html[data-brand="managed"] .managed-site .bg-white\/90 { background-color: rgb(255 255 255 / 0.9) }
+
+/* RelayManaged screens (src/components/managed): one set of classes that reads well on both the dark app and the white RelayManaged skin. */
+.mg-card { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.10); border-radius: 1rem; padding: 1.25rem; }
+.mg-input { width: 100%; border-radius: .5rem; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.10); padding: .5rem .75rem; font-size: .875rem; color: #f1f5f9; }
+.mg-input:focus { outline: none; border-color: #60a5fa; }
+.mg-btn-line { padding: .375rem .75rem; border: 1px solid rgba(255,255,255,.15); color: #e2e8f0; font-size: .75rem; font-weight: 600; border-radius: .5rem; transition: background .15s, border-color .15s; }
+.mg-btn-line:hover { border-color: rgba(255,255,255,.3); }
+html[data-brand="managed"] .mg-card { background: #ffffff; border: 1px solid #b8c4d6; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+html[data-brand="managed"] .mg-input { background: #ffffff; border: 1px solid #94a3b8; color: #0f172a; }
+html[data-brand="managed"] .mg-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.18); }
+html[data-brand="managed"] .mg-btn-line { background: #ffffff; border: 1px solid #94a3b8; color: #0f172a; }
+html[data-brand="managed"] .mg-btn-line:hover { background: #eef2f8; border-color: #64748b; }
+
+/* White skin, signed in: stronger separation so panels, borders, and small text are easy to read. */
+html[data-brand="managed"] [class*="border-white/"], html[data-brand="managed"] [class*="border-slate-"], html[data-brand="managed"] [class*="divide-"] { border-color: #cbd5e1; }
+html[data-brand="managed"] [class*="rounded-2xl"][class*="border"], html[data-brand="managed"] [class*="rounded-xl"][class*="border"] { box-shadow: 0 1px 2px rgba(15,23,42,.06); }
+html[data-brand="managed"] .text-slate-400, html[data-brand="managed"] .text-slate-500 { color: #475569; }
+html[data-brand="managed"] .text-emerald-600 { color: #047857; }
+html[data-brand="managed"] .text-blue-400 { color: #1d4ed8; }
+html[data-brand="managed"] [class*="bg-blue-500/10"], html[data-brand="managed"] [class*="bg-blue-500/15"] { background-color: #e8f0ff; }
+html[data-brand="managed"] [class*="bg-amber-500/"] { background-color: #fff4dc; }
+html[data-brand="managed"] [class*="bg-emerald-500/"] { background-color: #e3f7ee; }
+html[data-brand="managed"] [class*="bg-red-500/"] { background-color: #fde8e8; }
+html[data-brand="managed"] a:focus-visible, html[data-brand="managed"] button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }

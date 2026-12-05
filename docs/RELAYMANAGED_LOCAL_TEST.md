@@ -54,3 +54,10 @@ admin@, broker@, agent@ (on the broker's roster), agent2@ (independent), tc1@ an
 - Run `git worktree list` to see both folders; `~/keystone` stays on its own branch.
 - If the check ever prints a live address, stop and fix the env file. It will not start.
 - Test data lives only in relaymanaged-dev and never moves to live.
+
+
+## Demo data
+
+After `npm run seed:managed-dev` (accounts), run `npm run seed:managed-demo` to fill every account with files, a listing, checklists, documents, messages and Managed requests in every stage. Add `-- --reset` to rebuild it. It only runs against relaymanaged-dev (the start check refuses anything else).
+
+Also required in `.env.local`: `STRIPE_SECRET_KEY=sk_test_placeholder_not_a_real_key` (any `sk_test_` value; never a live key).

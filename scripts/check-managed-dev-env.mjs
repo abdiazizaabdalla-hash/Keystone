@@ -41,6 +41,7 @@ if (!list(process.env.NEXT_PUBLIC_RELAY_FEATURES).includes('managed')) problems.
 
 // Nothing here may spend money or email real people.
 const stripe = process.env.STRIPE_SECRET_KEY || '';
+if (!stripe) problems.push("STRIPE_SECRET_KEY is missing, and the sign-in screen cannot load without a value. Add this line to .env.local: STRIPE_SECRET_KEY=sk_test_placeholder_not_a_real_key");
 if (stripe.startsWith('sk_live') || stripe.startsWith('rk_live')) problems.push('A live Stripe key is loaded. Use none, or an sk_test_ key.');
 const resend = process.env.RESEND_API_KEY || '';
 if (resend.startsWith('re_') && !resend.startsWith('re_local')) problems.push('A real Resend key is loaded. Local testing must not send real email (leave it empty or re_local...).');

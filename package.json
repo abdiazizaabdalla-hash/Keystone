@@ -15,6 +15,7 @@
     "dev:prod-readonly": "node scripts/dev-prod-readonly.mjs",
     "dev:managed": "node scripts/check-managed-dev-env.mjs && next dev -p 3200",
     "seed:managed-dev": "node scripts/seed-managed-dev.mjs",
+    "seed:managed-demo": "node scripts/seed-managed-demo.mjs",
     "automation:tick": "node scripts/automation-tick.mjs"
   },
   "dependencies": {

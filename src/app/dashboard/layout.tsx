@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { isManagedBrand } from '@/lib/brand';
+import ManagedTour, { tourSeen } from '@/components/managed/ManagedTour';
 import { getValidToken, clearSession, authFetch } from '@/lib/authClient';
 import NotificationBell from '@/components/NotificationBell';
 import ToastHost from '@/components/ToastHost';
@@ -223,7 +224,10 @@ export default function DashboardLayout({
   const [guides, setGuides] = useState<Record<GuideKind, boolean>>({ transaction: false, listing: false });
   const [guideKind, setGuideKind] = useState<GuideKind | null>(null);
   const [guideRestartKey, setGuideRestartKey] = useState(0);
-  const [tutorialMenuOpen, setTutorialMenuOpen] = useState(false);
+  const [tutorialMenuOpen, setTutorialMenuOpenRaw] = useState(false);
+  // RelayManaged has its own tour; Relay's tutorials never open there.
+  const [managedTourOpen, setManagedTourOpen] = useState(false);
+  const setTutorialMenuOpen = (open: boolean) => { if (isManagedBrand && open) setManagedTourOpen(true); else setTutorialMenuOpenRaw(open); };
   // First-visit page pointers (Contacts, Invoices): which the account has already seen.
   const [seenHints, setSeenHints] = useState<string[]>([]);
   const [hintsEligible, setHintsEligible] = useState(false);
@@ -383,12 +387,16 @@ export default function DashboardLayout({
             transaction: Boolean(data.firstRunGuides?.transaction),
             listing: Boolean(data.firstRunGuides?.listing),
           };
-          setGuides(g);
-          setGuideKind(nextGuide(g));
+          if (isManagedBrand) {
+            if (!tourSeen(typeof window !== 'undefined' ? localStorage.getItem('user_id') : null)) setManagedTourOpen(true);
+          } else {
+            setGuides(g);
+            setGuideKind(nextGuide(g));
+          }
           const seen: string[] = Array.isArray(data.seenHints) ? data.seenHints : [];
           seenHintsRef.current = new Set(seen);
           setSeenHints(seen);
-          setHintsEligible(Boolean(data.hintsEligible));
+          setHintsEligible(isManagedBrand ? false : Boolean(data.hintsEligible));
         }
       } catch {
         // Non-critical — the plan badge just won't show.
@@ -771,6 +779,7 @@ export default function DashboardLayout({
           }}
         />
       )}
+      {isManagedBrand && <ManagedTour open={managedTourOpen} onClose={() => setManagedTourOpen(false)} isAdmin={isAdmin} brokerOwner={brokerOwner} />}
       {guideKind && brokerOwner === false && <FirstRunGuide key={`${guideKind}-${guideRestartKey}`} kind={guideKind} restartKey={guideRestartKey} onFinished={handleGuideFinished} onHintSeen={markHintSeen} />}
       {hintsEligible && <PageHint seen={seenHints} suspended={guideKind !== null || tutorialMenuOpen} onSeen={markHintSeen} />}
       {tutorialMenuOpen && (

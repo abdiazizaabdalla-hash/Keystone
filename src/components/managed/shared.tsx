@@ -3,10 +3,10 @@ import { authFetch } from '@/lib/authClient';
 
 export const money = (cents: number | null | undefined) => (cents == null ? '—' : (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }));
 export const STATUS_LABEL: Record<string, string> = { submitted: 'Finding a coordinator', offered: 'Offered to coordinators', assigned: 'Coordinator matched', in_progress: 'In progress', awaiting_confirmation: 'Awaiting closing confirmation', closed: 'Closed and paid', unfilled: 'Needs attention', cancelled: 'Cancelled' };
-export const inputCls = 'w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-400';
+export const inputCls = 'mg-input';
 export const btnCls = 'px-4 py-2 bg-blue-500 hover:bg-blue-400 disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition';
-export const btnLine = 'px-3 py-1.5 border border-white/15 hover:border-white/30 text-slate-200 text-xs font-semibold rounded-lg transition';
-export const cardCls = 'bg-white/5 border border-white/10 rounded-2xl p-5';
+export const btnLine = 'mg-btn-line';
+export const cardCls = 'mg-card';
 
 export function timeLeft(iso: string, now = Date.now()) {
   const ms = Date.parse(iso) - now;
