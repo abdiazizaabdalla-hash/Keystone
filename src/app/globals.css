@@ -181,3 +181,10 @@ html[data-brand="managed"] .text-red-200, html[data-brand="managed"] .text-red-3
 html[data-brand="managed"] input, html[data-brand="managed"] select, html[data-brand="managed"] textarea { background-color: #ffffff; color: #0f172a; border-color: #cbd5e1; }
 html[data-brand="managed"] ::placeholder { color: #94a3b8; }
 html[data-brand="managed"] button[class*="bg-blue-"], html[data-brand="managed"] a[class*="bg-blue-"] { color: #ffffff; }
+
+/* RelayManaged public pages: entrance animation */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .6s ease both; }
+.rise-2 { animation: rise .6s .12s ease both; }
+.rise-3 { animation: rise .6s .24s ease both; }
+@media (prefers-reduced-motion: reduce) { .rise, .rise-2, .rise-3 { animation: none; } }

@@ -7,6 +7,10 @@ import { getEntitlements } from '../entitlements';
 export function assertManagedOn() {
   if (!isFeatureOn('managed')) throw new AuthError(FEATURE_OFF_MESSAGE, 404);
 }
+/** Recruiting mode: with `managed` on and `managed_handoff` off, coordinators can apply but nobody can hand a file off yet. */
+export function assertHandOffOn() {
+  if (!isFeatureOn('managed_handoff')) throw new AuthError('Hand-offs to coordinators are not open yet.', 403);
+}
 /** Handing off needs a workspace of your own: the file is created there with Relay's normal forms first. */
 export function requireWorkspaceOwner(user: Parameters<typeof getEntitlements>[0]) {
   const kind = getEntitlements(user).kind;

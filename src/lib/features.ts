@@ -11,9 +11,10 @@
 // templates (state-filtered document and email templates, and rules that generate them),
 // brokerage (a brokerage owner oversees the deals of agents who accept an invite),
 // managed (RelayManaged: hand files to vetted coordinators, pairing, closing confirmation and payouts),
+// managed_handoff (RelayManaged hand-offs open to agents and brokerages; with `managed` on and this off, only coordinator recruiting runs: apply, approve, wait for files),
 // other_invoices (a coordinator's invoices to anyone, for anything: Invoices → Other invoices).
 
-export type FeatureName = 'agent_workspace' | 'automation' | 'templates' | 'brokerage' | 'other_invoices' | 'managed';
+export type FeatureName = 'agent_workspace' | 'automation' | 'templates' | 'brokerage' | 'other_invoices' | 'managed' | 'managed_handoff';
 
 function parse(list: string | undefined): Set<string> {
   return new Set(

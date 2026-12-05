@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { assertManagedOn, fail, requireWorkspaceOwner } from '@/lib/managed/http';
+import { assertManagedOn, assertHandOffOn, fail, requireWorkspaceOwner } from '@/lib/managed/http';
 import { getUserFromRequest } from '@/lib/auth';
 import { createRequest } from '@/lib/managed/service';
 import { checkRateLimit } from '@/lib/rateLimit';
@@ -9,6 +9,7 @@ import { AuthError } from '@/lib/auth';
 export async function POST(request: NextRequest) {
   try {
     assertManagedOn();
+    assertHandOffOn();
     const { user } = await getUserFromRequest(request);
     requireWorkspaceOwner(user);
     if (!(await checkRateLimit(`managed-handoff:${user.id}`, 30, 3600))) throw new AuthError('Too many hand-offs this hour. Please wait.', 429);

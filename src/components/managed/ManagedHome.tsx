@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { authFetch } from '@/lib/authClient';
+import { isFeatureOnClient } from '@/lib/features';
 import { MANAGED_DEAL_TYPES } from '@/lib/managed/types';
 import { STATUS_LABEL, btnCls, btnLine, cardCls, inputCls, money, post, timeLeft } from './shared';
 
@@ -116,7 +117,9 @@ export default function ManagedHome() {
 
       <section>
         <h2 className="text-lg font-bold text-slate-100 mb-3">Your managed files</h2>
-        <div className="flex flex-wrap items-start gap-3"><NewRequest onDone={(m) => { setMsg(m); load(); }} /><HandOffPicker onDone={(m) => { setMsg(m); load(); }} /></div>
+        {isFeatureOnClient('managed_handoff')
+          ? <div className="flex flex-wrap items-start gap-3"><NewRequest onDone={(m) => { setMsg(m); load(); }} /><HandOffPicker onDone={(m) => { setMsg(m); load(); }} /></div>
+          : <div className={cardCls}><p className="text-sm text-slate-300 max-w-2xl">Hand-offs to coordinators open soon. We are building the coordinator network first. Coordinators can apply below.</p></div>}
         {clientFiles.length > 0 && (
           <div className="grid md:grid-cols-2 gap-3 mt-4">{clientFiles.map((f) => {
             const body = (

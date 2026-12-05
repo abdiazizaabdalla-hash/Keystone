@@ -16,6 +16,6 @@ export default function robots(): MetadataRoute.Robots {
         '/onboarding',
       ],
     },
-    sitemap: 'https://www.relaytc.com/sitemap.xml',
+    sitemap: process.env.NEXT_PUBLIC_BRAND === 'managed' ? 'https://relaymanaged.com/sitemap.xml' : 'https://www.relaytc.com/sitemap.xml',
   };
 }

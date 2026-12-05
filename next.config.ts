@@ -43,6 +43,19 @@ const nextConfig: NextConfig = {
       { source: '/brokerages', destination: '/for-brokerages', permanent: false },
     ];
   },
+  // RelayManaged: its public pages live under /m and are served at the root of the Managed site only.
+  async rewrites() {
+    if (process.env.NEXT_PUBLIC_BRAND !== 'managed') return [];
+    return {
+      beforeFiles: [
+        { source: '/', destination: '/m' },
+        { source: '/for-coordinators', destination: '/m/for-coordinators' },
+        { source: '/careers', destination: '/m/careers' },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [{ source: '/:path*', headers: [...securityHeaders, { key: cspHeaderName, value: csp }] }];
   },
