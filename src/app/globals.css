@@ -188,3 +188,61 @@ html[data-brand="managed"] button[class*="bg-blue-"], html[data-brand="managed"]
 .rise-2 { animation: rise .6s .12s ease both; }
 .rise-3 { animation: rise .6s .24s ease both; }
 @media (prefers-reduced-motion: reduce) { .rise, .rise-2, .rise-3 { animation: none; } }
+
+/* RelayManaged PUBLIC pages (src/app/m): the original site's exact look. The white theme above only approximates colors, so these rules re-apply
+   the original palette and type for the public pages only. Generated from the original site's globals.css and the classes those pages use. */
+html[data-brand="managed"] .managed-site { background: #ffffff; color: #0f1b3d; min-height: 100vh; font-family: var(--font-sans), Arial, sans-serif; }
+html[data-brand="managed"] .managed-site .font-display { letter-spacing: -0.02em; font-weight: 700; }
+html[data-brand="managed"] .managed-site h1.font-display { letter-spacing: -0.03em; line-height: 1.06; }
+html[data-brand="managed"] .managed-site .font-brand { font-family: var(--font-brand); }
+html[data-brand="managed"] .managed-site .accent-blue-500 { accent-color:#2563eb }
+html[data-brand="managed"] .managed-site .bg-blue-400 { background-color:#1d4ed8 }
+html[data-brand="managed"] .managed-site .bg-blue-500 { background-color:#2563eb }
+html[data-brand="managed"] .managed-site .bg-blue-500\/10 { background-color:rgb(37 99 235 / 0.1) }
+html[data-brand="managed"] .managed-site .bg-blue-500\/15 { background-color:rgb(37 99 235 / 0.15) }
+html[data-brand="managed"] .managed-site .bg-blue-500\/20 { background-color:rgb(37 99 235 / 0.2) }
+html[data-brand="managed"] .managed-site .bg-slate-600 { background-color:#c3cbdb }
+html[data-brand="managed"] .managed-site .bg-slate-700 { background-color:#dfe5ef }
+html[data-brand="managed"] .managed-site .bg-slate-700\/60 { background-color:rgb(223 229 239 / 0.6) }
+html[data-brand="managed"] .managed-site .bg-slate-800 { background-color:#eef2f8 }
+html[data-brand="managed"] .managed-site .bg-slate-800\/40 { background-color:rgb(238 242 248 / 0.4) }
+html[data-brand="managed"] .managed-site .bg-slate-900 { background-color:#ffffff }
+html[data-brand="managed"] .managed-site .bg-slate-900\/60 { background-color:rgb(255 255 255 / 0.6) }
+html[data-brand="managed"] .managed-site .bg-slate-900\/70 { background-color:rgb(255 255 255 / 0.7) }
+html[data-brand="managed"] .managed-site .bg-slate-900\/80 { background-color:rgb(255 255 255 / 0.8) }
+html[data-brand="managed"] .managed-site .bg-slate-950 { background-color:#f4f6fa }
+html[data-brand="managed"] .managed-site .border-blue-400 { border-color:#1d4ed8 }
+html[data-brand="managed"] .managed-site .border-blue-500 { border-color:#2563eb }
+html[data-brand="managed"] .managed-site .border-blue-500\/30 { border-color:rgb(37 99 235 / 0.3) }
+html[data-brand="managed"] .managed-site .border-blue-500\/40 { border-color:rgb(37 99 235 / 0.4) }
+html[data-brand="managed"] .managed-site .border-slate-600 { border-color:#c3cbdb }
+html[data-brand="managed"] .managed-site .border-slate-700 { border-color:#dfe5ef }
+html[data-brand="managed"] .managed-site .border-slate-800 { border-color:#eef2f8 }
+html[data-brand="managed"] .managed-site .divide-slate-700 > :not(:last-child) { border-color:#dfe5ef }
+html[data-brand="managed"] .managed-site .divide-slate-800 > :not(:last-child) { border-color:#eef2f8 }
+html[data-brand="managed"] .managed-site .placeholder-slate-500::placeholder { color:#7a879f }
+html[data-brand="managed"] .managed-site .shadow-blue-500\/10 { --tw-shadow-color:rgb(37 99 235 / 0.1) }
+html[data-brand="managed"] .managed-site .shadow-blue-500\/20 { --tw-shadow-color:rgb(37 99 235 / 0.2) }
+html[data-brand="managed"] .managed-site .shadow-slate-900\/5 { --tw-shadow-color:rgb(255 255 255 / 0.05) }
+html[data-brand="managed"] .managed-site .text-amber-300 { color:#b45309 }
+html[data-brand="managed"] .managed-site .text-blue-300 { color:#1e40af }
+html[data-brand="managed"] .managed-site .text-blue-400 { color:#1d4ed8 }
+html[data-brand="managed"] .managed-site .text-blue-500 { color:#2563eb }
+html[data-brand="managed"] .managed-site .text-cyan-300 { color:#0e7490 }
+html[data-brand="managed"] .managed-site .text-emerald-300 { color:#047857 }
+html[data-brand="managed"] .managed-site .text-red-400 { color:#dc2626 }
+html[data-brand="managed"] .managed-site .text-slate-100 { color:#0f1b3d }
+html[data-brand="managed"] .managed-site .text-slate-200 { color:#1f2a44 }
+html[data-brand="managed"] .managed-site .text-slate-300 { color:#3b4864 }
+html[data-brand="managed"] .managed-site .text-slate-400 { color:#55627d }
+html[data-brand="managed"] .managed-site .text-slate-500 { color:#7a879f }
+html[data-brand="managed"] .managed-site .text-slate-600 { color:#c3cbdb }
+html[data-brand="managed"] .managed-site .focus\:border-blue-400:focus { border-color:#1d4ed8 }
+html[data-brand="managed"] .managed-site .focus\:ring-blue-400:focus { --tw-ring-color:#1d4ed8 }
+html[data-brand="managed"] .managed-site .hover\:bg-blue-400:hover { background-color:#1d4ed8 }
+html[data-brand="managed"] .managed-site .hover\:border-slate-400:hover { border-color:#55627d }
+html[data-brand="managed"] .managed-site .hover\:border-slate-500:hover { border-color:#7a879f }
+html[data-brand="managed"] .managed-site .hover\:text-blue-300:hover { color:#1e40af }
+html[data-brand="managed"] .managed-site .hover\:text-slate-100:hover { color:#0f1b3d }
+html[data-brand="managed"] .managed-site .hover\:text-slate-200:hover { color:#1f2a44 }
+html[data-brand="managed"] .managed-site .bg-white\/90 { background-color: rgb(255 255 255 / 0.9) }

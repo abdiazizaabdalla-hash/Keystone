@@ -12,5 +12,5 @@ export const metadata: Metadata = {
 
 export default function ManagedSiteLayout({ children }: { children: React.ReactNode }) {
   if (process.env.NEXT_PUBLIC_BRAND !== 'managed') notFound();
-  return <>{children}</>;
+  return <div className="managed-site">{children}</div>;
 }
