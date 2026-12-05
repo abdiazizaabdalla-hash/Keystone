@@ -37,6 +37,10 @@ CRON_SECRET=<any long random text, local only>
 ## Test accounts (password in .local-accounts.txt)
 admin@, broker@, agent@ (on the broker's roster), agent2@ (independent), tc1@ and tc2@ (active managed coordinators), tc3@ (applied, waiting for approval), all `@managed.local`.
 
+## Two modes (feature switch `managed_handoff`)
+- **Recruiting mode** (what the first push will be): `managed` on, `managed_handoff` OFF. Public pages at `/`, `/for-coordinators`, `/careers`; coordinators can sign up and apply; agents and brokers see "Hand-offs open soon" and the hand-off API answers 403.
+- **Full mode**: add `managed_handoff` to BOTH `RELAY_FEATURES` and `NEXT_PUBLIC_RELAY_FEATURES` in `.env.local`, then restart `npm run dev:managed`. Needed for the hand-off flow below.
+
 ## Flow to test, in order
 1. agent@ (or broker@) sends a request with no file. Check the redacted offer reaches tc1@ and tc2@ (not tc3@).
 2. tc1@ accepts. Check tc2@ loses the offer, and agent@ is told.
