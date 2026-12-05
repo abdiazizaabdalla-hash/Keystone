@@ -14,6 +14,7 @@ import { getStripeCustomerByUserId } from '@/lib/stripeCustomers';
 import { getTrialStatus } from '@/lib/trial';
 import { compStatus } from '@/lib/compPeriod';
 import { needsOnboarding } from '@/lib/onboarding';
+import { isManagedBrand } from '@/lib/brand';
 import { getAccountType, getCoordinationMode } from '@/lib/accountType';
 import { normalizeDueDateSpec } from '@/lib/dueDates';
 import { BASELINE_CHECKLIST_TEMPLATE, normalizeTemplateSteps } from '@/lib/checklistTemplates';
@@ -170,7 +171,7 @@ export async function GET(request: NextRequest) {
     // Whether DashboardLayout should bounce this sign-in to /onboarding
     // instead of rendering the dashboard -- see lib/onboarding.ts for why
     // this is safe to check on every account, not just new ones.
-    const needsOnboardingFlow = await needsOnboarding(user.id, user.user_metadata, isPlatformAdmin(user));
+    const needsOnboardingFlow = isManagedBrand ? false : await needsOnboarding(user.id, user.user_metadata, isPlatformAdmin(user));
 
     // Two separate tours: one for the first transaction, one for the first listing. Each shows
     // until it is finished or skipped, and never to someone who already has that kind of record.

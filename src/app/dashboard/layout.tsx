@@ -5,6 +5,7 @@ import ListingAddedNotice from '@/components/ListingAddedNotice';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
+import { isManagedBrand } from '@/lib/brand';
 import { getValidToken, clearSession, authFetch } from '@/lib/authClient';
 import NotificationBell from '@/components/NotificationBell';
 import ToastHost from '@/components/ToastHost';
@@ -441,6 +442,15 @@ export default function DashboardLayout({
   // Automations is last, and only where the feature is on and the account can use it (not a free or Basic agent login).
   // A broker (or an administrator they added) also gets Compliance and Reports, right after the everyday pages.
   const brokerDesk = brokerOwner === true || brokerageAdmin?.delegated === true || teamOwner === true;
+  // RelayManaged has its own menu: its home, the files being coordinated, messages, and the account. None of Relay's
+  // brokerage, agent-roster, invoicing or automation pages appear here.
+  const MANAGED_SIDE = [
+    { href: '/dashboard/managed', label: 'Home', icon: 'dashboard' },
+    { href: '/dashboard/transactions', label: 'Files', icon: 'transactions' },
+    { href: '/dashboard/listings', label: 'Listings', icon: 'listings' },
+    { href: '/dashboard/messages', label: 'Messages', icon: 'messages' },
+    { href: '/dashboard/calendar', label: 'Calendar', icon: 'calendar' },
+  ];
   const baseNav: { href: string; label: string; icon: string }[] = PRIMARY_NAV.filter((i) => {
     if (i.href === '/dashboard/invoices') return true; // a self-serve agent runs their own deals, so invoices, automations and templates are theirs too
     // A broker's Automations are the brokerage's own rules, so they do not depend on the agent automation feature.
@@ -450,11 +460,11 @@ export default function DashboardLayout({
   });
   // Layout: the sidebar holds the day-to-day work on a deal (Home to Invoices, plus Contacts). The top banner holds how the
   // office is run (desk, reports, automations, templates, people) with search, notifications and the account menu at its right.
-  const sideItems: { href: string; label: string; icon: string }[] = [
+  const sideItems: { href: string; label: string; icon: string }[] = isManagedBrand ? MANAGED_SIDE : [
     ...baseNav.filter((i) => i.href !== '/dashboard/automations'),
     { href: '/dashboard/contacts', label: 'Contacts', icon: 'contacts' },
   ];
-  const bannerItems: { href: string; label: string; icon: string; badge?: number }[] = [
+  const bannerItems: { href: string; label: string; icon: string; badge?: number }[] = isManagedBrand ? [] : [
     ...(brokerDesk
       ? [
           { href: '/dashboard/compliance', label: teamOwner === true ? 'Team desk' : 'Compliance', icon: 'compliance' },
@@ -474,10 +484,10 @@ export default function DashboardLayout({
     { href: '/dashboard/account', label: 'Account', icon: 'account' },
     ...(isAdmin ? [{ href: '/dashboard/admin', label: 'Admin', icon: 'admin' }] : []),
     ...(isAdmin && isFeatureOnClient('managed') ? [{ href: '/dashboard/admin/managed', label: 'Managed admin', icon: 'admin' }] : []),
-  ];
+  ].filter((i) => !(isManagedBrand && i.href === '/dashboard/admin'));
 
   // Only a paid tier (Pro / Team) is ever named on screen, and never on an agent inside a brokerage.
-  const showPlanChip = Boolean(plan) && plan !== 'starter' && !fromBrokerage;
+  const showPlanChip = !isManagedBrand && Boolean(plan) && plan !== 'starter' && !fromBrokerage;
   // A brokerage's own account (owner or managing account) is labelled Brokerage, never Team.
   const chipLabel = brokerOwner === true || brokerageAdmin?.delegated === true || plan === 'brokerage' ? 'Brokerage' : plan ?? '';
 
@@ -509,7 +519,7 @@ export default function DashboardLayout({
             <span className="w-8 h-8 bg-white rounded-lg flex items-center justify-center p-1">
               <img src="/relay-icon.png" alt="Relay TC" className="w-full h-full object-contain" />
             </span>
-            <span className="text-white font-display font-semibold">Relay TC{showPlanChip && (
+            <span className="text-white font-display font-semibold">{isManagedBrand ? 'RelayManaged' : 'Relay TC'}{showPlanChip && (
               <span className="ml-2 align-middle text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-md border bg-blue-500/20 text-blue-300 border-blue-500/40">
                 {chipLabel}
               </span>

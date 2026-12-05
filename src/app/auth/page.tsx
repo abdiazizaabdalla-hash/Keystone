@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { isValidPlan, planLabel } from '@/lib/plans';
 import { track } from '@vercel/analytics';
+import { isManagedBrand } from '@/lib/brand';
 import { AGENT_SELF_SERVE_PUBLIC } from '@/lib/agentSelfServe';
 import PublicHeader from '@/components/PublicHeader';
 
@@ -81,7 +82,7 @@ function AuthContent() {
           track('signup_completed', { plan: plan || 'none' });
           router.push(plan ? `/onboarding?plan=${plan}` : '/onboarding');
         } else {
-          router.push('/dashboard');
+          router.push(isManagedBrand ? '/dashboard/managed' : '/dashboard');
         }
       } else if (isSignUp) {
         // Signup succeeded but Supabase requires email confirmation before
@@ -119,7 +120,7 @@ function AuthContent() {
       localStorage.setItem('auth_token', data.session.access_token);
       if (data.session.refresh_token) localStorage.setItem('refresh_token', data.session.refresh_token);
       if (data.session.user?.id) localStorage.setItem('user_id', data.session.user.id);
-      router.push('/dashboard');
+      router.push(isManagedBrand ? '/dashboard/managed' : '/dashboard');
     } catch {
       setError('An error occurred. Please try again.');
     } finally {

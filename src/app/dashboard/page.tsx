@@ -18,6 +18,7 @@ import TcInvitationBanner from '@/components/TcInvitationBanner';
 import ClosedDealAlerts from '@/components/ClosedDealAlerts';
 import AttentionPanel, { type AttentionSummary } from '@/components/AttentionPanel';
 import { readPersona, type Persona } from '@/lib/persona';
+import { isManagedBrand } from '@/lib/brand';
 
 interface Transaction {
   id: string;
@@ -144,6 +145,8 @@ export default function Dashboard() {
   const teamOwner = useTeamOwner();
   const org = useOrgName();
   useEffect(() => { setPersona(readPersona()); }, []);
+  // RelayManaged has its own home; Relay's dashboard is never shown on that site.
+  useEffect(() => { if (isManagedBrand) router.replace('/dashboard/managed'); }, [router]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [attention, setAttention] = useState<AttentionSummary | null>(null);
