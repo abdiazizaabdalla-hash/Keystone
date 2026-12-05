@@ -4,6 +4,7 @@ import { authFetch } from '@/lib/authClient';
 import { isFeatureOnClient } from '@/lib/features';
 import { CONFIRM_COPY } from '@/lib/managed/settlement';
 import { MANAGED_DEAL_TYPES } from '@/lib/managed/types';
+import { STAGES, nextStep, stageIndex } from '@/lib/managed/journey';
 import { STATUS_LABEL, btnCls, btnLine, cardCls, inputCls, money, post } from './shared';
 
 interface Detail { id: string; number: string; status: string; hasFile?: boolean; setupApprovedAt?: string | null; canApprove?: boolean; role: 'coordinator' | 'client'; closing: { state: string; confirmations: { party: string; at: string; auto?: boolean }[]; autoConfirmOn: string | null }; amounts: { feeCents?: number; payoutCents?: number } }
@@ -63,6 +64,16 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
         <div><h2 className="text-lg font-bold text-slate-100">RelayManaged · {detail.number}</h2><p className="text-sm text-slate-300">{STATUS_LABEL[detail.status] ?? detail.status}</p></div>
         <p className="text-sm text-slate-400">{mine === 'coordinator' ? `Your payout ${money(detail.amounts.payoutCents)}` : `Fee ${money(detail.amounts.feeCents)}, billed at closing`}</p>
       </div>
+      {(() => {
+        const j = { status: detail.status, hasCoordinator: !['submitted', 'offered', 'unfilled'].includes(detail.status), hasFile: Boolean(detail.hasFile), setupApproved: Boolean(detail.setupApprovedAt) };
+        const idx = stageIndex(j); const step = nextStep(j, mine);
+        return (
+          <div className="mt-4" aria-label="Where this file is">
+            <ol className="grid grid-cols-6 gap-1">{STAGES.map((st, i) => <li key={st} className="min-w-0"><div className={`h-1.5 rounded-full ${i < idx ? 'bg-emerald-500' : i === idx ? 'bg-blue-500' : 'bg-slate-300/50'}`} /><span className={`block text-[11px] mt-1 truncate ${i === idx ? 'text-slate-100 font-semibold' : 'text-slate-500'}`}>{st}</span></li>)}</ol>
+            <p className={`text-sm mt-2 ${step.tone === 'action' ? 'text-blue-400 font-semibold' : step.tone === 'problem' ? 'text-red-300 font-semibold' : step.tone === 'done' ? 'text-emerald-600 font-semibold' : 'text-slate-400'}`}>{step.label}</p>
+          </div>
+        );
+      })()}
       {detail.hasFile && (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 p-4">
           {detail.setupApprovedAt

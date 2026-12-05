@@ -5,10 +5,11 @@ import { authFetch } from '@/lib/authClient';
 import { isFeatureOnClient } from '@/lib/features';
 import { MANAGED_DEAL_TYPES } from '@/lib/managed/types';
 import { STATUS_LABEL, btnCls, btnLine, cardCls, inputCls, money, post, timeLeft } from './shared';
+import { NEEDS_ACTION, STAGES, nextStep, stageIndex } from '@/lib/managed/journey';
 
 interface Offer { offerId: string; expiresAt: string; payoutCents: number; kind: string; city: string; state: string; dealType: string; side: string | null; keyDate: string }
 interface Coord { status: string; available: boolean; capacity: number; load: number }
-interface FileRow { id: string; number: string; kind: string; transactionId: string | null; listingId: string | null; city: string; state: string; dealType: string; keyDate: string; status: string; role: string; setupApproved?: boolean; amountCents: number; hasCoordinator: boolean }
+interface FileRow { id: string; address?: string | null; number: string; kind: string; transactionId: string | null; listingId: string | null; city: string; state: string; dealType: string; keyDate: string; status: string; role: string; setupApproved?: boolean; amountCents: number; hasCoordinator: boolean }
 
 interface PickFile { kind: 'transaction' | 'listing'; id: string; label: string; date: string }
 // Hand off a file you already created: pick it, confirm a few details, and a coordinator is matched and added to it.
@@ -86,6 +87,46 @@ const hasFile = (f: FileRow) => Boolean(f.transactionId || f.listingId);
 const startHref = (f: FileRow) => (f.kind === 'listing' ? `/dashboard/listings?managed=${f.id}` : `/dashboard/transactions/new?managed=${f.id}`);
 const fileHref = (f: FileRow) => (f.kind === 'listing' ? `/dashboard/listings/${f.listingId}` : `/dashboard/transactions/${f.transactionId}`);
 
+const jf = (f: FileRow) => ({ status: f.status, hasCoordinator: f.hasCoordinator, hasFile: hasFile(f), setupApproved: Boolean(f.setupApproved) });
+const toneCls: Record<string, string> = { action: 'text-blue-400 font-semibold', waiting: 'text-slate-400', done: 'text-emerald-600 font-semibold', problem: 'text-red-300 font-semibold' };
+
+function Stepper({ index }: { index: number }) {
+  return (
+    <ol className="grid grid-cols-6 gap-1 mt-3" aria-label={`Stage ${index + 1} of ${STAGES.length}: ${STAGES[index]}`}>
+      {STAGES.map((s, i) => (
+        <li key={s} className="min-w-0">
+          <div className={`h-1.5 rounded-full ${i < index ? 'bg-emerald-500' : i === index ? 'bg-blue-500' : 'bg-slate-300/50'}`} />
+          <span className={`block text-[10px] sm:text-[11px] mt-1 truncate ${i === index ? 'text-slate-100 font-semibold' : 'text-slate-500'}`}>{s}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function FileTile({ f, who }: { f: FileRow; who: 'client' | 'coordinator' }) {
+  const j = jf(f); const idx = stageIndex(j); const step = nextStep(j, who);
+  const href = hasFile(f) ? fileHref(f) : f.hasCoordinator && who === 'client' ? startHref(f) : null;
+  const inner = (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-semibold text-slate-100 truncate">{f.address || `${f.city}, ${f.state}`}</p>
+          <p className="text-xs text-slate-400 mt-0.5">{f.number} · {f.kind === 'listing' ? 'Listing' : 'Transaction'} · {f.dealType} · key date {f.keyDate}</p>
+        </div>
+        <span className="text-xs font-semibold text-slate-200 whitespace-nowrap">{who === 'coordinator' ? 'Payout' : 'Fee'} {money(f.amountCents)}</span>
+      </div>
+      <Stepper index={idx} />
+      <p className={`text-sm mt-3 ${toneCls[step.tone]}`}>{step.label}</p>
+      {STATUS_LABEL[f.status] && <p className="sr-only">{STATUS_LABEL[f.status]}</p>}
+    </>
+  );
+  return href ? <Link href={href} className={`${cardCls} block hover:shadow-md transition`}>{inner}</Link> : <div className={cardCls}>{inner}</div>;
+}
+
+function Kpi({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
+  return <div className={cardCls}><p className="text-xs text-slate-400">{label}</p><p className="text-2xl font-bold text-slate-100 mt-1">{value}</p>{sub && <p className="text-xs text-slate-500 mt-0.5">{sub}</p>}</div>;
+}
+
 export default function ManagedHome() {
   const [coord, setCoord] = useState<Coord | null>(null);
   const [offers, setOffers] = useState<Offer[]>([]);
@@ -93,6 +134,7 @@ export default function ManagedHome() {
   const [msg, setMsg] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [applying, setApplying] = useState(false);
+  const [showClosed, setShowClosed] = useState(false);
   const [a, setA] = useState({ states: '', capacity: '3', years: '', website: '', business: '', bio: '', dealTypes: ['Resale'] as string[] });
 
   const load = useCallback(async () => {
@@ -108,41 +150,69 @@ export default function ManagedHome() {
 
   const clientFiles = files.filter((f) => f.role === 'client');
   const myFiles = files.filter((f) => f.role === 'coordinator');
+  const isCoordinator = Boolean(coord && (coord.status === 'active' || coord.status === 'paused'));
+  const open = (list: FileRow[]) => list.filter((f) => !['closed', 'cancelled'].includes(f.status));
+  const closed = (list: FileRow[]) => list.filter((f) => f.status === 'closed');
+  const todo = [
+    ...clientFiles.filter((f) => NEEDS_ACTION(jf(f), 'client')).map((f) => ({ f, who: 'client' as const })),
+    ...myFiles.filter((f) => NEEDS_ACTION(jf(f), 'coordinator')).map((f) => ({ f, who: 'coordinator' as const })),
+  ];
   const step = coord ? (coord.status === 'applied' ? 0 : coord.status === 'waitlist' ? 1 : 2) : -1;
+  const closingSoon = open([...clientFiles, ...myFiles]).filter((f) => { const d = (new Date(f.keyDate).getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000; return d >= 0 && d <= 14; }).length;
+  const owed = open(clientFiles).reduce((n, f) => n + f.amountCents, 0);
+  const earning = open(myFiles).reduce((n, f) => n + f.amountCents, 0);
+  const paid = closed(myFiles).reduce((n, f) => n + f.amountCents, 0);
 
   return (
     <div className="max-w-5xl mx-auto p-4 sm:p-8 space-y-8">
-      <div><h1 className="text-2xl font-bold text-slate-100">RelayManaged</h1><p className="text-sm text-slate-400">Vetted coordinators for your files, or managed files for your own coordination business. Same account, same file screens.</p></div>
+      <header>
+        <h1 className="text-2xl font-bold text-slate-100">RelayManaged</h1>
+        <p className="text-sm text-slate-400">Every file you hand off or work, from request to payout, in one place.</p>
+      </header>
       {msg && <p role="status" className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-4 py-3 text-sm text-blue-200">{msg}</p>}
 
-      <section>
-        <h2 className="text-lg font-bold text-slate-100 mb-3">Your managed files</h2>
-        {isFeatureOnClient('managed_handoff')
-          ? <div className="flex flex-wrap items-start gap-3"><NewRequest onDone={(m) => { setMsg(m); load(); }} /><HandOffPicker onDone={(m) => { setMsg(m); load(); }} /></div>
-          : <div className={cardCls}><p className="text-sm text-slate-300 max-w-2xl">Hand-offs to coordinators open soon. We are building the coordinator network first. Coordinators can apply below.</p></div>}
-        {clientFiles.length > 0 && (
-          <div className="grid md:grid-cols-2 gap-3 mt-4">{clientFiles.map((f) => {
-            const body = (
-              <>
-                <div className="flex justify-between gap-3"><p className="font-semibold text-slate-100">{f.number} · {f.city}, {f.state}</p><span className="text-xs text-slate-300">{STATUS_LABEL[f.status]}</span></div>
-                <p className="text-xs text-slate-400 mt-1">{f.kind === 'listing' ? 'Listing' : 'Transaction'} · {f.dealType} · key date {f.keyDate} · fee {money(f.amountCents)}</p>
-                {!hasFile(f) && f.hasCoordinator && <p className="text-xs text-emerald-600 font-semibold mt-2">A coordinator accepted. Upload the {f.kind === 'listing' ? 'listing' : 'purchase'} agreement to start the file →</p>}
-                {!hasFile(f) && !f.hasCoordinator && <p className="text-xs text-slate-400 mt-2">Finding your coordinator. The file is created once they accept.</p>}
-                {hasFile(f) && f.hasCoordinator && !f.setupApproved && <p className="text-xs text-amber-300 mt-2">Waiting for your check that everything is set up right</p>}
-                {hasFile(f) && f.setupApproved && <p className="text-xs text-emerald-600 mt-2">✓ Set up and approved</p>}
-                {f.status === 'awaiting_confirmation' && <p className="text-xs text-amber-300 mt-2">Waiting for you to confirm closing</p>}
-              </>
-            );
-            const href = hasFile(f) ? fileHref(f) : f.hasCoordinator ? startHref(f) : null;
-            return href ? <Link key={f.id} href={href} className={`${cardCls} block hover:border-white/25 transition`}>{body}</Link> : <div key={f.id} className={cardCls}>{body}</div>;
-          })}</div>
-        )}
+      <section aria-label="Summary" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Kpi label="Active files" value={open([...clientFiles, ...myFiles]).length} sub={`${closed([...clientFiles, ...myFiles]).length} closed`} />
+        <Kpi label="Needs your action" value={todo.length + offers.length} sub={offers.length ? `${offers.length} open offer${offers.length === 1 ? '' : 's'}` : 'All caught up'} />
+        <Kpi label="Closing in 14 days" value={closingSoon} />
+        {isCoordinator || myFiles.length > 0
+          ? <Kpi label="Payout in progress" value={money(earning)} sub={`${money(paid)} paid so far`} />
+          : <Kpi label="Fees in progress" value={money(owed)} sub="Billed after closing" />}
       </section>
 
-      <section>
+      {(todo.length > 0 || offers.length > 0) && (
+        <section aria-label="Your next steps">
+          <h2 className="text-lg font-bold text-slate-100 mb-3">Your next steps</h2>
+          <ul className="space-y-2">
+            {offers.map((o) => (
+              <li key={o.offerId} className={`${cardCls} flex flex-wrap items-center gap-3`}>
+                <div className="flex-1 min-w-48"><p className="text-sm font-semibold text-slate-100">New file offered in {o.city}, {o.state}</p><p className="text-xs text-slate-400">{o.dealType}{o.side ? ` · ${o.side}` : ''} · key date {o.keyDate} · payout {money(o.payoutCents)} · {timeLeft(o.expiresAt)}</p></div>
+                <button className={btnCls} disabled={!coord || coord.load >= coord.capacity || !coord.available} onClick={() => run(() => post(`/api/managed/offers/${o.offerId}`, { action: 'accept' }), 'Accepted. The file is now in your account.')}>Accept</button>
+                <button className={btnLine} onClick={() => run(() => post(`/api/managed/offers/${o.offerId}`, { action: 'decline' }))}>Pass</button>
+              </li>
+            ))}
+            {todo.map(({ f, who }) => { const s = nextStep(jf(f), who); const href = hasFile(f) ? fileHref(f) : startHref(f); return (
+              <li key={f.id}><Link href={href} className={`${cardCls} flex flex-wrap items-center gap-3 hover:shadow-md transition`}><div className="flex-1 min-w-48"><p className="text-sm font-semibold text-slate-100">{f.address || `${f.city}, ${f.state}`} <span className="text-xs text-slate-400 font-normal">· {f.number}</span></p><p className="text-sm text-blue-400">{s.label}</p></div><span className="text-sm font-semibold text-blue-400">Open →</span></Link></li>
+            ); })}
+          </ul>
+        </section>
+      )}
+
+      <section aria-label="Your files">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <h2 className="text-lg font-bold text-slate-100">{isCoordinator && clientFiles.length === 0 ? 'Files you are coordinating' : 'Files you handed off'}</h2>
+        </div>
+        {isFeatureOnClient('managed_handoff')
+          ? <div className="flex flex-wrap items-start gap-3 mb-4"><NewRequest onDone={(m) => { setMsg(m); load(); }} /><HandOffPicker onDone={(m) => { setMsg(m); load(); }} /></div>
+          : <div className={`${cardCls} mb-4`}><p className="text-sm text-slate-300 max-w-2xl">Hand-offs to coordinators open soon. We are building the coordinator network first. Coordinators can apply below.</p></div>}
+        {open(clientFiles).length === 0 && isFeatureOnClient('managed_handoff') && <p className={`${cardCls} text-sm text-slate-400`}>No files handed off yet. Use “Hand off a file” above and a vetted coordinator is matched, usually within hours.</p>}
+        <div className="grid md:grid-cols-2 gap-3">{open(clientFiles).map((f) => <FileTile key={f.id} f={f} who="client" />)}</div>
+      </section>
+
+      <section aria-label="Coordinator work">
         <h2 className="text-lg font-bold text-slate-100 mb-3">Coordinator work</h2>
         {!coord && !applying && (
-          <div className={cardCls}><p className="text-sm text-slate-300 max-w-2xl">Independent coordinators can receive managed files from brokerages and agents. You work them in your existing Relay account, next to your own deals, and are paid per file through Stripe after closing is confirmed.</p><button className={`${btnCls} mt-3`} onClick={() => setApplying(true)}>Apply as a coordinator</button></div>
+          <div className={cardCls}><p className="text-sm text-slate-300 max-w-2xl">Independent coordinators receive managed files from brokerages and agents. You work them in the same file screens as your own deals, and you are paid per file after closing.</p><button className={`${btnCls} mt-3`} onClick={() => setApplying(true)}>Apply as a coordinator</button></div>
         )}
         {!coord && applying && (
           <form className={`${cardCls} grid sm:grid-cols-2 gap-3`} onSubmit={(e) => { e.preventDefault(); run(() => post('/api/managed/apply', { ...a, capacity: Number(a.capacity), years: Number(a.years) }), 'Application received. We will review it and place you on the waitlist.'); }}>
@@ -156,41 +226,30 @@ export default function ManagedHome() {
             <div className="sm:col-span-2"><button className={btnCls}>Submit application</button></div>
           </form>
         )}
-        {coord && coord.status !== 'active' && coord.status !== 'paused' && (
+        {coord && !isCoordinator && (
           <div className={cardCls}>
-            <ol className="grid grid-cols-3 gap-2 mb-3">{TRACK.map((t, i) => <li key={t}><div className={`h-1.5 rounded-full mb-1 ${i <= step ? 'bg-blue-500' : 'bg-white/10'}`} /><span className={`text-xs ${i === step ? 'text-slate-100 font-semibold' : 'text-slate-500'}`}>{t}</span></li>)}</ol>
+            <ol className="grid grid-cols-3 gap-2 mb-3">{TRACK.map((t, i) => <li key={t}><div className={`h-1.5 rounded-full mb-1 ${i <= step ? 'bg-blue-500' : 'bg-slate-300/50'}`} /><span className={`text-xs ${i === step ? 'text-slate-100 font-semibold' : 'text-slate-500'}`}>{t}</span></li>)}</ol>
             <p className="text-sm text-slate-300">{coord.status === 'declined' ? 'We are not able to offer a place right now.' : coord.status === 'waitlist' ? 'You are approved and on the waitlist. Files are offered to active coordinators first. Volume varies by state and season, and nothing is guaranteed.' : 'We are reviewing your application.'}</p>
           </div>
         )}
-        {coord && (coord.status === 'active' || coord.status === 'paused') && (
+        {coord && isCoordinator && (
           <>
             <div className={`${cardCls} flex flex-wrap items-center justify-between gap-3 mb-4`}>
               <p className="text-sm text-slate-300">Capacity this month <b className="text-slate-100">{coord.load} / {coord.capacity}</b> · {coord.status === 'paused' ? 'paused by RelayManaged' : coord.available ? 'taking new files' : 'not taking new files'}</p>
             </div>
-            <h3 className="text-sm font-semibold text-slate-200 mb-2">Offered to you</h3>
-            {offers.length === 0 ? <p className={`${cardCls} text-sm text-slate-400`}>No open offers. New files matching your states and deal types appear here and last 24 hours.</p> : (
-              <div className="grid md:grid-cols-2 gap-3 mb-4">{offers.map((o) => (
-                <div key={o.offerId} className={cardCls}>
-                  <div className="flex justify-between"><p className="font-semibold text-slate-100">{o.kind === 'listing' ? 'Listing' : 'Transaction'} in {o.city}, {o.state}</p><span className="text-xs text-amber-300">{timeLeft(o.expiresAt)}</span></div>
-                  <p className="text-xs text-slate-400 mt-1">{o.dealType}{o.side ? ` · ${o.side}` : ''} · key date {o.keyDate}</p>
-                  <p className="text-sm text-slate-200 mt-2">Your payout <b>{money(o.payoutCents)}</b></p>
-                  <p className="text-xs text-slate-500 mt-1">The address and client are shown once you accept.</p>
-                  <div className="flex gap-2 mt-3">
-                    <button className={btnCls} disabled={coord.load >= coord.capacity || !coord.available} onClick={() => run(() => post(`/api/managed/offers/${o.offerId}`, { action: 'accept' }), 'Accepted. The file is now in your account.')}>Accept file</button>
-                    <button className={btnLine} onClick={() => run(() => post(`/api/managed/offers/${o.offerId}`, { action: 'decline' }))}>Pass</button>
-                  </div>
-                </div>
-              ))}</div>
-            )}
-            <h3 className="text-sm font-semibold text-slate-200 mb-2">Your managed files</h3>
-            {myFiles.length === 0 ? <p className={`${cardCls} text-sm text-slate-400`}>Accepted files open in your normal Transactions and Listings, with a RelayManaged panel for closing confirmation.</p> : (
-              <div className="grid md:grid-cols-2 gap-3">{myFiles.map((f) => (
-                <Link key={f.id} href={fileHref(f)} className={`${cardCls} block hover:border-white/25 transition`}><div className="flex justify-between gap-3"><p className="font-semibold text-slate-100">{f.number} · {f.city}, {f.state}</p><span className="text-xs text-slate-300">{STATUS_LABEL[f.status]}</span></div><p className="text-xs text-slate-400 mt-1">{f.dealType} · key date {f.keyDate} · payout {money(f.amountCents)}</p></Link>
-              ))}</div>
-            )}
+            {myFiles.length === 0
+              ? <p className={`${cardCls} text-sm text-slate-400`}>Accepted files open in your normal Transactions and Listings, with the RelayManaged journey at the top.</p>
+              : <div className="grid md:grid-cols-2 gap-3">{open(myFiles).map((f) => <FileTile key={f.id} f={f} who="coordinator" />)}</div>}
           </>
         )}
       </section>
+
+      {closed([...clientFiles, ...myFiles]).length > 0 && (
+        <section aria-label="History">
+          <button className="text-sm font-semibold text-blue-400" onClick={() => setShowClosed((v) => !v)} aria-expanded={showClosed}>{showClosed ? 'Hide' : 'Show'} closed files ({closed([...clientFiles, ...myFiles]).length})</button>
+          {showClosed && <div className="grid md:grid-cols-2 gap-3 mt-3">{closed(clientFiles).map((f) => <FileTile key={f.id} f={f} who="client" />)}{closed(myFiles).map((f) => <FileTile key={f.id} f={f} who="coordinator" />)}</div>}
+        </section>
+      )}
     </div>
   );
 }

@@ -1,0 +1,22 @@
+# RelayManaged launch checklist
+
+Kept honest: BUILT means it is in the code and tested locally. PLANNED means it still has to be done. Nothing here has been pushed.
+
+## BUILT (local, branch managed/integration)
+- Public site (Home, How It Works, Coordinators, Careers, Contact) in the original look, on relaymanaged.com when deployed.
+- Managed-only signed-in app: own home, menu and role tour; Relay's setup, plans and tours never appear.
+- Six-stage journey (Requested, Matched, Set up, In progress, Closing, Paid) on the home screen and at the top of every file; next-step queue.
+- File screens (documents, e-sign, checklist, messages) are Relay's own, with the Managed panel and closing confirmation.
+- Matching, offers, atomic accept, closing confirmation from both sides, settlement ($500 fee / $150 payout defaults), admin tools.
+- Separate dev database and demo data (`seed:managed-dev`, `seed:managed-demo`).
+
+## PLANNED before the first real customer (needs you)
+1. Careers and Contact forms: they post to /api/leads, which does not exist yet. Needs one new table (additive) and a route. Required before recruiting.
+2. Vercel: project `relaymanaged` env vars (NEXT_PUBLIC_BRAND=managed, NEXT_PUBLIC_APP_URL=https://relaymanaged.com, feature flags). Decide the database: a separate production Supabase for RelayManaged is recommended; sharing the live keystone database means shared logins and data.
+3. Keep `managed_handoff` OFF in production until 5 coordinators are active.
+4. Resend: verify the relaymanaged.com sending domain.
+5. Stripe: test-mode run of fee invoice and coordinator payout; coordinator Stripe accounts need transfers. Live keys only after your approval.
+6. Legal: contractor agreement for coordinators, terms and privacy for brokerages (have a lawyer review).
+7. Vercel Pro (Hobby is non-commercial) before charging anyone.
+8. Run the full local test pass with all four roles and fix anything found.
+9. Security: 2FA for brokers/admins, enforce CSP (currently report-only), brokerage security overview one-pager.
