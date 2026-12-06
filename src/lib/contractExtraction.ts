@@ -130,7 +130,7 @@ export async function readContractPdf(base64: string, userId?: string, meta: { f
   const anthropic = getAnthropicClient();
   const response = await anthropic.messages.create({
     model: CONTRACT_EXTRACTION_MODEL,
-    max_tokens: 4000,
+    max_tokens: 8000,
     tools: [EXTRACTION_TOOL],
     tool_choice: { type: 'auto' },
     messages: [

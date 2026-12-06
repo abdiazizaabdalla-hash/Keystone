@@ -162,7 +162,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const response = await getAnthropicClient().messages.create({
       model: CONTRACT_EXTRACTION_MODEL,
-      max_tokens: 4000,
+      max_tokens: 8000,
       tools: [TOOL],
       tool_choice: { type: 'auto' },
       messages: [{ role: 'user', content: content as never }],

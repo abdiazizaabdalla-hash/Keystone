@@ -159,8 +159,9 @@ const cents = (n: unknown) => (typeof n === 'number' ? Math.round(n) / 100 : nul
  */
 /** The output cap each AI feature is called with; a read that used all of it was probably cut short. */
 function feature2limit(feature: string): number | null {
-  return feature === 'contract' ? 2000 : null; // contract reads used a 2,000 cap until it was raised to 4,000; older rows at 2,000 were cut short
+  return feature === 'contract' ? 2000 : null; // contract reads used a 2,000 cap, later 4,000, now 8,000; a read ending exactly on one of those was cut short
 }
+const CUT_OFF_AT = new Set([2000, 4000, 8000]);
 
 export async function loadAccountProfile(userId: string) {
   const { data: au } = await supabaseServer.auth.admin.getUserById(userId);
@@ -231,7 +232,7 @@ export async function loadAccountProfile(userId: string) {
   const aiReads = ai.slice(0, 60).map((r, i, all) => {
     // The same size of input again within a day almost always means the same file was read again.
     const repeat = all.slice(i + 1).some((o) => o.input_tokens === r.input_tokens && o.feature === r.feature && Math.abs(new Date(r.created_at as string).getTime() - new Date(o.created_at as string).getTime()) < 86400000);
-    return { at: r.created_at, feature: r.feature, model: r.model, inputTokens: r.input_tokens, outputTokens: r.output_tokens, repeatOfEarlier: repeat, hitOutputLimit: feature2limit(r.feature as string) !== null && (r.output_tokens as number) >= (feature2limit(r.feature as string) as number) };
+    return { at: r.created_at, feature: r.feature, model: r.model, inputTokens: r.input_tokens, outputTokens: r.output_tokens, repeatOfEarlier: repeat, hitOutputLimit: feature2limit(r.feature as string) !== null && CUT_OFF_AT.has(r.output_tokens as number) };
   });
   const timeline = events.map((e) => ({ at: e.occurred_at, type: e.type, deal: dealLabel.get(e.transaction_id as string) || null, detail: (e.payload as Row | null)?.name ?? (e.payload as Row | null)?.documentType ?? null }));
 
