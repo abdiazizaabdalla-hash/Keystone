@@ -20,6 +20,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const r = await visible((await params).id, user.id);
     if (!r) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     const confs = await confirmations(r.id);
+    const { data: payoutRow } = r.tc_user_id === user.id ? await supabaseServer.from('managed_ledger').select('status, settled_at').eq('request_id', r.id).eq('kind', 'payout').maybeSingle() : { data: null };
     const coordinator = confs.find((c) => c.party === 'coordinator');
     const role = r.tc_user_id === user.id ? 'coordinator' : 'client';
     let clientInfo: { id: string; name: string } | null = null;
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       coordinatorInfo = { id: r.tc_user_id, name: coordinatorName(tu.user), photoUrl: (c?.photo_url as string | null) ?? null, years: c?.years_experience ?? 0 };
     }
     return NextResponse.json({
-      coordinator: coordinatorInfo, client: clientInfo, id: r.id, number: r.number, status: r.status, kind: r.kind, transactionId: r.transaction_id, listingId: r.listing_id, role, hasFile: Boolean(r.transaction_id || r.listing_id), setupApprovedAt: r.setup_approved_at ?? null, canApprove: [r.requested_by, r.payer_user_id].includes(user.id),
+      coordinator: coordinatorInfo, client: clientInfo, closedAt: r.closed_at ?? null, payoutStatus: (payoutRow?.status as string | undefined) ?? null, id: r.id, number: r.number, status: r.status, kind: r.kind, transactionId: r.transaction_id, listingId: r.listing_id, role, hasFile: Boolean(r.transaction_id || r.listing_id), setupApprovedAt: r.setup_approved_at ?? null, canApprove: [r.requested_by, r.payer_user_id].includes(user.id),
       closing: { state: closingState(confs, { disputed: r.disputed }), confirmations: confs, autoConfirmOn: coordinator ? autoConfirmDay(coordinator.at) : null },
       amounts: role === 'coordinator' ? { payoutCents: r.payout_cents } : { feeCents: r.fee_cents },
     });

@@ -105,6 +105,8 @@ const again = await api('agent2', 'POST', `/api/managed/requests/${reqId}`, { ac
 ok('confirming again cannot pay twice', again.status >= 400 || again.data.settled !== true || again.data.reason, JSON.stringify(again.data));
 
 section('8. Money: invoice for the agent, payout for the coordinator');
+const closedD = await api(winner, 'GET', `/api/managed/requests/${reqId}`);
+ok('closed file tells the coordinator when it closed and where the payout is', closedD.data.status === 'closed' && Boolean(closedD.data.closedAt) && ['waiting', 'settled'].includes(closedD.data.payoutStatus), JSON.stringify({ s: closedD.data.status, c: closedD.data.closedAt, p: closedD.data.payoutStatus }));
 const inv = await api('agent2', 'GET', `/api/managed/invoices/${reqId}`);
 ok('agent has an invoice', inv.status === 200 && /^INV-RM-/.test(inv.data.number || ''), `${inv.status} ${JSON.stringify(inv.data).slice(0, 100)}`);
 ok('invoice is $500, due in 14 days, not paid', inv.data.amountCents === 50000 && inv.data.state !== 'paid' && inv.data.billTo?.email === 'agent2@managed.local');

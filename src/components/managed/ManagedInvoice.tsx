@@ -12,6 +12,7 @@ export default function ManagedInvoice({ id }: { id: string }) {
   const [err, setErr] = useState('');
   const [admin, setAdmin] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [justClosed] = useState(() => { try { return new URLSearchParams(window.location.search).get('closed') === '1'; } catch { return false; } });
   const load = async () => {
     const r = await authFetch(`/api/managed/invoices/${id}`); const d = await r.json().catch(() => ({}));
     if (r.ok) setInv(d); else setErr(d.error || 'Could not load this invoice.');
@@ -31,6 +32,16 @@ export default function ManagedInvoice({ id }: { id: string }) {
         <Link href="/dashboard/managed/payments" className="text-sm text-[#2563eb] font-semibold">← Payments</Link>
         <button className={btnLine} onClick={() => window.print()}>Print or save as PDF</button>
       </div>
+      {justClosed && !inv.paidAt && (
+        <section className="rounded-2xl bg-[#0f1b3d] text-white p-6 text-center">
+          <p className="text-3xl" aria-hidden>🎉</p>
+          <h2 className="text-2xl font-bold mt-1">File closed. Congratulations.</h2>
+          <p className="text-sm text-blue-100 mt-1">Your invoice is below. Pay now to finish, or pay any time within 14 days.</p>
+          <ol className="grid grid-cols-3 gap-2 mt-5 text-xs text-left max-w-md mx-auto">
+            {[['Both sides confirmed', true], ['Invoice issued', true], ['Pay invoice', false]].map(([t, done]) => <li key={String(t)}><div className={`h-1.5 rounded-full ${done ? 'bg-emerald-400' : 'bg-blue-400'}`} /><span className="block mt-1">{done ? '✓ ' : '3. '}{t}</span></li>)}
+          </ol>
+        </section>
+      )}
       <section className={cardCls}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><p className="text-xs uppercase tracking-wide text-slate-400">Invoice</p><h1 className="text-2xl font-bold text-slate-100">{inv.number}</h1></div>

@@ -6,6 +6,7 @@ import { CONFIRM_COPY } from '@/lib/managed/settlement';
 import { STAGES, nextStep, stageIndex } from '@/lib/managed/journey';
 import { cityStateFrom } from '@/lib/managed/address';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { sendDetails } from '@/lib/managed/autoSend';
 import { Avatar } from './CoordinatorProfile';
 import { experienceLabel } from '@/lib/managed/coordinatorProfile';
@@ -15,6 +16,7 @@ interface Detail { client?: { id: string; name: string } | null; coordinator?: {
 
 // On a transaction or listing screen: the managed-service status, closing confirmation for both sides, and (for the owner) the hand-off.
 export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDate, address }: { kind: 'transaction' | 'listing'; fileId: string; canHandOff: boolean; defaultKeyDate?: string | null; address?: string | null }) {
+  const router = useRouter();
   const on = isFeatureOnClient('managed');
   const [detail, setDetail] = useState<Detail | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -42,7 +44,14 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
 
   const act = async (fn: () => Promise<{ ok: boolean; data: Record<string, unknown> }>, ok?: string) => {
     setBusy(true); setMsg(null);
-    try { const r = await fn(); if (!r.ok) setMsg(String(r.data.error)); else { if (ok) setMsg(ok); await load(); } } finally { setBusy(false); }
+    try { const r = await fn(); if (!r.ok) setMsg(String(r.data.error)); else { if (ok) setMsg(ok); await load(); return r; } } finally { setBusy(false); }
+    return null;
+  };
+  // The moment a file settles, take the person to the screen for what happens next (the agent pays; the coordinator is paid).
+  const confirmClosing = async (id: string, who: 'client' | 'coordinator') => {
+    if (!window.confirm(`${CONFIRM_COPY[who].button}? This cannot be undone.`)) return;
+    const r = await act(() => post(`/api/managed/requests/${id}`, { action: 'confirm' }));
+    if (r && r.data.settled === true) router.push(who === 'client' ? `/dashboard/managed/invoices/${id}?closed=1` : `/dashboard/managed/closed/${id}`);
   };
   const derived = sendDetails({ address, city: f.city, state: cityStateFrom(address).state ? f.state : '', dealCategory: f.dealType, side: f.side, keyDate: f.keyDate });
   const sendNow = () => act(() => post('/api/managed/handoff', { kind, fileId, ...(derived.details ?? f) }), '');
@@ -146,15 +155,24 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
             <li>○ Coordinator is paid and the fee is invoiced</li>
           </ol>
           {canConfirm ? (
-            <><p className="text-xs text-slate-400 mb-2 max-w-xl">{CONFIRM_COPY[mine].help}</p><button disabled={busy} className={btnCls} onClick={() => { if (window.confirm(`${CONFIRM_COPY[mine].button}? This cannot be undone.`)) act(() => post(`/api/managed/requests/${detail.id}`, { action: 'confirm' })); }}>{CONFIRM_COPY[mine].button}</button></>
+            <><p className="text-xs text-slate-400 mb-2 max-w-xl">{CONFIRM_COPY[mine].help}</p><button disabled={busy} className={btnCls} onClick={() => confirmClosing(detail.id, mine)}>{CONFIRM_COPY[mine].button}</button></>
           ) : done ? <p className="text-xs text-slate-400">You confirmed. {mine === 'coordinator' && detail.closing.autoConfirmOn ? `If the client does not respond, closing is confirmed for them on ${detail.closing.autoConfirmOn}.` : 'Waiting on the other side.'}</p> : <p className="text-xs text-slate-400">The coordinator confirms first.</p>}
           {mine === 'client' && detail.status === 'assigned' && <button disabled={busy} className={`${btnLine} mt-3 ml-0`} onClick={() => act(() => post(`/api/managed/requests/${detail.id}`, { action: 'different' }), 'Looking for a different coordinator.')}>Request a different coordinator</button>}
         </div>
       )}
       {mine === 'client' && detail.status === 'closed' && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 p-4">
-          <p className="text-sm text-slate-300">This file is closed. Your invoice is ready{detail.amounts.feeCents ? ` (${money(detail.amounts.feeCents)}, due in 14 days)` : ''}.</p>
-          <Link href={`/dashboard/managed/invoices/${detail.id}`} className={btnCls}>View invoice</Link>
+        <div className="mt-4 rounded-2xl border-2 border-[#2563eb] bg-blue-50/60 p-5 text-center">
+          <p className="text-xs font-bold tracking-wide uppercase text-[#2563eb]">File closed</p>
+          <p className="text-lg font-bold text-slate-100 mt-1">Your invoice is ready{detail.amounts.feeCents ? `: ${money(detail.amounts.feeCents)}` : ''}</p>
+          <p className="text-sm text-slate-300">Due within 14 days. Paying now takes a minute.</p>
+          <Link href={`/dashboard/managed/invoices/${detail.id}?closed=1`} className={`${btnCls} mt-3 inline-block`}>Pay invoice</Link>
+        </div>
+      )}
+      {mine === 'coordinator' && detail.status === 'closed' && (
+        <div className="mt-4 rounded-2xl border-2 border-emerald-500/50 bg-emerald-50/60 p-5 text-center">
+          <p className="text-xs font-bold tracking-wide uppercase text-emerald-700">File closed</p>
+          <p className="text-lg font-bold text-slate-100 mt-1">Your {money(detail.amounts.payoutCents)} payout is released within 24 hours</p>
+          <Link href={`/dashboard/managed/closed/${detail.id}`} className={`${btnLine} mt-3 inline-block`}>See payout status</Link>
         </div>
       )}
       {msg && <p role="status" className="mt-3 text-sm text-amber-300">{msg}</p>}
