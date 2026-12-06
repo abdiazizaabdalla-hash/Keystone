@@ -536,6 +536,8 @@ export default function DashboardLayout({
   if (isManagedBrand) {
     const items = managedLimited ? [{ href: '/dashboard/managed', label: 'Overview' }] : [
       ...MANAGED_SIDE.map((i) => ({ href: i.href, label: i.label, badge: i.href === '/dashboard/messages' ? messagesUnread : 0 })),
+      // A coordinator keeps a list of the agents they serve (the clients on their managed files), with each agent's details and messages.
+      ...(managedRole?.role === 'coordinator' ? [{ href: '/dashboard/agents', label: 'Agents' }] : []),
       { href: '/dashboard/managed/payments', label: 'Payments' },
       ...(isAdmin && isFeatureOnClient('managed') ? [{ href: '/dashboard/admin/managed', label: 'Operations' }] : []),
     ];
