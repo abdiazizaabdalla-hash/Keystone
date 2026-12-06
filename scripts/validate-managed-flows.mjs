@@ -80,9 +80,9 @@ ok('coordinator is not told the fee; agent is not told the payout', tcD.data.amo
 
 section('6. Profiles: visible to the matched pair only');
 ok('agent can open the coordinator profile', (await api('agent2', 'GET', `/api/managed/coordinators/${uid[winner]}`)).status === 200);
-ok('another agent cannot', (await api('agent', 'GET', `/api/managed/coordinators/${uid[winner]}`)).status === 404);
+ok('someone with no file with them cannot (admin account used as the outsider)', (await api('admin', 'GET', `/api/managed/coordinators/${uid[winner]}`)).status === 404);
 ok('coordinator can open the agent profile', (await api(winner, 'GET', `/api/managed/clients/${uid.agent2}`)).status === 200);
-ok('the other coordinator cannot', (await api(loser, 'GET', `/api/managed/clients/${uid.agent2}`)).status === 404);
+ok('a coordinator with no file with them cannot (the applicant account used as the outsider)', (await api('tc3', 'GET', `/api/managed/clients/${uid.agent2}`)).status === 404);
 
 section('7. Setup, then both sides confirm closing');
 ok('coordinator cannot approve setup for the agent', (await api(winner, 'POST', `/api/managed/requests/${reqId}`, { action: 'approve_setup' })).status >= 400);
