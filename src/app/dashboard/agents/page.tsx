@@ -1,5 +1,7 @@
 'use client';
 
+import AgentManagedFiles from '@/components/managed/AgentManagedFiles';
+import { isManagedBrand } from '@/lib/brand';
 import AgentPriceList, { cleanPriceRows, type PriceRow } from '@/components/AgentPriceList';
 import MoneyInput from '@/components/MoneyInput';
 import PhoneInput from '@/components/PhoneInput';
@@ -621,6 +623,7 @@ function ClientAgentsPage({ hideTitle = false, embedded = false }: { hideTitle?:
                             </div>
                           ))}
                         </dl>
+                        {isManagedBrand && <AgentManagedFiles name={agent.name} email={agent.email || null} />}
                         <div className="mt-4 flex flex-wrap gap-2">
                           <Link
                             href={`/dashboard/agents/${agent.id}`}

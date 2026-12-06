@@ -18,6 +18,10 @@ export async function GET(request: NextRequest) {
       lsIds.length ? db.from('listings').select('id, property_address').in('id', lsIds) : Promise.resolve({ data: [] as { id: string; property_address: string | null }[] }),
     ]);
     const addr = new Map<string, string | null>([...(txs || []).map((t) => [t.id, t.property_address] as const), ...(lss || []).map((l) => [l.id, l.property_address] as const)]);
-    return NextResponse.json({ files: rows.map((r) => { const asTc = r.tc_user_id === user.id; return { id: r.id, number: r.number, kind: r.kind, transactionId: r.transaction_id, listingId: r.listing_id, address: addr.get((r.transaction_id || r.listing_id) as string) ?? null, city: r.city, state: r.state, dealType: r.deal_type, keyDate: r.key_date, status: r.status, role: asTc ? 'coordinator' : 'client', amountCents: asTc ? r.payout_cents : r.fee_cents, hasCoordinator: Boolean(r.tc_user_id), setupApproved: Boolean(r.setup_approved_at) }; }) });
+    // For files this person coordinates, who handed them off (so a coordinator's Agents page can show each agent's managed files).
+    const requesterIds = [...new Set(rows.filter((r) => r.tc_user_id === user.id).map((r) => r.requested_by as string))];
+    const clientEmail = new Map<string, string | null>();
+    for (const id of requesterIds) { const { data: u } = await db.auth.admin.getUserById(id); clientEmail.set(id, u.user?.email?.toLowerCase() ?? null); }
+    return NextResponse.json({ files: rows.map((r) => { const asTc = r.tc_user_id === user.id; return { id: r.id, number: r.number, kind: r.kind, transactionId: r.transaction_id, listingId: r.listing_id, address: addr.get((r.transaction_id || r.listing_id) as string) ?? null, city: r.city, state: r.state, dealType: r.deal_type, keyDate: r.key_date, status: r.status, role: asTc ? 'coordinator' : 'client', amountCents: asTc ? r.payout_cents : r.fee_cents, clientEmail: asTc ? clientEmail.get(r.requested_by as string) ?? null : null, hasCoordinator: Boolean(r.tc_user_id), setupApproved: Boolean(r.setup_approved_at) }; }) });
   } catch (e) { return fail(e, 'mine'); }
 }
