@@ -486,7 +486,7 @@ export default function NewTransactionPage() {
       }
 
       // RelayManaged: send the new file to a coordinator automatically, using what the contract told us.
-      if (created?.id && !managed.id) {
+      if (created?.id && !managed.id && isAgentAcct) {
         const out = await runAutoSend(auto, { address: formData.propertyAddress, city: read.city, state: read.state, dealCategory: read.dealCategory || formData.dealType, side: read.side, keyDate: formData.closingDate }, 'transaction', created.id);
         if (out.note) { try { sessionStorage.setItem('rm-send-note', out.note); } catch { /* optional */ } }
       }
@@ -928,7 +928,7 @@ export default function NewTransactionPage() {
           <div className="mt-6"><ApplyAutomations category="transaction" value={automationIds} onChange={setAutomationIds} /></div>
 
           {managed.id && <ManagedApproveBox checked={managedOk} onChange={setManagedOk} />}
-          {!managed.id && <div className="mt-6"><AutoSendBox auto={auto} kind="transaction" input={{ address: formData.propertyAddress, city: read.city, state: read.state, dealCategory: read.dealCategory || formData.dealType, side: read.side, keyDate: formData.closingDate }} /></div>}
+          {!managed.id && isAgentAcct && <div className="mt-6"><AutoSendBox auto={auto} kind="transaction" input={{ address: formData.propertyAddress, city: read.city, state: read.state, dealCategory: read.dealCategory || formData.dealType, side: read.side, keyDate: formData.closingDate }} /></div>}
 
           {/* Form Actions */}
           <div className="flex gap-4 pt-6 border-t border-slate-600">

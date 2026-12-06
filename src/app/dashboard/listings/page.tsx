@@ -316,7 +316,7 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
           try { sessionStorage.setItem('relay-automation-apply-error', problem); } catch { /* the listing page still shows what is applied */ }
         }
       }
-      if (!managed.id) {
+      if (!managed.id && isAgentAcct) {
         const out = await runAutoSend(auto, { address: form.propertyAddress, city: read.city, state: read.state, dealCategory: read.dealCategory, side: 'Seller', keyDate: form.plannedListDate }, 'listing', data.id);
         if (out.note) { try { sessionStorage.setItem('rm-send-note', out.note); } catch { /* optional */ } }
       }
@@ -594,7 +594,7 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
             )}
             <ApplyAutomations category="listing" value={automationIds} onChange={setAutomationIds} />
             {managed.id && <ManagedApproveBox checked={managedOk} onChange={setManagedOk} />}
-            {!managed.id && <AutoSendBox auto={auto} kind="listing" input={{ address: form.propertyAddress, city: read.city, state: read.state, dealCategory: read.dealCategory, side: 'Seller', keyDate: form.plannedListDate }} />}
+            {!managed.id && isAgentAcct && <AutoSendBox auto={auto} kind="listing" input={{ address: form.propertyAddress, city: read.city, state: read.state, dealCategory: read.dealCategory, side: 'Seller', keyDate: form.plannedListDate }} />}
             <div className="flex items-center gap-3 pt-1">
               <button type="submit" data-tour="listing-submit" disabled={saving || Boolean(managed.id && !managedOk)} className="px-5 py-2.5 bg-blue-500 text-white text-sm font-semibold rounded-lg disabled:opacity-50">
                 {saving ? 'Creating…' : 'Create listing'}

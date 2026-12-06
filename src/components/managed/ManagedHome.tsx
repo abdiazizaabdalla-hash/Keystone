@@ -293,16 +293,19 @@ export default function ManagedHome() {
 
       <div className="grid lg:grid-cols-[minmax(0,1fr)_21rem] gap-8 items-start">
       <div className="space-y-8 min-w-0 lg:order-1">
+      {/* Agents and brokers start files and hand them off. A coordinator only receives files, so they never see the start or send steps. */}
+      {(me?.role !== 'coordinator' || open(clientFiles).length > 0) && (
       <section aria-label="Your files">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <h2 className="text-lg font-bold text-slate-100">{isCoordinator && clientFiles.length === 0 ? 'Files you are coordinating' : 'Files you handed off'}</h2>
+          <h2 className="text-lg font-bold text-slate-100">Files you handed off</h2>
         </div>
-        {isFeatureOnClient('managed_handoff')
+        {me?.role !== 'coordinator' && (isFeatureOnClient('managed_handoff')
           ? <div className="mb-4">{me?.isBrokerOwner ? <HandOffPicker onDone={(m) => { setMsg(m); load(); }} /> : <StartPanel sentTx={new Set(clientFiles.map((f) => f.transactionId).filter(Boolean) as string[])} sentLs={new Set(clientFiles.map((f) => f.listingId).filter(Boolean) as string[])} />}</div>
-          : <div className={`${cardCls} mb-4`}><p className="text-sm text-slate-300 max-w-2xl">Hand-offs to coordinators open soon. We are building the coordinator network first. Coordinators can apply below.</p></div>}
-        {open(clientFiles).length === 0 && isFeatureOnClient('managed_handoff') && <p className={`${cardCls} text-sm text-slate-400`}>Nothing sent yet. Start a file above, then send it to a coordinator.</p>}
+          : <div className={`${cardCls} mb-4`}><p className="text-sm text-slate-300 max-w-2xl">Hand-offs to coordinators open soon. We are building the coordinator network first. Coordinators can apply below.</p></div>)}
+        {open(clientFiles).length === 0 && me?.role !== 'coordinator' && isFeatureOnClient('managed_handoff') && <p className={`${cardCls} text-sm text-slate-400`}>Nothing sent yet. Start a file above and it goes to a coordinator.</p>}
         <div className="grid md:grid-cols-2 gap-3">{open(clientFiles).map((f) => <FileTile key={f.id} f={f} who="client" />)}</div>
       </section>
+      )}
 
       {(me?.role !== 'client') && <section aria-label="Coordinator work">
         <h2 className="text-lg font-bold text-slate-100 mb-3">Coordinator work</h2>

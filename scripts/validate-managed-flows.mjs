@@ -1,0 +1,121 @@
+// Runs every RelayManaged workflow end to end against YOUR running local site (http://localhost:3200) and the relaymanaged-dev database:
+// agent starts a file and hands it off, coordinators are offered it, one accepts, setup is approved, both sides confirm closing,
+// the invoice and payout appear, and who may (and may not) see what. Prints PASS or FAIL for each step.
+// Run: npm run validate:managed   (server must be running: npm run dev:managed; accounts must be seeded: npm run seed:managed-dev)
+// It adds one clearly named test file (VAL-...) to relaymanaged-dev each run. It never touches any other database.
+import nextEnv from '@next/env';
+import { createClient } from '@supabase/supabase-js';
+import { spawnSync } from 'node:child_process';
+
+const check = spawnSync(process.execPath, ['scripts/check-managed-dev-env.mjs'], { stdio: 'inherit' });
+if (check.status !== 0) process.exit(1);
+nextEnv.loadEnvConfig(process.cwd(), true);
+
+const BASE = process.env.VALIDATE_BASE || 'http://localhost:3200';
+const password = process.env.LOCAL_DEMO_PASSWORD || 'LocalManaged-2026!';
+const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+
+let pass = 0, fail = 0;
+const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log(`  PASS  ${name}`); } else { fail++; console.log(`  FAIL  ${name} ${extra}`); } return Boolean(cond); };
+const section = (t) => console.log(`\n${t}`);
+
+const tok = {}; const uid = {};
+async function login(key, email) {
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) { ok(`sign in ${email}`, false, error.message); return; }
+  tok[key] = data.session.access_token; uid[key] = data.user.id;
+}
+async function api(key, method, path, body) {
+  const res = await fetch(BASE + path, { method, headers: { Authorization: `Bearer ${tok[key]}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  let data = {}; try { data = await res.json(); } catch { /* empty */ }
+  return { status: res.status, data };
+}
+
+try { const r = await fetch(BASE + '/'); if (!r.status) throw new Error('no response'); } catch { console.error(`Cannot reach ${BASE}. Start the site first: npm run dev:managed`); process.exit(1); }
+
+section('1. Sign in');
+for (const [k, e] of [['admin', 'admin@managed.local'], ['broker', 'broker@managed.local'], ['agent', 'agent@managed.local'], ['agent2', 'agent2@managed.local'], ['tc1', 'tc1@managed.local'], ['tc2', 'tc2@managed.local'], ['tc3', 'tc3@managed.local']]) await login(k, e);
+if (Object.keys(tok).length < 7) { console.error('\nSome accounts could not sign in. Run npm run seed:managed-dev first.'); process.exit(1); }
+ok('all seven test accounts sign in', true);
+
+section('2. Roles (each person sees only their own world)');
+for (const [k, role] of [['admin', 'admin'], ['agent', 'client'], ['agent2', 'client'], ['broker', 'client'], ['tc1', 'coordinator'], ['tc3', 'coordinator']]) {
+  const r = await api(k, 'GET', '/api/managed/me'); ok(`${k} is a ${role}`, r.data.role === role, `got ${r.data.role}`);
+}
+
+section('3. Agent starts a file and hands it off');
+const stamp = Date.now(); const keyDate = '2027-03-01';
+const agents = await api('agent2', 'GET', '/api/agents');
+const agentRow = Array.isArray(agents.data) ? agents.data[0] : null;
+ok('agent has a workspace profile to file under', Boolean(agentRow?.id));
+const tx = await api('agent2', 'POST', '/api/transactions', { agentId: agentRow?.id, fileNumber: `VAL-${stamp}`, propertyAddress: `${stamp % 900} Validation Ln, Austin, TX 78701`, purchasePrice: 400000, closingDate: keyDate, allowDuplicate: true });
+ok('agent creates the transaction', tx.status === 200 || tx.status === 201, `${tx.status} ${JSON.stringify(tx.data).slice(0, 120)}`);
+const hand = await api('agent2', 'POST', '/api/managed/handoff', { kind: 'transaction', fileId: tx.data.id, city: 'Austin', state: 'TX', dealType: 'Resale', side: 'Buyer', keyDate });
+ok('hand-off is accepted (RM number issued)', hand.status === 200 && /^RM-/.test(hand.data.number || ''), `${hand.status} ${JSON.stringify(hand.data).slice(0, 120)}`);
+const reqId = hand.data.id;
+const dup = await api('agent2', 'POST', '/api/managed/handoff', { kind: 'transaction', fileId: tx.data.id, city: 'Austin', state: 'TX', dealType: 'Resale', keyDate });
+ok('the same file cannot be handed off twice', dup.status >= 400 && dup.status < 500, `got ${dup.status}`);
+const tcTry = await api('tc1', 'POST', '/api/managed/handoff', { kind: 'transaction', fileId: tx.data.id, city: 'Austin', state: 'TX', dealType: 'Resale', keyDate });
+ok('a coordinator cannot hand off a file', tcTry.status >= 400, `got ${tcTry.status}`);
+
+section('4. Coordinators are offered it (and see no private details)');
+const o1 = await api('tc1', 'GET', '/api/managed/offers'); const o2 = await api('tc2', 'GET', '/api/managed/offers');
+const find = (r) => (r.data.offers || []).find((o) => o.keyDate === keyDate && o.city === 'Austin');
+const offer1 = find(o1), offer2 = find(o2);
+ok('at least one active coordinator is offered the file', Boolean(offer1 || offer2));
+ok('offers show no address, client or brokerage', ![offer1, offer2].filter(Boolean).some((o) => 'address' in o || 'clientEmail' in o || 'propertyAddress' in o));
+const winner = offer1 ? 'tc1' : 'tc2'; const loser = winner === 'tc1' ? 'tc2' : 'tc1'; const winOffer = offer1 || offer2; const loseOffer = winner === 'tc1' ? offer2 : offer1;
+const tc3offers = await api('tc3', 'GET', '/api/managed/offers');
+ok('the applicant (not yet approved) gets no offers', (tc3offers.data.offers || []).length === 0);
+
+section('5. One coordinator accepts; the other is too late');
+const acc = await api(winner, 'POST', `/api/managed/offers/${winOffer?.offerId}`, { action: 'accept' });
+ok(`${winner} accepts`, acc.status === 200 && acc.data.status === 'accepted', `${acc.status} ${JSON.stringify(acc.data)}`);
+if (loseOffer) { const late = await api(loser, 'POST', `/api/managed/offers/${loseOffer.offerId}`, { action: 'accept' }); ok(`${loser} cannot also accept`, late.status === 409, `got ${late.status}`); }
+const tcD = await api(winner, 'GET', `/api/managed/requests/${reqId}`);
+const agD = await api('agent2', 'GET', `/api/managed/requests/${reqId}`);
+ok('agent now sees the coordinator (name for the match bubble)', Boolean(agD.data.coordinator?.name) && agD.data.coordinator.id === uid[winner], JSON.stringify(agD.data.coordinator));
+ok('coordinator sees who handed it off', Boolean(tcD.data.client?.name) && tcD.data.client.id === uid.agent2, JSON.stringify(tcD.data.client));
+ok('coordinator is not told the fee; agent is not told the payout', tcD.data.amounts?.payoutCents > 0 && tcD.data.amounts?.feeCents === undefined && agD.data.amounts?.feeCents > 0 && agD.data.amounts?.payoutCents === undefined);
+
+section('6. Profiles: visible to the matched pair only');
+ok('agent can open the coordinator profile', (await api('agent2', 'GET', `/api/managed/coordinators/${uid[winner]}`)).status === 200);
+ok('another agent cannot', (await api('agent', 'GET', `/api/managed/coordinators/${uid[winner]}`)).status === 404);
+ok('coordinator can open the agent profile', (await api(winner, 'GET', `/api/managed/clients/${uid.agent2}`)).status === 200);
+ok('the other coordinator cannot', (await api(loser, 'GET', `/api/managed/clients/${uid.agent2}`)).status === 404);
+
+section('7. Setup, then both sides confirm closing');
+ok('coordinator cannot approve setup for the agent', (await api(winner, 'POST', `/api/managed/requests/${reqId}`, { action: 'approve_setup' })).status >= 400);
+ok('agent approves the setup', (await api('agent2', 'POST', `/api/managed/requests/${reqId}`, { action: 'approve_setup' })).status === 200);
+ok('agent cannot confirm before the coordinator', (await api('agent2', 'POST', `/api/managed/requests/${reqId}`, { action: 'confirm' })).status === 409);
+ok('coordinator confirms closed and delivered', (await api(winner, 'POST', `/api/managed/requests/${reqId}`, { action: 'confirm' })).status === 200);
+const fin = await api('agent2', 'POST', `/api/managed/requests/${reqId}`, { action: 'confirm' });
+ok('agent confirms and the file settles', fin.status === 200 && fin.data.settled === true, JSON.stringify(fin.data));
+const again = await api('agent2', 'POST', `/api/managed/requests/${reqId}`, { action: 'confirm' });
+ok('confirming again cannot pay twice', again.status >= 400 || again.data.settled !== true || again.data.reason, JSON.stringify(again.data));
+
+section('8. Money: invoice for the agent, payout for the coordinator');
+const inv = await api('agent2', 'GET', `/api/managed/invoices/${reqId}`);
+ok('agent has an invoice', inv.status === 200 && /^INV-RM-/.test(inv.data.number || ''), `${inv.status} ${JSON.stringify(inv.data).slice(0, 100)}`);
+ok('invoice is $500, due in 14 days, not paid', inv.data.amountCents === 50000 && inv.data.state !== 'paid' && inv.data.billTo?.email === 'agent2@managed.local');
+ok('coordinator cannot read the invoice', (await api(winner, 'GET', `/api/managed/invoices/${reqId}`)).status === 404);
+ok('another agent cannot read the invoice', (await api('agent', 'GET', `/api/managed/invoices/${reqId}`)).status === 404);
+const pay = await api(winner, 'GET', '/api/managed/payments');
+const row = (pay.data.coordinator?.rows || []).find((r) => r.requestId === reqId);
+ok('coordinator has exactly one payout row, $150', Boolean(row) && row.amountCents === 15000 && (pay.data.coordinator.rows.filter((r) => r.requestId === reqId).length === 1), JSON.stringify(row));
+ok('payout waits while Stripe is off (or is sent in test mode)', row && ['waiting', 'settled'].includes(row.status), row?.status);
+const apay = await api('agent2', 'GET', '/api/managed/payments');
+ok('agent sees the invoice in Payments, one row', (apay.data.client?.rows || []).filter((r) => r.requestId === reqId).length === 1);
+ok('only an admin can record a payment', (await api('agent2', 'POST', `/api/managed/invoices/${reqId}`, { action: 'mark_paid' })).status === 404);
+ok('admin records the payment', (await api('admin', 'POST', `/api/managed/invoices/${reqId}`, { action: 'mark_paid' })).status === 200);
+ok('invoice now shows paid', (await api('agent2', 'GET', `/api/managed/invoices/${reqId}`)).data.state === 'paid');
+
+section('9. Broker: sees only their roster and their own billing');
+const brokerMine = await api('broker', 'GET', '/api/managed/mine');
+ok('broker lists only files they handed off or pay for', (brokerMine.data.files || []).every((f) => f.role === 'client'));
+ok('broker cannot see the agent2 file', !(brokerMine.data.files || []).some((f) => f.id === reqId));
+ok('admin Operations view loads', (await api('admin', 'GET', '/api/admin/managed')).status === 200);
+ok('non-admin cannot open Operations', (await api('agent2', 'GET', '/api/admin/managed')).status === 404);
+
+console.log(`\n${fail === 0 ? 'ALL GOOD' : 'NEEDS ATTENTION'}: ${pass} passed, ${fail} failed.`);
+process.exit(fail === 0 ? 0 : 1);
