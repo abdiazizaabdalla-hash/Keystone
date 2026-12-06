@@ -120,7 +120,7 @@ const listing = await ins('listings', { tc_user_id: U.agent2.id, agent_id: indy,
 if (listing) {
   const steps = ['Listing agreement signed', 'Seller disclosure completed', 'Photos scheduled', 'MLS entry drafted', 'Sign and lockbox', 'Go live'];
   await db.from('listing_tasks').insert(steps.map((name, i) => ({ listing_id: listing.id, name, offset_days: i - 5, due_date: day(i), completed: i < 2 }))).then(({ error }) => error && warn('listing checklist', error));
-  await db.from('listing_coordinators').upsert({ listing_id: listing.id, email: U.tc1.email, invited_by: U.agent2.id, coordinator_user_id: U.tc1.id, status: 'accepted', accepted_at: new Date().toISOString() }, { onConflict: 'listing_id,email' }).then(({ error }) => error && warn('listing coordinator', error));
+  await db.from('listing_coordinators').insert({ listing_id: listing.id, email: U.tc1.email, invited_by: U.agent2.id, coordinator_user_id: U.tc1.id, status: 'accepted', accepted_at: new Date().toISOString() }).then(({ error }) => error && warn('listing coordinator', error));
 }
 
 console.log('Creating RelayManaged requests...');

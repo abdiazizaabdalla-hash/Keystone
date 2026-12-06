@@ -181,7 +181,11 @@ export async function attachCoordinator(requestId: string, tc: Person) {
   const email = (tc.email || '').trim().toLowerCase();
   const { data: owner } = await db.auth.admin.getUserById(r.requested_by);
   if (r.kind === 'listing' && r.listing_id) {
-    await db.from('listing_coordinators').upsert({ listing_id: r.listing_id, email, invited_by: r.requested_by, coordinator_user_id: tc.id, status: 'accepted', accepted_at: iso(new Date()) }, { onConflict: 'listing_id,email' });
+    // The table's unique key is on lower(email), which an upsert cannot target, so look first, then update or insert.
+    const row = { listing_id: r.listing_id, email, invited_by: r.requested_by, coordinator_user_id: tc.id, status: 'accepted', accepted_at: iso(new Date()) };
+    const { data: have } = await db.from('listing_coordinators').select('id').eq('listing_id', r.listing_id).ilike('email', email).maybeSingle();
+    const { error: lcErr } = have ? await db.from('listing_coordinators').update(row).eq('id', have.id) : await db.from('listing_coordinators').insert(row);
+    if (lcErr) console.error('managed: could not add the coordinator to the listing:', lcErr.message);
     if (owner.user) await addInvitingAgentForListing({ coordinator: tc, agent: owner.user, listingId: r.listing_id });
   } else if (r.transaction_id) {
     await db.from('transaction_agents').upsert({ transaction_id: r.transaction_id, agent_user_id: tc.id, invited_by: r.requested_by }, { onConflict: 'transaction_id,agent_user_id', ignoreDuplicates: true });
