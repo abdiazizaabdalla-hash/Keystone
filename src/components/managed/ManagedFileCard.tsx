@@ -5,18 +5,19 @@ import { isFeatureOnClient } from '@/lib/features';
 import { CONFIRM_COPY } from '@/lib/managed/settlement';
 import { MANAGED_DEAL_TYPES } from '@/lib/managed/types';
 import { STAGES, nextStep, stageIndex } from '@/lib/managed/journey';
+import { cityStateFrom } from '@/lib/managed/address';
 import { STATUS_LABEL, btnCls, btnLine, cardCls, inputCls, money, post } from './shared';
 
 interface Detail { id: string; number: string; status: string; hasFile?: boolean; setupApprovedAt?: string | null; canApprove?: boolean; role: 'coordinator' | 'client'; closing: { state: string; confirmations: { party: string; at: string; auto?: boolean }[]; autoConfirmOn: string | null }; amounts: { feeCents?: number; payoutCents?: number } }
 
 // On a transaction or listing screen: the managed-service status, closing confirmation for both sides, and (for the owner) the hand-off.
-export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDate }: { kind: 'transaction' | 'listing'; fileId: string; canHandOff: boolean; defaultKeyDate?: string | null }) {
+export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDate, address }: { kind: 'transaction' | 'listing'; fileId: string; canHandOff: boolean; defaultKeyDate?: string | null; address?: string | null }) {
   const on = isFeatureOnClient('managed');
   const [detail, setDetail] = useState<Detail | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [f, setF] = useState({ city: '', state: 'TX', dealType: 'Resale', side: '', keyDate: defaultKeyDate || '' });
+  const [f, setF] = useState(() => { const cs = cityStateFrom(address); return { city: cs.city, state: cs.state || 'TX', dealType: 'Resale', side: '', keyDate: defaultKeyDate || '' }; });
 
   const load = useCallback(async () => {
     try {
@@ -38,16 +39,18 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
   };
 
   if (!detail) {
+    const STEPS = ['File started', 'Send to a coordinator', 'Matched'];
     return (
-      <section className={cardCls} aria-label="RelayManaged">
-        <h2 className="text-lg font-bold text-slate-100">Hand off to RelayManaged</h2>
-        <p className="text-xs text-slate-400 mb-3 max-w-2xl">A vetted coordinator is matched to this file. They are added to it here, so you see the same tabs, documents and tasks. You are billed after closing.</p>
+      <section id="send" className="rounded-2xl border-2 border-[#2563eb] bg-white p-5 shadow-sm" aria-label="Send to a coordinator">
+        <ol className="grid grid-cols-3 gap-2 mb-4">{STEPS.map((t, i) => <li key={t}><div className={`h-1.5 rounded-full ${i === 0 ? 'bg-emerald-500' : i === 1 ? 'bg-blue-500' : 'bg-slate-300/60'}`} /><span className={`block text-xs mt-1 ${i === 1 ? 'text-slate-100 font-semibold' : 'text-slate-500'}`}>{i === 0 ? '✓ ' : `${i + 1}. `}{t}</span></li>)}</ol>
+        <h2 className="text-lg font-bold text-slate-100">Send this {kind === 'listing' ? 'listing' : 'file'} to a RelayManaged coordinator</h2>
+        <p className="text-sm text-slate-300 mb-4 max-w-2xl">Your {kind === 'listing' ? 'listing' : 'transaction'} is started. Check that the {kind === 'listing' ? 'listing agreement' : 'purchase contract'} is uploaded, confirm the details, then send it. A vetted coordinator accepts it (usually within hours) and is added here, so you see every step. Billed at closing.</p>
         <div className="grid sm:grid-cols-5 gap-3">
           <label className="text-xs text-slate-400">City<input className={inputCls} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
           <label className="text-xs text-slate-400">State<input className={inputCls} maxLength={2} value={f.state} onChange={(e) => setF({ ...f, state: e.target.value.toUpperCase() })} /></label>
           <label className="text-xs text-slate-400">Deal type<select className={inputCls} value={f.dealType} onChange={(e) => setF({ ...f, dealType: e.target.value })}>{MANAGED_DEAL_TYPES.map((d) => <option key={d}>{d}</option>)}</select></label>
           <label className="text-xs text-slate-400">{kind === 'listing' ? 'List date' : 'Closing date'}<input type="date" className={inputCls} value={f.keyDate} onChange={(e) => setF({ ...f, keyDate: e.target.value })} /></label>
-          <div className="flex items-end"><button disabled={busy} className={btnCls} onClick={() => act(() => post('/api/managed/handoff', { kind, fileId, ...f }), 'Handed off. We are finding your coordinator.')}>{busy ? 'Handing off…' : 'Hand off'}</button></div>
+          <div className="flex items-end"><button disabled={busy} className={btnCls} onClick={() => act(() => post('/api/managed/handoff', { kind, fileId, ...f }), 'Sent. We are finding your coordinator.')}>{busy ? 'Sending…' : 'Send to a coordinator'}</button></div>
         </div>
         {msg && <p role="status" className="mt-3 text-sm text-amber-300">{msg}</p>}
       </section>

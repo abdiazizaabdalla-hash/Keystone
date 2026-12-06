@@ -3272,6 +3272,10 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
         {/* The brokerage owner sees the commission up top, where they act on it, on every tab. */}
         {ownerView && isFeatureOnClient('brokerage') && transaction?.id && <CommissionBox transactionId={transaction.id} banner />}
 
+        {transaction?.id && (
+          <div className="mb-6"><ManagedFileCard kind="transaction" fileId={transaction.id} canHandOff={(isAgentAcct && !ownerView && !transaction.shared) || Boolean(ownerView)} defaultKeyDate={transaction.closing_date ?? null} address={transaction.property_address ?? null} /></div>
+        )}
+
         {/* Tabs: one focused section at a time instead of one long page.
             Every panel stays mounted (just hidden) so drafts, uploads and
             polling keep their state when you switch tabs. */}
@@ -3388,7 +3392,6 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
           </div>
           </div>
 
-          <ManagedFileCard kind="transaction" fileId={transaction.id} canHandOff={(isAgentAcct && !ownerView && !transaction.shared) || Boolean(ownerView)} defaultKeyDate={transaction.closing_date ?? null} />
 
           {isAgentAcct && !ownerView && !transaction.shared && <DealCoordinatorInvoices transactionId={transaction.id} />}
 

@@ -56,36 +56,54 @@ function HandOffPicker({ onDone }: { onDone: (m: string) => void }) {
   );
 }
 
-function NewRequest({ onDone }: { onDone: (m: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const [f, setF] = useState({ kind: 'transaction', city: '', state: 'TX', dealType: 'Resale', side: '', keyDate: '' });
-  if (!open) return <button className={btnCls} onClick={() => setOpen(true)}>Request a coordinator</button>;
-  return (
-    <form className={`${cardCls} grid sm:grid-cols-6 gap-3`} onSubmit={async (e) => {
-      e.preventDefault(); setBusy(true); setErr(null);
-      const r = await post('/api/managed/handoff', f);
-      setBusy(false);
-      if (!r.ok) { setErr(String(r.data.error)); return; }
-      setOpen(false); onDone('Requested. We are finding your coordinator; you will upload the agreement once they accept.');
-    }}>
-      <p className="sm:col-span-6 text-xs text-slate-400">Only a few details now. Once a coordinator accepts, you upload the agreement and the file is created for you both.</p>
-      <label className="text-xs text-slate-400">Type<select className={inputCls} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="transaction">Transaction</option><option value="listing">Listing</option></select></label>
-      <label className="text-xs text-slate-400">City<input required className={inputCls} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
-      <label className="text-xs text-slate-400">State<input required maxLength={2} className={inputCls} value={f.state} onChange={(e) => setF({ ...f, state: e.target.value.toUpperCase() })} /></label>
-      <label className="text-xs text-slate-400">Deal type<select className={inputCls} value={f.dealType} onChange={(e) => setF({ ...f, dealType: e.target.value })}>{MANAGED_DEAL_TYPES.map((d) => <option key={d}>{d}</option>)}</select></label>
-      <label className="text-xs text-slate-400">{f.kind === 'listing' ? 'List date' : 'Closing date'}<input required type="date" className={inputCls} value={f.keyDate} onChange={(e) => setF({ ...f, keyDate: e.target.value })} /></label>
-      <div className="flex items-end gap-2"><button disabled={busy} className={btnCls}>{busy ? 'Requesting…' : 'Request'}</button><button type="button" className={btnLine} onClick={() => setOpen(false)}>Cancel</button></div>
-      {err && <p role="alert" className="sm:col-span-6 text-sm text-red-300">{err}</p>}
-    </form>
-  );
-}
-
 const TRACK = ['Applied', 'On the waitlist', 'Active'];
 const hasFile = (f: FileRow) => Boolean(f.transactionId || f.listingId);
 const startHref = (f: FileRow) => (f.kind === 'listing' ? `/dashboard/listings?managed=${f.id}` : `/dashboard/transactions/new?managed=${f.id}`);
 const fileHref = (f: FileRow) => (f.kind === 'listing' ? `/dashboard/listings/${f.listingId}` : `/dashboard/transactions/${f.transactionId}`);
+
+interface ReadyFile { kind: 'transaction' | 'listing'; id: string; address: string; date: string | null }
+// The agent's first move: start the file (Relay's own forms, upload the contract or listing agreement), then send it to a coordinator.
+function StartPanel({ sentTx, sentLs }: { sentTx: Set<string>; sentLs: Set<string> }) {
+  const [ready, setReady] = useState<ReadyFile[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const out: ReadyFile[] = [];
+      try {
+        const [tx, ls] = await Promise.all([authFetch('/api/transactions'), authFetch('/api/listings')]);
+        const txs = tx.ok ? await tx.json() : []; const lss = ls.ok ? await ls.json() : [];
+        for (const t of Array.isArray(txs) ? txs : []) if (t.status !== 'Closed' && !t.archived_at && !sentTx.has(t.id)) out.push({ kind: 'transaction', id: t.id, address: t.property_address || t.file_number, date: t.closing_date ?? null });
+        for (const l of Array.isArray(lss) ? lss : []) if (['preparing', 'active', 'under_offer'].includes(l.status) && !l.archived_at && !sentLs.has(l.id)) out.push({ kind: 'listing', id: l.id, address: l.property_address, date: l.planned_list_date ?? null });
+      } catch { /* the buttons below still work */ }
+      if (alive) setReady(out);
+    })();
+    return () => { alive = false; };
+  }, [sentTx, sentLs]);
+  return (
+    <div className="space-y-4">
+      <ol className="grid sm:grid-cols-3 gap-3 text-sm">
+        {[['1', 'Start the file', 'Start a transaction or a listing and upload the purchase contract or listing agreement.'], ['2', 'Send it', 'Open the file and send it to a coordinator. It takes one tap.'], ['3', 'Get matched', 'A vetted coordinator accepts, usually within hours, and joins the file.']].map(([n, t, b]) => (
+          <li key={n} className={`${cardCls} flex gap-3`}><span className="w-7 h-7 shrink-0 rounded-full bg-[#2563eb] text-white text-sm font-bold flex items-center justify-center">{n}</span><div><p className="font-semibold text-slate-100">{t}</p><p className="text-slate-400 mt-0.5">{b}</p></div></li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap gap-3">
+        <Link href="/dashboard/transactions/new" className="px-6 py-3 rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-semibold text-base transition">Start a transaction</Link>
+        <Link href="/dashboard/listings?new=1" className="px-6 py-3 rounded-xl bg-[#0f1b3d] hover:bg-[#1e2d5c] text-white font-semibold text-base transition">Start a listing</Link>
+      </div>
+      {ready && ready.length > 0 && (
+        <div>
+          <h3 className="text-sm font-semibold text-slate-200 mb-2">Started, ready to send</h3>
+          <ul className="grid md:grid-cols-2 gap-3">{ready.slice(0, 6).map((f) => (
+            <li key={`${f.kind}-${f.id}`} className={`${cardCls} flex items-center justify-between gap-3`}>
+              <div className="min-w-0"><p className="font-semibold text-slate-100 truncate">{f.address}</p><p className="text-xs text-slate-400">{f.kind === 'listing' ? 'Listing' : 'Transaction'}{f.date ? ` · ${f.kind === 'listing' ? 'list' : 'closing'} ${f.date}` : ''}</p></div>
+              <Link href={`${f.kind === 'listing' ? `/dashboard/listings/${f.id}` : `/dashboard/transactions/${f.id}`}#send`} className="px-4 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-sm font-semibold whitespace-nowrap">Send to a coordinator</Link>
+            </li>
+          ))}</ul>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const jf = (f: FileRow) => ({ status: f.status, hasCoordinator: f.hasCoordinator, hasFile: hasFile(f), setupApproved: Boolean(f.setupApproved) });
 const toneCls: Record<string, string> = { action: 'text-blue-400 font-semibold', waiting: 'text-slate-400', done: 'text-emerald-600 font-semibold', problem: 'text-red-300 font-semibold' };
@@ -135,7 +153,7 @@ export default function ManagedHome() {
   const [ready, setReady] = useState(false);
   const [applying, setApplying] = useState(false);
   const [showClosed, setShowClosed] = useState(false);
-  const [me, setMe] = useState<{ role: string; name: string | null; email: string | null; relayPlan: string | null } | null>(null);
+  const [me, setMe] = useState<{ role: string; name: string | null; email: string | null; relayPlan: string | null; isBrokerOwner?: boolean } | null>(null);
   const [a, setA] = useState({ states: '', capacity: '3', years: '', website: '', business: '', bio: '', dealTypes: ['Resale'] as string[] });
 
   const load = useCallback(async () => {
@@ -235,9 +253,9 @@ export default function ManagedHome() {
           <h2 className="text-lg font-bold text-slate-100">{isCoordinator && clientFiles.length === 0 ? 'Files you are coordinating' : 'Files you handed off'}</h2>
         </div>
         {isFeatureOnClient('managed_handoff')
-          ? <div className="flex flex-wrap items-start gap-3 mb-4"><NewRequest onDone={(m) => { setMsg(m); load(); }} /><HandOffPicker onDone={(m) => { setMsg(m); load(); }} /></div>
+          ? <div className="mb-4">{me?.isBrokerOwner ? <HandOffPicker onDone={(m) => { setMsg(m); load(); }} /> : <StartPanel sentTx={new Set(clientFiles.map((f) => f.transactionId).filter(Boolean) as string[])} sentLs={new Set(clientFiles.map((f) => f.listingId).filter(Boolean) as string[])} />}</div>
           : <div className={`${cardCls} mb-4`}><p className="text-sm text-slate-300 max-w-2xl">Hand-offs to coordinators open soon. We are building the coordinator network first. Coordinators can apply below.</p></div>}
-        {open(clientFiles).length === 0 && isFeatureOnClient('managed_handoff') && <p className={`${cardCls} text-sm text-slate-400`}>No files handed off yet. Use “Hand off a file” above and a vetted coordinator is matched, usually within hours.</p>}
+        {open(clientFiles).length === 0 && isFeatureOnClient('managed_handoff') && <p className={`${cardCls} text-sm text-slate-400`}>Nothing sent yet. Start a file above, then send it to a coordinator.</p>}
         <div className="grid md:grid-cols-2 gap-3">{open(clientFiles).map((f) => <FileTile key={f.id} f={f} who="client" />)}</div>
       </section>
 

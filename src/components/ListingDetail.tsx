@@ -1200,6 +1200,7 @@ export default function ListingDetail({ id, ownerView = false }: { id: string; o
       {!automationHidden && <AutomationBanners alerts={autoAlerts.alerts} scope={{ listingId: id }} onChanged={() => void autoAlerts.reload()} onOpenTracker={() => selectTab('automation')} />}
 
       {/* Tabs: one focused section at a time. Panels stay mounted (just hidden) so nothing is lost on switch. */}
+      <div className="mb-6"><ManagedFileCard kind="listing" fileId={id} canHandOff={(isWorkspaceAgent && !ownerView) || Boolean(ownerView)} defaultKeyDate={listing.planned_list_date ?? null} address={listing.property_address ?? null} /></div>
       <div role="tablist" aria-label="Listing sections" className="flex gap-1 overflow-x-auto mb-8 p-1 bg-white/5 border border-white/10 rounded-2xl">
         {tabs.map((t) => (
           <button
@@ -1519,7 +1520,6 @@ export default function ListingDetail({ id, ownerView = false }: { id: string; o
             </div>
             <div className="lg:order-1 flex flex-col gap-8 min-w-0">
 {isWorkspaceAgent && !ownerView && <ListingFeeInvoiceCard listingId={id} />}
-<ManagedFileCard kind="listing" fileId={id} canHandOff={(isWorkspaceAgent && !ownerView) || Boolean(ownerView)} />
 <OverviewCard title="Key dates" summary={[listing.planned_list_date ? `List ${formatDisplayDate(listing.planned_list_date, { month: 'short', day: 'numeric' })}` : null, listing.expiration_date ? `Expires ${formatDisplayDate(listing.expiration_date, { month: 'short', day: 'numeric' })}` : null].filter(Boolean).join(' · ')}>
             <ul className="space-y-1 text-sm mb-3">
               {listing.planned_list_date && (

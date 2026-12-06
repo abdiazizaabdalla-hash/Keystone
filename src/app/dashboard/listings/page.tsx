@@ -97,6 +97,7 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<'open' | 'all' | 'archived'>('open');
   const [showNew, setShowNew] = useState(false);
+  useEffect(() => { if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('new') === '1') setShowNew(true); }, []);
   const managed = useManagedStart();
   const [managedOk, setManagedOk] = useState(false);
   const [createdId, setCreatedId] = useState<string | null>(null);

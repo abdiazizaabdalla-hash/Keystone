@@ -1,7 +1,8 @@
 // The RelayManaged "journey": the same six stages for every file, and what the person looking at it should do next.
 // Pure functions (no database), so the home screen, the file panel and the tests all agree.
 
-export const STAGES = ['Requested', 'Matched', 'Set up', 'In progress', 'Closing', 'Paid'] as const;
+// A file is started first (Relay's own forms, with the contract or listing agreement uploaded), then SENT to a coordinator.
+export const STAGES = ['Sent', 'Matched', 'Set up', 'In progress', 'Closing', 'Paid'] as const;
 export type Stage = (typeof STAGES)[number];
 
 export interface JourneyFile {
@@ -29,8 +30,8 @@ export function nextStep(f: JourneyFile, who: Viewer): NextStep {
   if (f.status === 'unfilled') return { label: who === 'client' ? 'No coordinator was available. RelayManaged is looking into it.' : 'Waiting on RelayManaged.', tone: 'problem' };
   if (f.status === 'closed') return { label: who === 'client' ? 'Closed. Thank you.' : 'Closed and paid out.', tone: 'done' };
   if (f.status === 'awaiting_confirmation') return { label: who === 'client' ? 'Confirm the closing so your coordinator can be paid.' : 'Waiting for the client to confirm the closing.', tone: who === 'client' ? 'action' : 'waiting', cta: who === 'client' ? 'confirm' : undefined };
-  if (!f.hasCoordinator) return { label: who === 'client' ? 'Finding your coordinator. This usually takes a few hours.' : 'Open offer.', tone: 'waiting' };
-  if (!f.hasFile) return { label: who === 'client' ? 'A coordinator accepted. Upload the agreement to start the file.' : 'Waiting for the client to create the file.', tone: who === 'client' ? 'action' : 'waiting', cta: who === 'client' ? 'upload' : undefined };
+  if (!f.hasCoordinator) return { label: who === 'client' ? 'Sent. Waiting for a coordinator to accept, usually within a few hours.' : 'Open offer.', tone: 'waiting' };
+  if (!f.hasFile) return { label: who === 'client' ? 'A coordinator accepted. Create the file to continue.' : 'Waiting for the client to create the file.', tone: who === 'client' ? 'action' : 'waiting', cta: who === 'client' ? 'upload' : undefined };
   if (!f.setupApproved) return { label: who === 'client' ? 'Check the file and tap "Everything looks good".' : 'Waiting for the client to approve the setup.', tone: who === 'client' ? 'action' : 'waiting', cta: who === 'client' ? 'approve' : undefined };
   return { label: who === 'client' ? 'Your coordinator is working the file.' : 'Work the checklist and keep the client updated.', tone: who === 'client' ? 'waiting' : 'action', cta: 'open' };
 }

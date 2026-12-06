@@ -12,7 +12,7 @@ import { decideRole, type ManagedRole } from './roleRules';
 
 type U = Parameters<typeof getEntitlements>[0] & { id: string };
 
-export async function loadManagedRole(user: U): Promise<{ role: ManagedRole; coordinatorStatus: string | null; relayPlan: string | null }> {
+export async function loadManagedRole(user: U): Promise<{ role: ManagedRole; coordinatorStatus: string | null; relayPlan: string | null; isBrokerOwner: boolean }> {
   const ent = getEntitlements(user);
   const plan = getUserPlan(user) ?? null;
   const [{ data: coord }, { data: link }, { data: req }] = await Promise.all([
@@ -20,8 +20,9 @@ export async function loadManagedRole(user: U): Promise<{ role: ManagedRole; coo
     db.from('brokerage_links').select('id').eq('owner_user_id', user.id).limit(1),
     db.from('managed_requests').select('id').or(`requested_by.eq.${user.id},payer_user_id.eq.${user.id}`).limit(1),
   ]);
-  const role = decideRole({ isAdmin: ent.isAdmin, hasCoordinatorRow: Boolean(coord), isWorkspaceAgent: ent.kind === 'agent_workspace', isBrokerOwner: Boolean(link?.length) || plan === 'brokerage', hasRequests: Boolean(req?.length) });
-  return { role, coordinatorStatus: (coord?.status as string | undefined) ?? null, relayPlan: plan };
+  const isBrokerOwner = Boolean(link?.length) || plan === 'brokerage';
+  const role = decideRole({ isAdmin: ent.isAdmin, hasCoordinatorRow: Boolean(coord), isWorkspaceAgent: ent.kind === 'agent_workspace', isBrokerOwner, hasRequests: Boolean(req?.length) });
+  return { role, coordinatorStatus: (coord?.status as string | undefined) ?? null, relayPlan: plan, isBrokerOwner };
 }
 
 /** What you want to know about an applicant who already uses Relay: how long, what plan, how many deals. */
