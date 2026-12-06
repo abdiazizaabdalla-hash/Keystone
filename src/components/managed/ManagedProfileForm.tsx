@@ -37,6 +37,7 @@ export default function ManagedProfileForm() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setMsg(null);
     const r = await post('/api/managed/profile', { ...f, years: Number(f.years), photoUrl: undefined });
+    if (r.ok) window.dispatchEvent(new Event('managed-avatar-changed'));
     setMsg(r.ok ? { ok: true, text: 'Saved. This is what the people you work with will see.' } : { ok: false, text: String(r.data.error || 'Could not save.') });
     setBusy(false);
   };

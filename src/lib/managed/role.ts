@@ -20,7 +20,8 @@ export async function loadManagedRole(user: U): Promise<{ role: ManagedRole; coo
     db.from('brokerage_links').select('id').eq('owner_user_id', user.id).limit(1),
     db.from('managed_requests').select('id').or(`requested_by.eq.${user.id},payer_user_id.eq.${user.id}`).limit(1),
   ]);
-  const isBrokerOwner = Boolean(link?.length) || plan === 'brokerage';
+  // A brokerage that signed up on RelayManaged is tagged server-side (app_metadata), so it cannot be self-assigned.
+  const isBrokerOwner = Boolean(link?.length) || plan === 'brokerage' || (user as { app_metadata?: Record<string, unknown> }).app_metadata?.managed_account === 'brokerage';
   const role = decideRole({ isAdmin: ent.isAdmin, hasCoordinatorRow: Boolean(coord), isWorkspaceAgent: ent.kind === 'agent_workspace', isBrokerOwner, hasRequests: Boolean(req?.length) });
   return { role, coordinatorStatus: (coord?.status as string | undefined) ?? null, relayPlan: plan, isBrokerOwner };
 }

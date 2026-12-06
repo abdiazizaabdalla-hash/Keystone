@@ -17,7 +17,7 @@ function AuthContent() {
 
   const [isSignUp, setIsSignUp] = useState(searchParams.get('mode') === 'signup' || !!plan);
   const [fullName, setFullName] = useState('');
-  const [accountType, setAccountType] = useState<'agent' | 'tc'>(isManagedBrand ? (searchParams.get('as') === 'tc' ? 'tc' : 'agent') : AGENT_SELF_SERVE_PUBLIC && searchParams.get('as') === 'agent' ? 'agent' : 'tc');
+  const [accountType, setAccountType] = useState<'agent' | 'tc' | 'brokerage'>(isManagedBrand ? (searchParams.get('as') === 'tc' ? 'tc' : searchParams.get('as') === 'brokerage' ? 'brokerage' : 'agent') : AGENT_SELF_SERVE_PUBLIC && searchParams.get('as') === 'agent' ? 'agent' : 'tc');
   const [email, setEmail] = useState(searchParams.get('email') || '');
   const [password, setPassword] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -221,9 +221,10 @@ function AuthContent() {
                   {isSignUp && (AGENT_SELF_SERVE_PUBLIC || isManagedBrand) && (
                     <div>
                       <span className="text-sm text-slate-400 block mb-2">I am a</span>
-                      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Account type">
+                      <div className={`grid gap-2 ${isManagedBrand ? 'grid-cols-3' : 'grid-cols-2'}`} role="radiogroup" aria-label="Account type">
                         {([
-                          { id: 'agent', label: isManagedBrand ? 'Agent or brokerage' : 'Real estate agent' },
+                          { id: 'agent', label: isManagedBrand ? 'Agent' : 'Real estate agent' },
+                          ...(isManagedBrand ? [{ id: 'brokerage', label: 'Brokerage' } as const] : []),
                           { id: 'tc', label: isManagedBrand ? 'Coordinator' : 'Transaction coordinator' },
                         ] as const).map((o) => (
                           <button
@@ -243,7 +244,7 @@ function AuthContent() {
                         ))}
                       </div>
                       {isManagedBrand && (
-                        <p className="mt-2 text-xs text-slate-400">{accountType === 'agent' ? 'You hand files to vetted coordinators and pay only when a file closes.' : 'You apply, we review you by hand, and approved coordinators receive files and are paid per close.'}</p>
+                        <p className="mt-2 text-xs text-slate-400">{accountType === 'agent' ? 'You hand files to vetted coordinators and pay only when a file closes.' : accountType === 'brokerage' ? 'You invite your agents to your roster, and your brokerage covers the fee on their files when they close.' : 'You apply, we review you by hand, and approved coordinators receive files and are paid per close.'}</p>
                       )}
                     </div>
                   )}

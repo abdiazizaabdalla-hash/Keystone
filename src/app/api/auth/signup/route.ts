@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     }
 
     // RelayManaged is built for agents and brokerages handing files off, so they can always sign up there.
-    if (accountType === 'agent' && !agentSelfServeEnabled() && !isManagedBrand) {
+    if ((accountType === 'agent' || accountType === 'brokerage') && !isManagedBrand && !agentSelfServeEnabled()) {
       return NextResponse.json({ error: AGENT_SELF_SERVE_OFF_MESSAGE }, { status: 403 });
     }
 
@@ -114,7 +114,8 @@ export async function POST(request: NextRequest) {
         await mergeAppMetadata(data.user.id, {
           terms_accepted_at: new Date().toISOString(),
           terms_version: LEGAL_VERSION,
-          ...(accountType === 'agent' ? { account_type: 'agent' } : {}),
+          ...(accountType === 'agent' || (accountType === 'brokerage' && isManagedBrand) ? { account_type: 'agent' } : {}),
+          ...(accountType === 'brokerage' && isManagedBrand ? { managed_account: 'brokerage' } : {}),
         });
       } catch (consentError) {
         console.error('Error recording terms acceptance (non-fatal):', consentError);

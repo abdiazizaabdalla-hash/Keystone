@@ -229,7 +229,7 @@ export default function DashboardLayout({
   // RelayManaged has its own tour; Relay's tutorials never open there.
   const [managedTourOpen, setManagedTourOpen] = useState(false);
   // What this person is on RelayManaged (the login is shared with relaytc.com). Until approved, a Relay account sees only the apply screen.
-  const [managedRole, setManagedRole] = useState<{ role: string; coordinatorStatus: string | null; relayPlan: string | null } | null>(null);
+  const [managedRole, setManagedRole] = useState<{ role: string; coordinatorStatus: string | null; relayPlan: string | null; isBrokerOwner?: boolean } | null>(null);
   const setTutorialMenuOpen = (open: boolean) => { if (isManagedBrand && open) setManagedTourOpen(true); else setTutorialMenuOpenRaw(open); };
   // First-visit page pointers (Contacts, Invoices): which the account has already seen.
   const [seenHints, setSeenHints] = useState<string[]>([]);
@@ -544,13 +544,14 @@ export default function DashboardLayout({
       ...MANAGED_SIDE.map((i) => ({ href: i.href, label: i.label, badge: i.href === '/dashboard/messages' ? messagesUnread : 0 })),
       // A coordinator keeps a list of the agents they serve (the clients on their managed files), with each agent's details and messages.
       ...(managedRole?.role === 'coordinator' ? [{ href: '/dashboard/agents', label: 'Agents' }, { href: '/dashboard/managed/relay', label: 'Run on Relay' }] : []),
+      ...(managedRole && managedRole.role !== 'coordinator' && managedRole.role !== 'admin' ? [{ href: '/dashboard/managed/roster', label: 'Roster' }] : []),
       { href: '/dashboard/managed/payments', label: 'Payments' },
       { href: '/dashboard/managed/profile', label: 'Profile' },
       ...(isAdmin && isFeatureOnClient('managed') ? [{ href: '/dashboard/admin/managed', label: 'Operations' }] : []),
     ];
     return (
       <>
-        <ManagedShell items={items} userName={userName} roleLabel={isAdmin ? 'Administrator' : brokerOwner === true ? 'Brokerage' : isAgentAccount ? 'Agent' : 'Coordinator'} onTour={() => setManagedTourOpen(true)} onLogout={handleLogout}>
+        <ManagedShell items={items} userName={userName} roleLabel={isAdmin ? 'Administrator' : brokerOwner === true || managedRole?.isBrokerOwner ? 'Brokerage' : isAgentAccount ? 'Agent' : 'Coordinator'} onTour={() => setManagedTourOpen(true)} onLogout={handleLogout}>
           {children}
           <ToastHost />
         </ManagedShell>

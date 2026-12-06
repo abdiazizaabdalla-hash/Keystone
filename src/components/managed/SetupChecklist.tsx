@@ -13,12 +13,12 @@ export default function SetupChecklist({ kind, hasFiles, approved }: { kind: 'ag
     const load = () => authFetch('/api/managed/profile').then((r) => r.json()).then((d) => { if (live && !d.error) setP(d); }).catch(() => {});
     load();
     window.addEventListener('managed-avatar-changed', load);
-    return () => { live = false; window.removeEventListener('managed-avatar-changed', load); };
+    window.addEventListener('focus', load);
+    return () => { live = false; window.removeEventListener('managed-avatar-changed', load); window.removeEventListener('focus', load); };
   }, []);
   if (!p || hidden) return null;
   const steps = setupSteps(kind, p, { hasFiles, approved });
-  const required = steps.filter((s) => s.id !== 'calendar');
-  if (required.every((s) => s.done)) return null;
+  if (steps.every((s) => s.done)) return null;
   const done = steps.filter((s) => s.done).length;
   return (
     <section aria-label="Set up your account" className={`${cardCls} space-y-3`}>

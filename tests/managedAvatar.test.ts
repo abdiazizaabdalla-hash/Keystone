@@ -35,7 +35,7 @@ describe('setup checklist differs by account type', () => {
     const a = setupSteps('agent', blank, { hasFiles: false, approved: true }).map((s) => s.id);
     const c = setupSteps('coordinator', blank, { hasFiles: false, approved: false }).map((s) => s.id);
     expect(a).toContain('file'); expect(a).not.toContain('capacity');
-    expect(c).toContain('capacity'); expect(c).toContain('calendar'); expect(c).not.toContain('file');
+    expect(c).toContain('capacity'); expect(c).not.toContain('calendar'); expect(c).not.toContain('file');
   });
   it('marks steps done from the profile', () => {
     const steps = setupSteps('agent', { avatarUrl: 'x', fullName: 'A', businessName: 'B', phone: '1', coordinator: null }, { hasFiles: true, approved: true });

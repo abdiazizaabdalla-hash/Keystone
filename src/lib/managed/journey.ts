@@ -32,7 +32,10 @@ export function nextStep(f: JourneyFile, who: Viewer): NextStep {
   if (f.status === 'awaiting_confirmation') return { label: who === 'client' ? 'Confirm the closing so your coordinator can be paid.' : 'Waiting for the client to confirm the closing.', tone: who === 'client' ? 'action' : 'waiting', cta: who === 'client' ? 'confirm' : undefined };
   if (!f.hasCoordinator) return { label: who === 'client' ? 'Sent. Waiting for a coordinator to accept, usually within a few hours.' : 'Open offer.', tone: 'waiting' };
   if (!f.hasFile) return { label: who === 'client' ? 'A coordinator accepted. Create the file to continue.' : 'Waiting for the client to create the file.', tone: who === 'client' ? 'action' : 'waiting', cta: who === 'client' ? 'upload' : undefined };
-  if (!f.setupApproved) return { label: who === 'client' ? 'Check the file and tap "Everything looks good".' : 'Waiting for the client to approve the setup.', tone: who === 'client' ? 'action' : 'waiting', cta: who === 'client' ? 'approve' : undefined };
+  // A coordinator's newly accepted file shows up in their next steps right away: review it and put its dates on their calendar.
+  if (!f.setupApproved) return who === 'client'
+    ? { label: 'Check the file and tap "Everything looks good".', tone: 'action', cta: 'approve' }
+    : { label: 'New file. Review it and add its dates to your calendar.', tone: 'action', cta: 'open' };
   return { label: who === 'client' ? 'Your coordinator is working the file.' : 'Work the checklist and keep the client updated.', tone: who === 'client' ? 'waiting' : 'action', cta: 'open' };
 }
 

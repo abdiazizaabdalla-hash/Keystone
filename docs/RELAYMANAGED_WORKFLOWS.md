@@ -38,5 +38,5 @@ One login system shared with relaytc.com. What each person sees depends on their
 - **Demo avatars**: `public/avatars/*.svg`, applied to every seeded test account by `npm run seed:managed-dev`.
 - Coordinator fees are not shown in agent profiles or on the Agents page; coordinators are paid through RelayManaged.
 
-## PLANNED
-- Brokerage-specific signup (roster invites) instead of the shared agent path.
+- **Brokerage signup**: third signup option; tagged server-side (`managed_account: brokerage`). Roster page: invite agents by email, agents accept/decline/leave, owner removes. Accepted agents' hand-offs are billed to the brokerage. No Relay plan or workspace is granted.
+- Newly accepted files appear in the coordinator's "Your next steps" at once (review and add dates to calendar).
