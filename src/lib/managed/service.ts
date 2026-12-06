@@ -393,3 +393,29 @@ export async function applyAsCoordinator(user: Person, a: { states: string[]; de
   if (error) throw error;
   await audit(user.email || user.id, 'coordinator.applied', user.id);
 }
+
+
+/** Sends payouts that were waiting because the coordinator had not connected Stripe yet. Safe to call any number of times: each payout
+ *  uses its original idempotency key, so Stripe returns the first transfer instead of paying twice. `tcUserId` omitted = every coordinator (admin). */
+export async function releaseWaitingPayouts(rails: PaymentRails, tcUserId?: string): Promise<{ released: number; stillWaiting: number; failed: number }> {
+  let q = db.from('managed_requests').select('id, number, tc_user_id').eq('status', 'closed');
+  if (tcUserId) q = q.eq('tc_user_id', tcUserId);
+  const { data: reqs } = await q;
+  const byId = new Map((reqs || []).map((r) => [r.id as string, r]));
+  if (!byId.size) return { released: 0, stillWaiting: 0, failed: 0 };
+  const { data: rows } = await db.from('managed_ledger').select('id, request_id, amount_cents, idempotency_key').eq('kind', 'payout').eq('status', 'waiting').in('request_id', [...byId.keys()]);
+  let released = 0, stillWaiting = 0, failed = 0;
+  for (const row of rows || []) {
+    const r = byId.get(row.request_id as string);
+    if (!r?.tc_user_id) continue;
+    const res = await rails.payCoordinator({ requestId: row.request_id as string, tcUserId: r.tc_user_id as string, amountCents: row.amount_cents as number, idempotencyKey: row.idempotency_key as string });
+    if (res.ok) {
+      await db.from('managed_ledger').update({ status: 'settled', stripe_ref: res.transferId, settled_at: iso(new Date()), message: null }).eq('id', row.id);
+      await audit('system', 'payout.released', r.number as string, res.transferId);
+      await notifyManaged(r.tc_user_id as string, null, 'invoice', `${r.number}: your ${CENTS(row.amount_cents as number)} payout is on its way to your Stripe account.`, '/dashboard/managed/payments');
+      released += 1;
+    } else if (res.reason === 'tc_not_onboarded') stillWaiting += 1;
+    else { failed += 1; await db.from('managed_ledger').update({ message: res.message.slice(0, 300) }).eq('id', row.id); }
+  }
+  return { released, stillWaiting, failed };
+}

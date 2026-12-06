@@ -270,3 +270,15 @@ html[data-brand="managed"] [class*="bg-amber-500/"] { background-color: #fff4dc;
 html[data-brand="managed"] [class*="bg-emerald-500/"] { background-color: #e3f7ee; }
 html[data-brand="managed"] [class*="bg-red-500/"] { background-color: #fde8e8; }
 html[data-brand="managed"] a:focus-visible, html[data-brand="managed"] button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+/* RelayManaged signed in: every button is solid. Translucent and outline-only buttons from the dark app are made opaque so they read clearly on white. */
+html[data-brand="managed"] button[class*="bg-blue-"], html[data-brand="managed"] a[class*="bg-blue-"] { background-color: #2563eb; color: #ffffff; border-color: #2563eb; }
+html[data-brand="managed"] button[class*="bg-blue-"]:hover, html[data-brand="managed"] a[class*="bg-blue-"]:hover { background-color: #1d4ed8; }
+html[data-brand="managed"] button[class*="bg-emerald-"], html[data-brand="managed"] a[class*="bg-emerald-"] { background-color: #047857; color: #ffffff; border-color: #047857; }
+html[data-brand="managed"] button[class*="bg-red-"], html[data-brand="managed"] a[class*="bg-red-"] { background-color: #b91c1c; color: #ffffff; border-color: #b91c1c; }
+html[data-brand="managed"] button[class*="bg-amber-"], html[data-brand="managed"] a[class*="bg-amber-"] { background-color: #b45309; color: #ffffff; border-color: #b45309; }
+html[data-brand="managed"] button[class*="border"]:not([class*="bg-"]):not(.mg-btn-line), html[data-brand="managed"] a[class*="border"][class*="rounded"]:not([class*="bg-"]) { background-color: #ffffff; color: #0f172a; border-color: #94a3b8; }
+html[data-brand="managed"] button[class*="border"]:not([class*="bg-"]):not(.mg-btn-line):hover { background-color: #eef2f8; border-color: #64748b; }
+html[data-brand="managed"] button[class*="bg-white/"], html[data-brand="managed"] button[class*="bg-slate-700"], html[data-brand="managed"] button[class*="bg-slate-600"] { background-color: #e8eef7; color: #0f172a; border: 1px solid #94a3b8; }
+html[data-brand="managed"] button:disabled { opacity: .55; }
+html[data-brand="managed"] button[class*="bg-blue-"] *, html[data-brand="managed"] a[class*="bg-blue-"] * { color: inherit; }

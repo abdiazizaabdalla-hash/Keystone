@@ -11,7 +11,7 @@ import type { PaymentRails } from './payouts';
 
 export function railsAllowed(): { ok: true } | { ok: false; message: string } {
   const key = process.env.STRIPE_SECRET_KEY || '';
-  if (!key) return { ok: false, message: 'Stripe is not configured here.' };
+  if (!key || key.includes('placeholder')) return { ok: false, message: 'Stripe is not configured here.' };
   if (!key.startsWith('sk_test_') && process.env.MANAGED_STRIPE_LIVE !== '1') return { ok: false, message: 'Managed payouts are limited to Stripe test mode until they are approved for live use.' };
   return { ok: true };
 }

@@ -7,6 +7,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { isManagedBrand } from '@/lib/brand';
 import ManagedTour, { tourSeen } from '@/components/managed/ManagedTour';
+import ManagedShell from '@/components/managed/ManagedShell';
 import { getValidToken, clearSession, authFetch } from '@/lib/authClient';
 import NotificationBell from '@/components/NotificationBell';
 import ToastHost from '@/components/ToastHost';
@@ -453,11 +454,11 @@ export default function DashboardLayout({
   // RelayManaged has its own menu: its home, the files being coordinated, messages, and the account. None of Relay's
   // brokerage, agent-roster, invoicing or automation pages appear here.
   const MANAGED_SIDE = [
-    { href: '/dashboard/managed', label: 'Home', icon: 'dashboard' },
-    { href: '/dashboard/transactions', label: 'Files', icon: 'transactions' },
-    { href: '/dashboard/listings', label: 'Listings', icon: 'listings' },
-    { href: '/dashboard/messages', label: 'Messages', icon: 'messages' },
-    { href: '/dashboard/calendar', label: 'Calendar', icon: 'calendar' },
+    { href: '/dashboard/managed', label: 'Overview', icon: 'dashboard' },
+    { href: '/dashboard/transactions', label: 'My files', icon: 'transactions' },
+    { href: '/dashboard/listings', label: 'Listing files', icon: 'listings' },
+    { href: '/dashboard/messages', label: 'Inbox', icon: 'messages' },
+    { href: '/dashboard/calendar', label: 'Key dates', icon: 'calendar' },
   ];
   const baseNav: { href: string; label: string; icon: string }[] = PRIMARY_NAV.filter((i) => {
     if (i.href === '/dashboard/invoices') return true; // a self-serve agent runs their own deals, so invoices, automations and templates are theirs too
@@ -503,7 +504,7 @@ export default function DashboardLayout({
   useEffect(() => {
     const root = document.documentElement;
     const before = root.style.fontSize;
-    root.style.fontSize = '80%';
+    root.style.fontSize = isManagedBrand ? '90%' : '80%';
     return () => { root.style.fontSize = before; };
   }, []);
 
@@ -515,6 +516,23 @@ export default function DashboardLayout({
           <p className="text-slate-400">Loading...</p>
         </div>
       </div>
+    );
+  }
+
+  if (isManagedBrand) {
+    const items = [
+      ...MANAGED_SIDE.map((i) => ({ href: i.href, label: i.label, badge: i.href === '/dashboard/messages' ? messagesUnread : 0 })),
+      { href: '/dashboard/managed/payments', label: 'Payments' },
+      ...(isAdmin && isFeatureOnClient('managed') ? [{ href: '/dashboard/admin/managed', label: 'Operations' }] : []),
+    ];
+    return (
+      <>
+        <ManagedShell items={items} userName={userName} roleLabel={isAdmin ? 'Administrator' : brokerOwner === true ? 'Brokerage' : isAgentAccount ? 'Agent' : 'Coordinator'} onTour={() => setManagedTourOpen(true)} onLogout={handleLogout}>
+          {children}
+          <ToastHost />
+        </ManagedShell>
+        <ManagedTour open={managedTourOpen} onClose={() => setManagedTourOpen(false)} isAdmin={isAdmin} brokerOwner={brokerOwner} />
+      </>
     );
   }
 

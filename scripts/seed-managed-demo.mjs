@@ -124,7 +124,7 @@ if (listing) {
 }
 
 console.log('Creating RelayManaged requests...');
-const base = { fee_cents: 50000, payout_cents: 15000, retention_cents: 35000 };
+const base = { fee_cents: 50000, payout_cents: 15000, retention_cents: 0 };
 const bro = { payer_type: 'brokerage', payer_user_id: U.broker.id, brokerage_owner_id: U.broker.id };
 const reqs = [
   { t: t1, requested_by: U.agent.id, ...bro, city: 'Austin', state: 'TX', deal_type: 'Resale', side: 'Buyer', key_date: day(21), status: 'in_progress', tc_user_id: U.tc1.id, assigned_at: ago(300), setup_approved_at: ago(290), setup_approved_by: U.agent.id },
@@ -140,7 +140,14 @@ for (const r of reqs) {
   const made = await ins('managed_requests', row, `request ${rest.city}`);
   if (made && offers) await db.from('managed_offers').insert(offers.map((tc) => ({ request_id: made.id, tc_user_id: tc.id, payout_cents: base.payout_cents, expires_at: new Date(Date.now() + 6 * 3600000).toISOString() }))).then(({ error }) => error && warn('offers', error));
 }
-await ins('managed_requests', { kind: 'transaction', requested_by: U.agent2.id, payer_type: 'agent', payer_user_id: U.agent2.id, city: 'Kyle', state: 'TX', deal_type: 'Resale', side: 'Seller', key_date: day(-12), status: 'closed', tc_user_id: U.tc2.id, assigned_at: ago(1000), closed_at: ago(250), ...base }, 'closed request');
+const closedReq = await ins('managed_requests', { kind: 'transaction', requested_by: U.agent2.id, payer_type: 'agent', payer_user_id: U.agent2.id, city: 'Kyle', state: 'TX', deal_type: 'Resale', side: 'Seller', key_date: day(-12), status: 'closed', tc_user_id: U.tc2.id, assigned_at: ago(1000), closed_at: ago(250), ...base }, 'closed request');
+// its money: invoice paid, payout sent (the payments screens read these rows)
+if (closedReq) {
+  await db.from('managed_ledger').insert([
+    { request_id: closedReq.id, kind: 'invoice', idempotency_key: `demo-invoice:${closedReq.id}`, amount_cents: base.fee_cents, status: 'settled', stripe_ref: 'in_demo', settled_at: ago(250), paid_at: ago(200) },
+    { request_id: closedReq.id, kind: 'payout', idempotency_key: `demo-payout:${closedReq.id}`, amount_cents: base.payout_cents, status: 'settled', stripe_ref: 'tr_demo', settled_at: ago(250) },
+  ]).then(({ error }) => error && warn('ledger', error));
+}
 
 for (const [tc, agent, lines] of [
   [U.tc1, U.agent, [['agent', 'Hi Tess, quick question about the survey on Maple Ridge.'], ['tc', 'Sure Avery. The surveyor can come Wednesday. Does that work for the sellers?'], ['agent', 'Yes, I will confirm with them tonight.']]],

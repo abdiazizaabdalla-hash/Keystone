@@ -15,7 +15,8 @@ const STEPS: Record<TourRole, Step[]> = {
     { title: 'Approve the setup', body: 'Once your coordinator is on the file, check that the parties, dates and checklist are right and approve it with one click. You can change anything later.', href: '/dashboard/transactions', cta: 'See your files' },
     { title: 'Work in one shared file', body: 'Documents, signatures, the checklist and messages all live in the file. You, your client and your coordinator see the same thing.', href: '/dashboard/transactions', cta: 'Open a file' },
     { title: 'Message in one place', body: 'Use Messages to reach your coordinator and clients. Replies stay with the file, so nothing gets lost in email.', href: '/dashboard/messages', cta: 'Open Messages' },
-    { title: 'Confirm the closing', body: 'When the file closes, you confirm it. Your coordinator is paid after both sides confirm. You can restart this tour any time from Tutorial.' },
+    { title: 'Confirm the closing', body: 'When the file closes, you confirm it. Your coordinator is paid after both sides confirm.' },
+    { title: 'Payments', body: 'Payments shows each fee, whether it is paid, and a link to every invoice. You can restart this tour any time from the Guided tour button.', href: '/dashboard/managed/payments', cta: 'Open Payments' },
   ],
   broker: [
     { title: 'Welcome to RelayManaged', body: 'Send overflow files to vetted coordinators without hiring. You pay one flat fee per file. Your agents keep working in their own files.' },
@@ -23,7 +24,8 @@ const STEPS: Record<TourRole, Step[]> = {
     { title: 'Hand off an agent file', body: 'Choose a file from an agent on your roster, or request a coordinator before the file exists. You are the payer and the agent stays the owner.', href: '/dashboard/managed', cta: 'Go to Home' },
     { title: 'Watch progress', body: 'Open any file to see its checklist, documents and messages. You never have to ask for a status update.', href: '/dashboard/transactions', cta: 'See files' },
     { title: 'Messages', body: 'Your agents, their clients and the coordinator talk inside the file. You can read along at any time.', href: '/dashboard/messages', cta: 'Open Messages' },
-    { title: 'Confirm closings and billing', body: 'When a file closes, confirm it once. The fee is invoiced after both sides confirm. You can restart this tour any time from Tutorial.' },
+    { title: 'Confirm closings and billing', body: 'When a file closes, confirm it once. The fee is invoiced after both sides confirm.' },
+    { title: 'Payments', body: 'Payments lists every invoice with a link to view and pay it, plus what is coming at closing. Restart this tour any time from the Guided tour button.', href: '/dashboard/managed/payments', cta: 'Open Payments' },
   ],
   coordinator: [
     { title: 'Welcome to the coordinator network', body: 'Take managed files from brokerages and agents, work them in the same file screens, and get paid per file after closing.' },
@@ -31,14 +33,15 @@ const STEPS: Record<TourRole, Step[]> = {
     { title: 'Accept a file', body: 'Review the city, deal type and key date, then accept. You are added to the file straight away and the client is notified.', href: '/dashboard/managed', cta: 'See offers' },
     { title: 'Work the checklist', body: 'Order title, track the option period, collect documents and send signing requests. Everything you complete shows for the client.', href: '/dashboard/transactions', cta: 'Open your files' },
     { title: 'Message the client', body: 'Talk to the agent and their client inside the file. One thread per file, with documents attached.', href: '/dashboard/messages', cta: 'Open Messages' },
-    { title: 'Closing and payout', body: 'After the client confirms the closing and you confirm it too, your payout is released. You can restart this tour any time from Tutorial.' },
+    { title: 'Closing and payout', body: 'After the client confirms the closing and you confirm it too, your payout is released.' },
+    { title: 'Get paid', body: 'Connect Stripe once under Payments. Payouts for closed files go to your bank, and anything that was waiting is sent as soon as you are connected.', href: '/dashboard/managed/payments', cta: 'Open Payments' },
   ],
   admin: [
     { title: 'Welcome, admin', body: 'You approve coordinators, watch every managed file and handle anything that needs attention.' },
     { title: 'Managed admin', body: 'Review applications, approve or waitlist coordinators and see capacity by state.', href: '/dashboard/admin/managed', cta: 'Open Managed admin' },
     { title: 'Files that need attention', body: 'Unfilled, disputed and paused files are listed first. Reassign or contact the parties from here.', href: '/dashboard/admin/managed', cta: 'See files' },
     { title: 'Pricing and payouts', body: 'The default is a $500 fee and a $150 payout. A customer can have its own pricing. Payouts and ledger entries are listed per file.', href: '/dashboard/admin/managed', cta: 'See pricing' },
-    { title: 'Home', body: 'Home shows the same view your customers see, so you can check what they are looking at. You can restart this tour any time from Tutorial.', href: '/dashboard/managed', cta: 'Open Home' },
+    { title: 'Home', body: 'Home shows the same view your customers see, so you can check what they are looking at. You can restart this tour any time from the Guided tour button.', href: '/dashboard/managed', cta: 'Open Home' },
   ],
 };
 
