@@ -228,6 +228,8 @@ export default function DashboardLayout({
   const [tutorialMenuOpen, setTutorialMenuOpenRaw] = useState(false);
   // RelayManaged has its own tour; Relay's tutorials never open there.
   const [managedTourOpen, setManagedTourOpen] = useState(false);
+  // What this person is on RelayManaged (the login is shared with relaytc.com). Until approved, a Relay account sees only the apply screen.
+  const [managedRole, setManagedRole] = useState<{ role: string; coordinatorStatus: string | null } | null>(null);
   const setTutorialMenuOpen = (open: boolean) => { if (isManagedBrand && open) setManagedTourOpen(true); else setTutorialMenuOpenRaw(open); };
   // First-visit page pointers (Contacts, Invoices): which the account has already seen.
   const [seenHints, setSeenHints] = useState<string[]>([]);
@@ -245,6 +247,18 @@ export default function DashboardLayout({
   }, []);
   const router = useRouter();
   const pathname = usePathname();
+  useEffect(() => {
+    if (!isManagedBrand || isLoading) return;
+    let alive = true;
+    authFetch('/api/managed/me').then((r) => (r.ok ? r.json() : null)).then((d) => { if (alive && d) setManagedRole({ role: d.role, coordinatorStatus: d.coordinatorStatus }); }).catch(() => {});
+    return () => { alive = false; };
+  }, [isLoading]);
+  const managedLimited = managedRole !== null && (managedRole.role === 'visitor' || (managedRole.role === 'coordinator' && !['active', 'paused'].includes(managedRole.coordinatorStatus || '')));
+  useEffect(() => {
+    if (!isManagedBrand || !managedLimited || !pathname) return;
+    const ok = pathname === '/dashboard/managed' || pathname.startsWith('/dashboard/account') || pathname.startsWith('/dashboard/settings');
+    if (!ok) router.replace('/dashboard/managed');
+  }, [managedLimited, pathname, router]);
 
   // The transaction tour runs first; the listing tour follows it (or runs alone) until each is done.
   const nextGuide = (g: Record<GuideKind, boolean>): GuideKind | null => (g.transaction ? 'transaction' : g.listing ? 'listing' : null);
@@ -458,7 +472,7 @@ export default function DashboardLayout({
     { href: '/dashboard/transactions', label: 'My files', icon: 'transactions' },
     { href: '/dashboard/listings', label: 'Listing files', icon: 'listings' },
     { href: '/dashboard/messages', label: 'Inbox', icon: 'messages' },
-    { href: '/dashboard/calendar', label: 'Key dates', icon: 'calendar' },
+    { href: '/dashboard/calendar', label: 'Calendar', icon: 'calendar' },
   ];
   const baseNav: { href: string; label: string; icon: string }[] = PRIMARY_NAV.filter((i) => {
     if (i.href === '/dashboard/invoices') return true; // a self-serve agent runs their own deals, so invoices, automations and templates are theirs too
@@ -520,7 +534,7 @@ export default function DashboardLayout({
   }
 
   if (isManagedBrand) {
-    const items = [
+    const items = managedLimited ? [{ href: '/dashboard/managed', label: 'Overview' }] : [
       ...MANAGED_SIDE.map((i) => ({ href: i.href, label: i.label, badge: i.href === '/dashboard/messages' ? messagesUnread : 0 })),
       { href: '/dashboard/managed/payments', label: 'Payments' },
       ...(isAdmin && isFeatureOnClient('managed') ? [{ href: '/dashboard/admin/managed', label: 'Operations' }] : []),

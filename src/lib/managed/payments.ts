@@ -21,7 +21,7 @@ export function invoiceSummary(rows: MoneyRow[], upcomingCents: number): MoneySu
 export type PayoutLabel = { text: string; tone: 'done' | 'waiting' | 'action' | 'problem' };
 export function payoutLabel(status: string): PayoutLabel {
   if (status === 'settled') return { text: 'Sent to your Stripe account', tone: 'done' };
-  if (status === 'waiting') return { text: 'Waiting: connect Stripe to receive it', tone: 'action' };
+  if (status === 'waiting') return { text: 'Waiting to be sent', tone: 'action' };
   if (status === 'failed') return { text: 'Failed. RelayManaged will retry', tone: 'problem' };
   return { text: 'Processing', tone: 'waiting' };
 }

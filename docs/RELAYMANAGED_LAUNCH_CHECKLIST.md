@@ -10,8 +10,12 @@ Kept honest: BUILT means it is in the code and tested locally. PLANNED means it 
 - Matching, offers, atomic accept, closing confirmation from both sides, settlement ($500 fee / $150 payout defaults), admin tools.
 - Separate dev database and demo data (`seed:managed-dev`, `seed:managed-demo`).
 
+- Relay customers use their same login: access is decided by role (visitor, applied coordinator, active coordinator, client, admin); you approve coordinators by hand and see their Relay history.
+- Automation and Templates are forced off on this brand.
+- Payments page, payout waits (not onboarded or balance short), admin release. See docs/RELAYMANAGED_PAYMENTS.md.
+
 ## PLANNED before the first real customer (needs you)
-1. Careers and Contact forms: they post to /api/leads, which does not exist yet. Needs one new table (additive) and a route. Required before recruiting.
+1. Careers and Contact forms: BUILT locally (`/api/leads`, Leads tab in Operations). Run `add-managed-leads.sql` in the dev project to test, and in production before launch (additive).
 2. Vercel: project `relaymanaged` env vars (NEXT_PUBLIC_BRAND=managed, NEXT_PUBLIC_APP_URL=https://relaymanaged.com, feature flags). Decide the database: a separate production Supabase for RelayManaged is recommended; sharing the live keystone database means shared logins and data.
 3. Keep `managed_handoff` OFF in production until 5 coordinators are active.
 4. Resend: verify the relaymanaged.com sending domain.

@@ -5,7 +5,7 @@ import type { Report } from '@/lib/managed/report';
 import { STATUS_LABEL, btnCls, btnLine, cardCls, inputCls, money, post } from './shared';
 
 interface Req { id: string; number: string; kind: string; transaction_id: string | null; listing_id: string | null; city: string; state: string; deal_type: string; key_date: string; status: string; tc_user_id: string | null; payer_type: string; payer_user_id: string; fee_cents: number; payout_cents: number; retention_cents: number; disputed: boolean; paused: boolean; created_at: string }
-interface Coord { user_id: string; email: string | null; name: string | null; status: string; states: string[]; deal_types: string[]; monthly_capacity: number; years_experience: number; website: string | null; business_name: string | null; bio: string | null; available: boolean; load: number }
+interface Coord { user_id: string; email: string | null; name: string | null; status: string; states: string[]; deal_types: string[]; monthly_capacity: number; years_experience: number; website: string | null; business_name: string | null; bio: string | null; available: boolean; load: number; relay?: { plan: string | null; deals: number; closed: number; since: string | null } }
 interface Ledger { id: string; request_id: string; kind: string; amount_cents: number; status: string; stripe_ref: string | null; message: string | null; created_at: string }
 interface Audit { id: number; at: string; actor: string; action: string; target: string | null; detail: string | null }
 function PricingForm({ r, onSave }: { r: { fee_cents: number; payout_cents: number; retention_cents: number }; onSave: (v: { feeCents: number; payoutCents: number; retentionCents: number }) => void }) {
@@ -38,11 +38,12 @@ function CustomerPricing({ rows, onSave }: { rows: PricingRow[]; onSave: (v: { p
   );
 }
 
-const TABS = ['Files', 'Coordinators', 'Money', 'Reports', 'Pricing', 'Audit'] as const;
+const TABS = ['Files', 'Coordinators', 'Leads', 'Money', 'Reports', 'Pricing', 'Audit'] as const;
+interface Lead { id: string; kind: string; name: string; email: string; phone: string | null; role: string | null; data: Record<string, string>; status: string; created_at: string }
 
 export default function ManagedAdmin() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Files');
-  const [d, setD] = useState<{ requests: Req[]; coordinators: Coord[]; ledger: Ledger[]; audit: Audit[]; report: Report; pricing: PricingRow[] } | null>(null);
+  const [d, setD] = useState<{ leads: Lead[]; requests: Req[]; coordinators: Coord[]; ledger: Ledger[]; audit: Audit[]; report: Report; pricing: PricingRow[] } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [cs, setCs] = useState('applied');
   const [filter, setFilter] = useState('all');
@@ -96,6 +97,7 @@ export default function ManagedAdmin() {
             <div key={c.user_id} className={cardCls}>
               <div className="flex flex-wrap justify-between gap-3">
                 <div><p className="font-semibold text-slate-100">{c.name || c.email} <span className="text-sm font-normal text-slate-400">· {c.years_experience} yrs</span></p><p className="text-xs text-slate-400">{c.email}{c.business_name ? ` · ${c.business_name}` : ''}</p>
+                  {c.relay && <p className="text-xs mt-1"><span className="inline-block rounded-full bg-[#e8f0ff] text-[#1d4ed8] px-2 py-0.5 font-semibold">Relay customer{c.relay.plan ? ` · ${c.relay.plan}` : ''}</span> <span className="text-slate-400">{c.relay.deals} deals on Relay, {c.relay.closed} closed{c.relay.since ? ` · member since ${new Date(c.relay.since).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}` : ''}</span></p>}
                   {c.website && <a href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-300 hover:underline">{c.website}</a>}
                   <p className="text-xs text-slate-400 mt-1">{c.states.join(', ')} · {c.deal_types.join(', ') || 'all types'} · {c.load}/{c.monthly_capacity} this month</p>{c.bio && <p className="text-sm text-slate-300 mt-2 max-w-xl">{c.bio}</p>}</div>
                 <div className="flex flex-wrap gap-2 items-start">
@@ -111,6 +113,26 @@ export default function ManagedAdmin() {
         </>
       )}
 
+      {tab === 'Leads' && (
+        <div className="space-y-3">
+          <p className="text-sm text-slate-400">From the Careers and Contact forms on relaymanaged.com. Invite a coordinator lead to sign in and apply with their Relay login.</p>
+          {d.leads.length === 0 && <p className={`${cardCls} text-sm text-slate-400`}>No submissions yet.</p>}
+          {d.leads.map((l) => (
+            <div key={l.id} className={cardCls}>
+              <div className="flex flex-wrap justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-100">{l.name} <span className="text-xs font-semibold rounded-full bg-[#e8f0ff] text-[#1d4ed8] px-2 py-0.5 ml-1">{l.kind === 'coordinator' ? 'Coordinator interest' : `Consultation${l.role ? ` · ${l.role}` : ''}`}</span></p>
+                  <p className="text-xs text-slate-400">{l.email}{l.phone ? ` · ${l.phone}` : ''} · {new Date(l.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
+                  <p className="text-sm text-slate-300 mt-2 max-w-2xl">{l.kind === 'coordinator' ? [l.data.states && `States: ${l.data.states}`, l.data.years && `${l.data.years} yrs`, l.data.capacity && `capacity ${l.data.capacity}/mo`, l.data.types, l.data.businessWebsite].filter(Boolean).join(' · ') : [l.data.company, l.data.agents && `${l.data.agents} agents`].filter(Boolean).join(' · ')}</p>
+                  {(l.data.experience || l.data.message) && <p className="text-sm text-slate-400 mt-1 max-w-2xl">{l.data.experience || l.data.message}</p>}
+                </div>
+                <div className="flex flex-wrap gap-1.5 items-start text-xs">{['new', 'contacted', 'invited', 'closed'].map((st) => <button key={st} onClick={() => act({ action: 'lead_status', leadId: l.id, status: st }, 'Saved.')} className={l.status === st ? 'px-2.5 py-1 rounded-full !bg-[#2563eb] !text-white font-semibold' : 'px-2.5 py-1 rounded-full !bg-white !text-[#334155] border !border-[#94a3b8]'}>{st}</button>)}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {tab === 'Money' && (
         <div className="space-y-3">
           <p className="text-sm text-slate-400">Every invoice and payout, one line each. Payouts marked waiting are released automatically once the coordinator finishes Stripe setup (daily job).</p>
@@ -123,6 +145,12 @@ export default function ManagedAdmin() {
 
       {tab === 'Reports' && (
         <div className="space-y-4">
+          {d.report.waitingPayoutCents > 0 && (
+            <div className={`${cardCls} flex flex-wrap items-center gap-3`}>
+              <p className="flex-1 min-w-56 text-sm text-slate-300">{money(d.report.waitingPayoutCents)} in payouts are waiting: a coordinator has not connected Stripe, or the payout balance needs funding. Fund the balance in Stripe, then release them.</p>
+              <button className={btnCls} onClick={async () => { const r = await post('/api/managed/payments', { action: 'release', all: true }); setMsg(r.ok ? `${r.data.released} sent, ${r.data.stillWaiting} still waiting.` : String(r.data.error)); await load(); }}>Release waiting payouts</button>
+            </div>
+          )}
           <div className="grid sm:grid-cols-4 gap-3">
             {[['Invoiced', money(d.report.invoicedCents)], ['Paid to coordinators', money(d.report.paidOutCents)], ['Margin', money(d.report.marginCents)], ['Payouts waiting', money(d.report.waitingPayoutCents)]].map(([k, v]) => <div key={k} className={cardCls}><p className="text-xs text-slate-400">{k}</p><p className="text-xl font-bold text-slate-100">{v}</p></div>)}
           </div>

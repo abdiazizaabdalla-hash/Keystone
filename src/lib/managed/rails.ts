@@ -38,6 +38,10 @@ export const stripeRails: PaymentRails = {
     try {
       const { data: acct } = await supabaseServer.from('payment_accounts').select('connected_account_id, status').eq('tc_user_id', r.tcUserId).eq('provider', 'stripe_connect').maybeSingle();
       if (!acct || acct.status !== 'approved') return { ok: false, reason: 'tc_not_onboarded', message: 'The coordinator has not finished connecting Stripe.' };
+      // A transfer is paid from the platform's available Stripe balance. If it is short, wait instead of failing: an administrator funds the balance and the payout is released.
+      const bal = await stripe.balance.retrieve();
+      const available = bal.available.filter((b) => b.currency === 'usd').reduce((n, b) => n + b.amount, 0);
+      if (available < r.amountCents) return { ok: false, reason: 'platform_balance_low', message: 'Waiting for the payout balance to be funded.' };
       const t = await stripe.transfers.create({ amount: r.amountCents, currency: 'usd', destination: acct.connected_account_id as string, transfer_group: `managed:${r.requestId}`, metadata: { managed_request_id: r.requestId } }, { idempotencyKey: r.idempotencyKey });
       return { ok: true, transferId: t.id };
     } catch (e) {

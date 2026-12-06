@@ -25,12 +25,18 @@ function parse(list: string | undefined): Set<string> {
   );
 }
 
+// RelayManaged (NEXT_PUBLIC_BRAND=managed) never has these, whatever the feature list says: they belong to paying relaytc.com customers.
+const OFF_ON_MANAGED: FeatureName[] = ['automation', 'templates'];
+const managedBrand = () => process.env.NEXT_PUBLIC_BRAND === 'managed';
+
 export function isFeatureOn(name: FeatureName, list?: string): boolean {
+  if (managedBrand() && OFF_ON_MANAGED.includes(name)) return false;
   return parse(list ?? process.env.RELAY_FEATURES).has(name);
 }
 
 /** For client components: reads the NEXT_PUBLIC_ copy, which Next inlines at build time. */
 export function isFeatureOnClient(name: FeatureName): boolean {
+  if (managedBrand() && OFF_ON_MANAGED.includes(name)) return false;
   return parse(process.env.NEXT_PUBLIC_RELAY_FEATURES).has(name);
 }
 

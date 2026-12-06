@@ -6,6 +6,7 @@ import { stripeRails } from '@/lib/managed/rails';
 import { buildReport } from '@/lib/managed/report';
 import { supabaseServer as db } from '@/lib/supabase';
 import { AuthError } from '@/lib/auth';
+import { relayHistory } from '@/lib/managed/role';
 
 const cents = (v: unknown) => { const n = Math.round(Number(v)); if (!Number.isFinite(n) || n < 0 || n > 500000) throw new AuthError('Enter an amount between $0 and $5,000.', 422); return n; };
 
@@ -25,6 +26,7 @@ export async function GET(request: NextRequest) {
     assertManagedOn();
     const { isAdmin } = await getUserFromRequest(request);
     if (!isAdmin) throw new AuthError('Not found', 404);
+    const leads = await db.from('managed_leads').select('*').order('created_at', { ascending: false }).limit(300);
     const [requests, coordinators, ledger, audit, loads, pricing] = await Promise.all([
       db.from('managed_requests').select('*').order('created_at', { ascending: false }).limit(500),
       db.from('managed_coordinators').select('*').order('applied_at', { ascending: false }),
@@ -36,12 +38,14 @@ export async function GET(request: NextRequest) {
     const ids = [...new Set((coordinators.data || []).map((c) => c.user_id as string))];
     const names: Record<string, { email: string | null; name: string | null }> = {};
     for (const id of ids) { const { data } = await db.auth.admin.getUserById(id); names[id] = { email: data.user?.email ?? null, name: (data.user?.user_metadata?.full_name as string | undefined) ?? null }; }
+    const history: Record<string, Awaited<ReturnType<typeof relayHistory>>> = {};
+    for (const id of ids) history[id] = await relayHistory(id);
     const allLedger = await db.from('managed_ledger').select('kind, status, amount_cents').limit(5000);
     const report = buildReport(requests.data || [], allLedger.data || []);
     const payerIds = [...new Set((pricing.data || []).map((p) => p.payer_user_id as string))];
     const payers: Record<string, string | null> = {};
     for (const id of payerIds) { const { data } = await db.auth.admin.getUserById(id); payers[id] = data.user?.email ?? null; }
-    return NextResponse.json({ report, pricing: (pricing.data || []).map((p) => ({ ...p, email: payers[p.payer_user_id as string] ?? null })), requests: requests.data || [], coordinators: (coordinators.data || []).map((c) => ({ ...c, ...names[c.user_id], load: loads[c.user_id] ?? 0 })), ledger: ledger.data || [], audit: audit.data || [] });
+    return NextResponse.json({ leads: leads.data || [], report, pricing: (pricing.data || []).map((p) => ({ ...p, email: payers[p.payer_user_id as string] ?? null })), requests: requests.data || [], coordinators: (coordinators.data || []).map((c) => ({ ...c, ...names[c.user_id], relay: history[c.user_id], load: loads[c.user_id] ?? 0 })), ledger: ledger.data || [], audit: audit.data || [] });
   } catch (e) { return fail(e, 'admin list'); }
 }
 
@@ -58,6 +62,7 @@ export async function POST(request: NextRequest) {
       case 'reoffer': await db.from('managed_offers').delete().eq('request_id', b.requestId).neq('status', 'offered'); await db.from('managed_requests').update({ status: 'submitted' }).eq('id', b.requestId).is('tc_user_id', null); await offerRound(String(b.requestId)); break;
       case 'pricing': await setPricing(who, String(b.requestId), { feeCents: cents(b.feeCents), payoutCents: cents(b.payoutCents), retentionCents: cents(b.retentionCents ?? 0) }); break;
       case 'payer_pricing': await setPayerPricing(who, await payerId(b), { feeCents: cents(b.feeCents), payoutCents: cents(b.payoutCents), retentionCents: cents(b.retentionCents ?? 0) }, typeof b.note === 'string' ? b.note : null); break;
+      case 'lead_status': { if (!['new', 'contacted', 'invited', 'closed'].includes(String(b.status))) throw new AuthError('Unknown status', 422); await db.from('managed_leads').update({ status: b.status }).eq('id', String(b.leadId)); break; }
       case 'flags': await setFlags(who, String(b.requestId), { disputed: typeof b.disputed === 'boolean' ? b.disputed : undefined, paused: typeof b.paused === 'boolean' ? b.paused : undefined }); break;
       case 'cancel': await cancelRequest(who, String(b.requestId)); break;
       case 'settle': return NextResponse.json(await settleIfReady(String(b.requestId), stripeRails));

@@ -158,6 +158,16 @@ for (const [tc, agent, lines] of [
   }
 }
 
+// Careers and Contact form submissions (needs add-managed-leads.sql in the dev project)
+{
+  const { count } = await db.from('managed_leads').select('id', { count: 'exact', head: true });
+  if (!count) await db.from('managed_leads').insert([
+    { kind: 'coordinator', name: 'Priya Raman', email: 'priya@example.com', phone: '512-555-0148', data: { states: 'TX', years: '7', capacity: '6', types: 'Resale, new build', businessWebsite: 'https://priyatc.example.com', experience: 'Seven years coordinating for two Austin brokerages.' } },
+    { kind: 'coordinator', name: 'Marcus Bell', email: 'marcus@example.com', data: { states: 'TX, OK', years: '4', capacity: '4', types: 'Resale, listings', experience: 'Independent TC, mostly overflow work.' }, status: 'contacted' },
+    { kind: 'consultation', name: 'Dana Whitfield', email: 'dana@example.com', role: 'brokerage', data: { company: 'Whitfield Realty', agents: '48', message: 'Overflow files, about 10 a month.' } },
+  ]).then(({ error }) => error && warn('leads (run add-managed-leads.sql in the dev project first)', error));
+}
+
 console.log('\nDone. Every account now has data:');
 console.log('  agent@     3 files (all with Managed coordinators), documents, messages');
 console.log('  agent2@    2 files, 1 listing, 1 file ready to hand off');

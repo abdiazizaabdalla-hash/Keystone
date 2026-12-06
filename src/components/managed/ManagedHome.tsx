@@ -135,10 +135,12 @@ export default function ManagedHome() {
   const [ready, setReady] = useState(false);
   const [applying, setApplying] = useState(false);
   const [showClosed, setShowClosed] = useState(false);
+  const [me, setMe] = useState<{ role: string; name: string | null; email: string | null; relayPlan: string | null } | null>(null);
   const [a, setA] = useState({ states: '', capacity: '3', years: '', website: '', business: '', bio: '', dealTypes: ['Resale'] as string[] });
 
   const load = useCallback(async () => {
-    const [o, m] = await Promise.all([authFetch('/api/managed/offers'), authFetch('/api/managed/mine')]);
+    const [o, m, who] = await Promise.all([authFetch('/api/managed/offers'), authFetch('/api/managed/mine'), authFetch('/api/managed/me')]);
+    if (who.ok) setMe(await who.json());
     if (o.ok) { const d = await o.json(); setCoord(d.coordinator); setOffers(d.offers); }
     if (m.ok) setFiles((await m.json()).files);
     setReady(true);
@@ -162,6 +164,36 @@ export default function ManagedHome() {
   const owed = open(clientFiles).reduce((n, f) => n + f.amountCents, 0);
   const earning = open(myFiles).reduce((n, f) => n + f.amountCents, 0);
   const paid = closed(myFiles).reduce((n, f) => n + f.amountCents, 0);
+
+  const applyForm = (
+    <form className={`${cardCls} grid sm:grid-cols-2 gap-3`} onSubmit={(e) => { e.preventDefault(); run(() => post('/api/managed/apply', { ...a, capacity: Number(a.capacity), years: Number(a.years) }), 'Application received. We will review it and place you on the waitlist.'); }}>
+                <label className="text-xs text-slate-400">States you serve<input required className={inputCls} placeholder="TX, OK" value={a.states} onChange={(e) => setA({ ...a, states: e.target.value })} /></label>
+                <label className="text-xs text-slate-400">Years of experience<input required type="number" min={0} className={inputCls} value={a.years} onChange={(e) => setA({ ...a, years: e.target.value })} /></label>
+                <label className="text-xs text-slate-400">Business website<input required type="url" className={inputCls} placeholder="https://yourbusiness.com" value={a.website} onChange={(e) => setA({ ...a, website: e.target.value })} /></label>
+                <label className="text-xs text-slate-400">Files per month you can take<input required type="number" min={1} max={30} className={inputCls} value={a.capacity} onChange={(e) => setA({ ...a, capacity: e.target.value })} /></label>
+                <label className="text-xs text-slate-400 sm:col-span-2">Business name (optional)<input className={inputCls} value={a.business} onChange={(e) => setA({ ...a, business: e.target.value })} /></label>
+                <fieldset className="sm:col-span-2 flex flex-wrap gap-4 text-sm text-slate-200">{MANAGED_DEAL_TYPES.map((d) => <label key={d} className="flex items-center gap-2"><input type="checkbox" checked={a.dealTypes.includes(d)} onChange={(e) => setA({ ...a, dealTypes: e.target.checked ? [...a.dealTypes, d] : a.dealTypes.filter((x) => x !== d) })} />{d}</label>)}</fieldset>
+                <label className="text-xs text-slate-400 sm:col-span-2">About you<textarea rows={3} className={inputCls} value={a.bio} onChange={(e) => setA({ ...a, bio: e.target.value })} /></label>
+                <div className="sm:col-span-2"><button className={btnCls}>Submit application</button></div>
+              </form>
+  );
+  // A Relay account that has not applied (usually a Relay TC customer): the whole screen is the invitation to apply.
+  if (me?.role === 'visitor' || (!coord && me?.role === 'coordinator')) {
+    return (
+      <div className="max-w-3xl mx-auto space-y-6">
+        <header>
+          <p className="text-xs font-semibold tracking-wide uppercase text-blue-400">RelayManaged coordinator network</p>
+          <h1 className="text-3xl font-bold text-slate-100 mt-1">Take managed files from brokerages and agents</h1>
+          <p className="text-sm text-slate-300 mt-2 max-w-2xl">You are signed in with your Relay account{me?.email ? ` (${me.email})` : ''}. Apply once and we review it by hand. If you are approved, accepted files appear in the same file screens you already use, and you are paid per file through Stripe after closing.</p>
+        </header>
+        <ul className="grid sm:grid-cols-3 gap-3 text-sm">
+          {[['Same login', 'Your Relay email and password work here. No second account.'], ['Same workspace', 'Documents, e-sign, checklist and messages, exactly as on Relay.'], ['Paid per file', 'A flat payout per closed file, sent through Stripe.']].map(([t, b]) => <li key={t} className={cardCls}><p className="font-semibold text-slate-100">{t}</p><p className="text-slate-400 mt-1">{b}</p></li>)}
+        </ul>
+        {msg && <p role="status" className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-4 py-3 text-sm text-blue-200">{msg}</p>}
+        {applyForm}
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-5xl mx-auto p-4 sm:p-8 space-y-8">
@@ -209,23 +241,12 @@ export default function ManagedHome() {
         <div className="grid md:grid-cols-2 gap-3">{open(clientFiles).map((f) => <FileTile key={f.id} f={f} who="client" />)}</div>
       </section>
 
-      <section aria-label="Coordinator work">
+      {(me?.role !== 'client') && <section aria-label="Coordinator work">
         <h2 className="text-lg font-bold text-slate-100 mb-3">Coordinator work</h2>
         {!coord && !applying && (
           <div className={cardCls}><p className="text-sm text-slate-300 max-w-2xl">Independent coordinators receive managed files from brokerages and agents. You work them in the same file screens as your own deals, and you are paid per file after closing.</p><button className={`${btnCls} mt-3`} onClick={() => setApplying(true)}>Apply as a coordinator</button></div>
         )}
-        {!coord && applying && (
-          <form className={`${cardCls} grid sm:grid-cols-2 gap-3`} onSubmit={(e) => { e.preventDefault(); run(() => post('/api/managed/apply', { ...a, capacity: Number(a.capacity), years: Number(a.years) }), 'Application received. We will review it and place you on the waitlist.'); }}>
-            <label className="text-xs text-slate-400">States you serve<input required className={inputCls} placeholder="TX, OK" value={a.states} onChange={(e) => setA({ ...a, states: e.target.value })} /></label>
-            <label className="text-xs text-slate-400">Years of experience<input required type="number" min={0} className={inputCls} value={a.years} onChange={(e) => setA({ ...a, years: e.target.value })} /></label>
-            <label className="text-xs text-slate-400">Business website<input required type="url" className={inputCls} placeholder="https://yourbusiness.com" value={a.website} onChange={(e) => setA({ ...a, website: e.target.value })} /></label>
-            <label className="text-xs text-slate-400">Files per month you can take<input required type="number" min={1} max={30} className={inputCls} value={a.capacity} onChange={(e) => setA({ ...a, capacity: e.target.value })} /></label>
-            <label className="text-xs text-slate-400 sm:col-span-2">Business name (optional)<input className={inputCls} value={a.business} onChange={(e) => setA({ ...a, business: e.target.value })} /></label>
-            <fieldset className="sm:col-span-2 flex flex-wrap gap-4 text-sm text-slate-200">{MANAGED_DEAL_TYPES.map((d) => <label key={d} className="flex items-center gap-2"><input type="checkbox" checked={a.dealTypes.includes(d)} onChange={(e) => setA({ ...a, dealTypes: e.target.checked ? [...a.dealTypes, d] : a.dealTypes.filter((x) => x !== d) })} />{d}</label>)}</fieldset>
-            <label className="text-xs text-slate-400 sm:col-span-2">About you<textarea rows={3} className={inputCls} value={a.bio} onChange={(e) => setA({ ...a, bio: e.target.value })} /></label>
-            <div className="sm:col-span-2"><button className={btnCls}>Submit application</button></div>
-          </form>
-        )}
+        {!coord && applying && applyForm}
         {coord && !isCoordinator && (
           <div className={cardCls}>
             <ol className="grid grid-cols-3 gap-2 mb-3">{TRACK.map((t, i) => <li key={t}><div className={`h-1.5 rounded-full mb-1 ${i <= step ? 'bg-blue-500' : 'bg-slate-300/50'}`} /><span className={`text-xs ${i === step ? 'text-slate-100 font-semibold' : 'text-slate-500'}`}>{t}</span></li>)}</ol>
@@ -242,7 +263,7 @@ export default function ManagedHome() {
               : <div className="grid md:grid-cols-2 gap-3">{open(myFiles).map((f) => <FileTile key={f.id} f={f} who="coordinator" />)}</div>}
           </>
         )}
-      </section>
+      </section>}
 
       {closed([...clientFiles, ...myFiles]).length > 0 && (
         <section aria-label="History">

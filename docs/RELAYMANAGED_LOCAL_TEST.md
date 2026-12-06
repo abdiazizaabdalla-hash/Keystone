@@ -61,3 +61,5 @@ admin@, broker@, agent@ (on the broker's roster), agent2@ (independent), tc1@ an
 After `npm run seed:managed-dev` (accounts), run `npm run seed:managed-demo` to fill every account with files, a listing, checklists, documents, messages and Managed requests in every stage. Add `-- --reset` to rebuild it. It only runs against relaymanaged-dev (the start check refuses anything else).
 
 Also required in `.env.local`: `STRIPE_SECRET_KEY=sk_test_placeholder_not_a_real_key` (any `sk_test_` value; never a live key).
+
+Also run `add-managed-leads.sql` once in the dev project's SQL Editor (Careers and Contact submissions), before `seed:managed-demo`.

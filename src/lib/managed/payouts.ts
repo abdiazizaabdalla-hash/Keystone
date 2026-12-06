@@ -4,7 +4,7 @@
 export interface PayoutRequest { requestId: string; tcUserId: string; amountCents: number; idempotencyKey: string }
 export type PayoutResult =
   | { ok: true; transferId: string }
-  | { ok: false; reason: 'tc_not_onboarded' | 'stripe_error'; message: string };
+  | { ok: false; reason: 'tc_not_onboarded' | 'platform_balance_low' | 'stripe_error'; message: string };
 
 export interface InvoiceRequest { requestId: string; payerUserId: string; description: string; amountCents: number; idempotencyKey: string }
 export type InvoiceResult = { ok: true; invoiceId: string } | { ok: false; message: string };
@@ -26,6 +26,7 @@ export async function runSettlement(rails: PaymentRails, plan: { payoutCents: nu
   if (!inv.ok) return { status: 'failed', message: inv.message };
   const pay = await rails.payCoordinator({ requestId: ctx.requestId, tcUserId: ctx.tcUserId, amountCents: plan.payoutCents, idempotencyKey: plan.idempotency.payout });
   if (pay.ok) return { status: 'settled', transferId: pay.transferId, invoiceId: inv.invoiceId };
-  if (pay.reason === 'tc_not_onboarded') return { status: 'payout_waiting', reason: pay.message, invoiceId: inv.invoiceId };
+  // Not an error: the payout waits (coordinator has not connected Stripe, or the platform balance has not been funded yet) and the file still closes.
+  if (pay.reason === 'tc_not_onboarded' || pay.reason === 'platform_balance_low') return { status: 'payout_waiting', reason: pay.message, invoiceId: inv.invoiceId };
   return { status: 'failed', message: pay.message };
 }

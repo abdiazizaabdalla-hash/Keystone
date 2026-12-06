@@ -414,7 +414,7 @@ export async function releaseWaitingPayouts(rails: PaymentRails, tcUserId?: stri
       await audit('system', 'payout.released', r.number as string, res.transferId);
       await notifyManaged(r.tc_user_id as string, null, 'invoice', `${r.number}: your ${CENTS(row.amount_cents as number)} payout is on its way to your Stripe account.`, '/dashboard/managed/payments');
       released += 1;
-    } else if (res.reason === 'tc_not_onboarded') stillWaiting += 1;
+    } else if (res.reason === 'tc_not_onboarded' || res.reason === 'platform_balance_low') stillWaiting += 1;
     else { failed += 1; await db.from('managed_ledger').update({ message: res.message.slice(0, 300) }).eq('id', row.id); }
   }
   return { released, stillWaiting, failed };
