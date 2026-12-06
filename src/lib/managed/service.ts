@@ -1,3 +1,4 @@
+import { parseStates } from './states';
 import { supabaseServer as db } from '../supabase';
 import { AuthError } from '../auth';
 import { addInvitingAgentForCoordinator, addInvitingAgentForListing } from '../coordinatorOnboarding';
@@ -389,7 +390,7 @@ export async function cancelRequest(label: string, requestId: string) {
 
 // ---------- applications ----------
 export async function applyAsCoordinator(user: Person, a: { states: string[]; dealTypes: string[]; capacity: number; years: number; website: string; business: string; bio: string }) {
-  const states = a.states.map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z]{2}$/.test(s));
+  const states = parseStates(a.states);
   if (!states.length) throw new AuthError('Enter at least one state, like TX.', 422);
   if (!(a.capacity >= 1 && a.capacity <= 30)) throw new AuthError('Monthly capacity must be between 1 and 30.', 422);
   if (!a.website.trim()) throw new AuthError('Add a link to your business website.', 422);

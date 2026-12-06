@@ -13,13 +13,14 @@ nextEnv.loadEnvConfig(process.cwd(), true);
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const password = process.env.LOCAL_DEMO_PASSWORD || 'LocalManaged-2026!';
 
+const ALL_STATES = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY'];
 const ACCOUNTS = [
   { key: 'admin', label: 'Platform admin (Managed admin tab)', email: 'admin@managed.local', name: 'Ada Admin', app: { is_admin: true, plan: 'team' } },
   { key: 'broker', label: 'Brokerage owner / broker (pays for hand-offs)', email: 'broker@managed.local', name: 'Bea Broker', app: { plan: 'team' } },
   { key: 'agent', label: 'Agent with a workspace (broker roster)', email: 'agent@managed.local', name: 'Avery Agent', app: { role: 'agent', account_type: 'agent', agent_workspace: true, plan: 'pro' } },
   { key: 'agent2', label: 'Independent agent (pays for own hand-offs)', email: 'agent2@managed.local', name: 'Indy Agent', app: { role: 'agent', account_type: 'agent', agent_workspace: true, plan: 'pro' } },
-  { key: 'tc1', label: 'Managed coordinator, ACTIVE (TX/OK, Resale + New build)', email: 'tc1@managed.local', name: 'Tess Coordinator', app: { plan: 'pro' }, tc: { status: 'active', available: true, states: ['TX', 'OK'], deal_types: ['Resale', 'New build'], monthly_capacity: 5, years_experience: 6, business_name: 'Tess Transactions LLC' } },
-  { key: 'tc2', label: 'Managed coordinator, ACTIVE (TX, Resale + Land)', email: 'tc2@managed.local', name: 'Theo Coordinator', app: { plan: 'pro' }, tc: { status: 'active', available: true, states: ['TX'], deal_types: ['Resale', 'Land'], monthly_capacity: 5, years_experience: 3, business_name: 'Theo Closings' } },
+  { key: 'tc1', label: 'Managed coordinator, ACTIVE (every state, every deal type)', email: 'tc1@managed.local', name: 'Tess Coordinator', app: { plan: 'pro' }, tc: { status: 'active', available: true, states: ALL_STATES, deal_types: [], monthly_capacity: 8, years_experience: 6, business_name: 'Tess Transactions LLC' } },
+  { key: 'tc2', label: 'Managed coordinator, ACTIVE (every state, every deal type)', email: 'tc2@managed.local', name: 'Theo Coordinator', app: { plan: 'pro' }, tc: { status: 'active', available: true, states: ALL_STATES, deal_types: [], monthly_capacity: 8, years_experience: 3, business_name: 'Theo Closings' } },
   { key: 'tc3', label: 'Coordinator who APPLIED (waiting for admin approval)', email: 'tc3@managed.local', name: 'Tina Applicant', app: { plan: 'pro' }, tc: { status: 'applied', available: false, states: ['TX'], deal_types: ['Resale'], monthly_capacity: 3, years_experience: 2, business_name: 'Tina TC' } },
 ];
 

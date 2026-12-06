@@ -5,7 +5,7 @@ import { authFetch } from '@/lib/authClient';
 import { STAGES, stageIndex } from '@/lib/managed/journey';
 import { STATUS_LABEL, money } from './shared';
 
-interface F { id: string; number: string; kind: string; transactionId: string | null; listingId: string | null; address: string | null; city: string; state: string; status: string; role: string; clientEmail?: string | null; hasCoordinator: boolean; setupApproved?: boolean; amountCents: number }
+interface F { id: string; number: string; kind: string; transactionId: string | null; listingId: string | null; address: string | null; city: string; state: string; status: string; role: string; clientEmail?: string | null; clientId?: string | null; hasCoordinator: boolean; setupApproved?: boolean; amountCents: number }
 
 /** On a coordinator's Agents page (RelayManaged only): the managed files shared with this agent, and a way to invite an agent who is not on RelayManaged yet. */
 export default function AgentManagedFiles({ name, email }: { name: string; email: string | null }) {
@@ -20,7 +20,7 @@ export default function AgentManagedFiles({ name, email }: { name: string; email
   const invite = email ? `mailto:${email}?subject=${encodeURIComponent('Hand your files to RelayManaged')}&body=${encodeURIComponent(`Hi ${name.split(' ')[0] || ''},\n\nI now take overflow and managed files through RelayManaged. You can hand a file off, keep your own workspace, and see every step. Sign in with your Relay login at https://relaymanaged.com.\n\nThanks`)}` : null;
   return (
     <div className="mt-4 rounded-xl border border-white/10 p-4">
-      <p className="text-sm font-semibold text-slate-100">RelayManaged files with {name.split(' ')[0] || 'this agent'}</p>
+      <div className="flex items-center justify-between gap-3"><p className="text-sm font-semibold text-slate-100">RelayManaged files with {name.split(' ')[0] || 'this agent'}</p>{mine[0]?.clientId && <Link href={`/dashboard/managed/clients/${mine[0].clientId}`} className="text-sm font-semibold text-[#2563eb]">View agent profile</Link>}</div>
       {mine.length === 0 ? (
         <p className="text-sm text-slate-400 mt-1">No managed files together yet.{invite && <> <a href={invite} className="font-semibold text-blue-400 hover:underline">Invite {name.split(' ')[0] || 'them'} to RelayManaged</a> so they can hand you files.</>}</p>
       ) : (

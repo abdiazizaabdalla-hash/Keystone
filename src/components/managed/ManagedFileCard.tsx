@@ -11,7 +11,7 @@ import { Avatar } from './CoordinatorProfile';
 import { experienceLabel } from '@/lib/managed/coordinatorProfile';
 import { STATUS_LABEL, btnCls, btnLine, cardCls, inputCls, money, post } from './shared';
 
-interface Detail { coordinator?: { id: string; name: string; photoUrl: string | null; years: number } | null; id: string; number: string; status: string; hasFile?: boolean; setupApprovedAt?: string | null; canApprove?: boolean; role: 'coordinator' | 'client'; closing: { state: string; confirmations: { party: string; at: string; auto?: boolean }[]; autoConfirmOn: string | null }; amounts: { feeCents?: number; payoutCents?: number } }
+interface Detail { client?: { id: string; name: string } | null; coordinator?: { id: string; name: string; photoUrl: string | null; years: number } | null; id: string; number: string; status: string; hasFile?: boolean; setupApprovedAt?: string | null; canApprove?: boolean; role: 'coordinator' | 'client'; closing: { state: string; confirmations: { party: string; at: string; auto?: boolean }[]; autoConfirmOn: string | null }; amounts: { feeCents?: number; payoutCents?: number } }
 
 // On a transaction or listing screen: the managed-service status, closing confirmation for both sides, and (for the owner) the hand-off.
 export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDate, address }: { kind: 'transaction' | 'listing'; fileId: string; canHandOff: boolean; defaultKeyDate?: string | null; address?: string | null }) {
@@ -21,6 +21,7 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [hadAny, setHadAny] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(() => { try { return new URLSearchParams(window.location.search).get('review') === '1'; } catch { return false; } });
   const triedAuto = useRef(false);
   const [f, setF] = useState(() => { const cs = cityStateFrom(address); return { city: cs.city, state: cs.state || 'TX', dealType: 'Resale', side: '', keyDate: defaultKeyDate || '' }; });
 
@@ -84,6 +85,7 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
   );
 
   const mine = detail.role;
+  const reviewing = mine === 'coordinator' && reviewOpen && ['assigned', 'in_progress'].includes(detail.status);
   const done = detail.closing.confirmations.some((c) => c.party === mine);
   const state = detail.closing.state;
   const canConfirm = ['assigned', 'in_progress', 'awaiting_confirmation'].includes(detail.status) && !done && !(mine === 'client' && state === 'open');
@@ -93,6 +95,19 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
         <div><h2 className="text-lg font-bold text-slate-100">RelayManaged · {detail.number}</h2><p className="text-sm text-slate-300">{STATUS_LABEL[detail.status] ?? detail.status}</p></div>
         <p className="text-sm text-slate-400">{mine === 'coordinator' ? `Your payout ${money(detail.amounts.payoutCents)}` : `Fee ${money(detail.amounts.feeCents)}, billed at closing`}</p>
       </div>
+      {mine === 'coordinator' && detail.client && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 p-3">
+          <div className="flex items-center gap-3 min-w-0"><Avatar name={detail.client.name} size={36} /><p className="text-sm text-slate-300 truncate">Handed off by <span className="font-semibold text-slate-100">{detail.client.name}</span></p></div>
+          <Link href={`/dashboard/managed/clients/${detail.client.id}`} className={btnLine}>View agent profile</Link>
+        </div>
+      )}
+      {reviewing && (
+        <div className="mt-4 rounded-2xl border-2 border-[#2563eb] bg-blue-50/60 p-4" role="status">
+          <p className="text-sm font-bold text-slate-100">You are on this file. Start here:</p>
+          <ol className="text-sm text-slate-300 mt-2 space-y-1 list-decimal list-inside"><li>Read the contract in Documents and check the details above.</li><li>Check the key dates (earnest money, inspection, closing) and fix anything that is wrong.</li><li>Add them to your calendar so nothing is missed.</li></ol>
+          <div className="mt-3 flex flex-wrap gap-2"><Link href="/dashboard/calendar" className={btnCls}>Add dates to my calendar</Link><button className={btnLine} onClick={() => setReviewOpen(false)}>Got it</button></div>
+        </div>
+      )}
       {mine === 'client' && detail.coordinator && (
         <div className="mt-4 flex items-start gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-50/60 p-4">
           <span aria-hidden className="text-emerald-600 text-xl leading-none mt-1">✓</span>

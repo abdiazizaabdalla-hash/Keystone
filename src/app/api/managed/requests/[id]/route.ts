@@ -22,13 +22,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const confs = await confirmations(r.id);
     const coordinator = confs.find((c) => c.party === 'coordinator');
     const role = r.tc_user_id === user.id ? 'coordinator' : 'client';
+    let clientInfo: { id: string; name: string } | null = null;
+    if (role === 'coordinator') { const { data: cu } = await supabaseServer.auth.admin.getUserById(r.requested_by); clientInfo = { id: r.requested_by, name: coordinatorName(cu.user) }; }
     let coordinatorInfo: { id: string; name: string; photoUrl: string | null; years: number } | null = null;
     if (role === 'client' && r.tc_user_id) {
       const [{ data: c }, { data: tu }] = await Promise.all([supabaseServer.from('managed_coordinators').select('*').eq('user_id', r.tc_user_id).maybeSingle(), supabaseServer.auth.admin.getUserById(r.tc_user_id)]);
       coordinatorInfo = { id: r.tc_user_id, name: coordinatorName(tu.user), photoUrl: (c?.photo_url as string | null) ?? null, years: c?.years_experience ?? 0 };
     }
     return NextResponse.json({
-      coordinator: coordinatorInfo, id: r.id, number: r.number, status: r.status, kind: r.kind, transactionId: r.transaction_id, listingId: r.listing_id, role, hasFile: Boolean(r.transaction_id || r.listing_id), setupApprovedAt: r.setup_approved_at ?? null, canApprove: [r.requested_by, r.payer_user_id].includes(user.id),
+      coordinator: coordinatorInfo, client: clientInfo, id: r.id, number: r.number, status: r.status, kind: r.kind, transactionId: r.transaction_id, listingId: r.listing_id, role, hasFile: Boolean(r.transaction_id || r.listing_id), setupApprovedAt: r.setup_approved_at ?? null, canApprove: [r.requested_by, r.payer_user_id].includes(user.id),
       closing: { state: closingState(confs, { disputed: r.disputed }), confirmations: confs, autoConfirmOn: coordinator ? autoConfirmDay(coordinator.at) : null },
       amounts: role === 'coordinator' ? { payoutCents: r.payout_cents } : { feeCents: r.fee_cents },
     });

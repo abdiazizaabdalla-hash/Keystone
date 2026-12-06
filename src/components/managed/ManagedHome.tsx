@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { authFetch } from '@/lib/authClient';
 import { isFeatureOnClient } from '@/lib/features';
@@ -82,7 +83,7 @@ function StartPanel({ sentTx, sentLs }: { sentTx: Set<string>; sentLs: Set<strin
   return (
     <div className="space-y-4">
       <ol className="grid sm:grid-cols-3 gap-3 text-sm">
-        {[['1', 'Start the file', 'Start a transaction or a listing and upload the purchase contract or listing agreement.'], ['2', 'Send it', 'Open the file and send it to a coordinator. It takes one tap.'], ['3', 'Get matched', 'A vetted coordinator accepts, usually within hours, and joins the file.']].map(([n, t, b]) => (
+        {[['1', 'Start the file', 'Start a transaction or a listing and upload the purchase contract or listing agreement.'], ['2', 'It is sent for you', 'When you create the file it goes to a coordinator on its own, using what Relay read in your contract.'], ['3', 'Get matched', 'A vetted coordinator accepts, usually within hours, and joins the file.']].map(([n, t, b]) => (
           <li key={n} className={`${cardCls} flex gap-3`}><span className="w-7 h-7 shrink-0 rounded-full bg-[#2563eb] text-white text-sm font-bold flex items-center justify-center">{n}</span><div><p className="font-semibold text-slate-100">{t}</p><p className="text-slate-400 mt-0.5">{b}</p></div></li>
         ))}
       </ol>
@@ -92,11 +93,11 @@ function StartPanel({ sentTx, sentLs }: { sentTx: Set<string>; sentLs: Set<strin
       </div>
       {ready && ready.length > 0 && (
         <div>
-          <h3 className="text-sm font-semibold text-slate-200 mb-2">Started, ready to send</h3>
+          <h3 className="text-sm font-semibold text-slate-200 mb-2">Started, not sent yet</h3>
           <ul className="grid md:grid-cols-2 gap-3">{ready.slice(0, 6).map((f) => (
             <li key={`${f.kind}-${f.id}`} className={`${cardCls} flex items-center justify-between gap-3`}>
               <div className="min-w-0"><p className="font-semibold text-slate-100 truncate">{f.address}</p><p className="text-xs text-slate-400">{f.kind === 'listing' ? 'Listing' : 'Transaction'}{f.date ? ` · ${f.kind === 'listing' ? 'list' : 'closing'} ${f.date}` : ''}</p></div>
-              <Link href={`${f.kind === 'listing' ? `/dashboard/listings/${f.id}` : `/dashboard/transactions/${f.id}`}#send`} className="px-4 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-sm font-semibold whitespace-nowrap">Send to a coordinator</Link>
+              <Link href={`${f.kind === 'listing' ? `/dashboard/listings/${f.id}` : `/dashboard/transactions/${f.id}`}#send`} className="px-4 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-sm font-semibold whitespace-nowrap">Review and send</Link>
             </li>
           ))}</ul>
         </div>
@@ -108,16 +109,12 @@ function StartPanel({ sentTx, sentLs }: { sentTx: Set<string>; sentLs: Set<strin
 const jf = (f: FileRow) => ({ status: f.status, hasCoordinator: f.hasCoordinator, hasFile: hasFile(f), setupApproved: Boolean(f.setupApproved) });
 const toneCls: Record<string, string> = { action: 'text-blue-400 font-semibold', waiting: 'text-slate-400', done: 'text-emerald-600 font-semibold', problem: 'text-red-300 font-semibold' };
 
+// One thin segmented bar with the stage named once, instead of six labels on every tile.
 function Stepper({ index }: { index: number }) {
   return (
-    <ol className="grid grid-cols-6 gap-1 mt-3" aria-label={`Stage ${index + 1} of ${STAGES.length}: ${STAGES[index]}`}>
-      {STAGES.map((s, i) => (
-        <li key={s} className="min-w-0">
-          <div className={`h-1.5 rounded-full ${i < index ? 'bg-emerald-500' : i === index ? 'bg-blue-500' : 'bg-slate-300/50'}`} />
-          <span className={`block text-[10px] sm:text-[11px] mt-1 truncate ${i === index ? 'text-slate-100 font-semibold' : 'text-slate-500'}`}>{s}</span>
-        </li>
-      ))}
-    </ol>
+    <div className="mt-3" aria-label={`Stage ${index + 1} of ${STAGES.length}: ${STAGES[index]}`}>
+      <div className="grid grid-cols-6 gap-1">{STAGES.map((s, i) => <div key={s} className={`h-1.5 rounded-full ${i < index ? 'bg-emerald-500' : i === index ? 'bg-blue-500' : 'bg-slate-300/50'}`} />)}</div>
+    </div>
   );
 }
 
@@ -129,12 +126,15 @@ function FileTile({ f, who }: { f: FileRow; who: 'client' | 'coordinator' }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-semibold text-slate-100 truncate">{f.address || `${f.city}, ${f.state}`}</p>
-          <p className="text-xs text-slate-400 mt-0.5">{f.number} · {f.kind === 'listing' ? 'Listing' : 'Transaction'} · {f.dealType} · key date {f.keyDate}</p>
+          <p className="text-xs text-slate-400 mt-0.5 truncate">{f.kind === 'listing' ? 'Listing' : 'Transaction'} · {f.dealType} · {f.number}</p>
         </div>
-        <span className="text-xs font-semibold text-slate-200 whitespace-nowrap">{who === 'coordinator' ? 'Payout' : 'Fee'} {money(f.amountCents)}</span>
+        <span className="shrink-0 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold px-2.5 py-1">{STAGES[idx]}</span>
       </div>
       <Stepper index={idx} />
-      <p className={`text-sm mt-3 ${toneCls[step.tone]}`}>{step.label}</p>
+      <div className="flex items-center justify-between gap-3 mt-3">
+        <p className={`text-sm ${toneCls[step.tone]}`}>{step.label}</p>
+        <p className="text-xs text-slate-500 whitespace-nowrap">{who === 'coordinator' ? 'Payout' : 'Fee'} {money(f.amountCents)}</p>
+      </div>
       {STATUS_LABEL[f.status] && <p className="sr-only">{STATUS_LABEL[f.status]}</p>}
     </>
   );
@@ -146,6 +146,7 @@ function Kpi({ label, value, sub }: { label: string; value: string | number; sub
 }
 
 export default function ManagedHome() {
+  const router = useRouter();
   const [coord, setCoord] = useState<Coord | null>(null);
   const [offers, setOffers] = useState<Offer[]>([]);
   const [files, setFiles] = useState<FileRow[]>([]);
@@ -166,6 +167,14 @@ export default function ManagedHome() {
   useEffect(() => { const first = setTimeout(load, 0); const t = setInterval(load, 30000); return () => { clearTimeout(first); clearInterval(t); }; }, [load]);
 
   const run = async (fn: () => Promise<{ ok: boolean; data: Record<string, unknown> }>, success?: string) => { setMsg(null); const r = await fn(); setMsg(r.ok ? success ?? null : String(r.data.error)); await load(); return r; };
+  // Accepting takes the coordinator straight into the file, with a prompt to review it and put its dates on their calendar.
+  const accept = async (offerId: string) => {
+    const r = await run(() => post(`/api/managed/offers/${offerId}`, { action: 'accept' }), 'Accepted. The file is now in your account.');
+    if (!r.ok || typeof r.data.requestId !== 'string') return;
+    const mine = await authFetch('/api/managed/mine').then((x) => x.json()).catch(() => null);
+    const hit = (mine?.files as FileRow[] | undefined)?.find((x) => x.id === r.data.requestId);
+    if (hit && (hit.transactionId || hit.listingId)) router.push(`${fileHref(hit)}?review=1`);
+  };
   if (!ready) return <div className="p-8 text-slate-400 text-sm">Loading…</div>;
 
   const clientFiles = files.filter((f) => f.role === 'client');
@@ -185,7 +194,7 @@ export default function ManagedHome() {
 
   const applyForm = (
     <form className={`${cardCls} grid sm:grid-cols-2 gap-3`} onSubmit={(e) => { e.preventDefault(); run(() => post('/api/managed/apply', { ...a, capacity: Number(a.capacity), years: Number(a.years) }), 'Application received. We will review it and place you on the waitlist.'); }}>
-                <label className="text-xs text-slate-400">States you serve<input required className={inputCls} placeholder="TX, OK" value={a.states} onChange={(e) => setA({ ...a, states: e.target.value })} /></label>
+                <label className="text-xs text-slate-400">States you serve<input required className={inputCls} placeholder="TX, OK, or ALL for every state" value={a.states} onChange={(e) => setA({ ...a, states: e.target.value })} /></label>
                 <label className="text-xs text-slate-400">Years of experience<input required type="number" min={0} className={inputCls} value={a.years} onChange={(e) => setA({ ...a, years: e.target.value })} /></label>
                 <label className="text-xs text-slate-400">Business website<input required type="url" className={inputCls} placeholder="https://yourbusiness.com" value={a.website} onChange={(e) => setA({ ...a, website: e.target.value })} /></label>
                 <label className="text-xs text-slate-400">Files per month you can take<input required type="number" min={1} max={30} className={inputCls} value={a.capacity} onChange={(e) => setA({ ...a, capacity: e.target.value })} /></label>
@@ -237,7 +246,7 @@ export default function ManagedHome() {
             {offers.map((o) => (
               <li key={o.offerId} className={`${cardCls} flex flex-wrap items-center gap-3`}>
                 <div className="flex-1 min-w-48"><p className="text-sm font-semibold text-slate-100">New file offered in {o.city}, {o.state}</p><p className="text-xs text-slate-400">{o.dealType}{o.side ? ` · ${o.side}` : ''} · key date {o.keyDate} · payout {money(o.payoutCents)} · {timeLeft(o.expiresAt)}</p></div>
-                <button className={btnCls} disabled={!coord || coord.load >= coord.capacity || !coord.available} onClick={() => run(() => post(`/api/managed/offers/${o.offerId}`, { action: 'accept' }), 'Accepted. The file is now in your account.')}>Accept</button>
+                <button className={btnCls} disabled={!coord || coord.load >= coord.capacity || !coord.available} onClick={() => accept(o.offerId)}>Accept</button>
                 <button className={btnLine} onClick={() => run(() => post(`/api/managed/offers/${o.offerId}`, { action: 'decline' }))}>Pass</button>
               </li>
             ))}

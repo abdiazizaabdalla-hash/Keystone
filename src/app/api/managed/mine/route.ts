@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
   try {
     assertManagedOn();
     const { user } = await getUserFromRequest(request);
-    const { data } = await db.from('managed_requests').select('id, number, kind, transaction_id, listing_id, city, state, deal_type, key_date, status, tc_user_id, requested_by, payer_user_id, fee_cents, payout_cents, setup_approved_at, created_at').or(`requested_by.eq.${user.id},payer_user_id.eq.${user.id},tc_user_id.eq.${user.id}`).order('created_at', { ascending: false }).limit(200);
+    const { data } = await db.from('managed_requests').select('id, number, requested_by, kind, transaction_id, listing_id, city, state, deal_type, key_date, status, tc_user_id, requested_by, payer_user_id, fee_cents, payout_cents, setup_approved_at, created_at').or(`requested_by.eq.${user.id},payer_user_id.eq.${user.id},tc_user_id.eq.${user.id}`).order('created_at', { ascending: false }).limit(200);
     const rows = data || [];
     // The address is shown once a file exists (the client owns it; the coordinator was added to it).
     const txIds = rows.map((r) => r.transaction_id).filter(Boolean) as string[];
@@ -22,6 +22,6 @@ export async function GET(request: NextRequest) {
     const requesterIds = [...new Set(rows.filter((r) => r.tc_user_id === user.id).map((r) => r.requested_by as string))];
     const clientEmail = new Map<string, string | null>();
     for (const id of requesterIds) { const { data: u } = await db.auth.admin.getUserById(id); clientEmail.set(id, u.user?.email?.toLowerCase() ?? null); }
-    return NextResponse.json({ files: rows.map((r) => { const asTc = r.tc_user_id === user.id; return { id: r.id, number: r.number, kind: r.kind, transactionId: r.transaction_id, listingId: r.listing_id, address: addr.get((r.transaction_id || r.listing_id) as string) ?? null, city: r.city, state: r.state, dealType: r.deal_type, keyDate: r.key_date, status: r.status, role: asTc ? 'coordinator' : 'client', amountCents: asTc ? r.payout_cents : r.fee_cents, clientEmail: asTc ? clientEmail.get(r.requested_by as string) ?? null : null, hasCoordinator: Boolean(r.tc_user_id), setupApproved: Boolean(r.setup_approved_at) }; }) });
+    return NextResponse.json({ files: rows.map((r) => { const asTc = r.tc_user_id === user.id; return { id: r.id, number: r.number, kind: r.kind, transactionId: r.transaction_id, listingId: r.listing_id, address: addr.get((r.transaction_id || r.listing_id) as string) ?? null, city: r.city, state: r.state, dealType: r.deal_type, keyDate: r.key_date, status: r.status, role: asTc ? 'coordinator' : 'client', amountCents: asTc ? r.payout_cents : r.fee_cents, clientEmail: asTc ? clientEmail.get(r.requested_by as string) ?? null : null, clientId: asTc ? r.requested_by : null, hasCoordinator: Boolean(r.tc_user_id), setupApproved: Boolean(r.setup_approved_at) }; }) });
   } catch (e) { return fail(e, 'mine'); }
 }
