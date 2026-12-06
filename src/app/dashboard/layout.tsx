@@ -545,6 +545,7 @@ export default function DashboardLayout({
       // A coordinator keeps a list of the agents they serve (the clients on their managed files), with each agent's details and messages.
       ...(managedRole?.role === 'coordinator' ? [{ href: '/dashboard/agents', label: 'Agents' }, { href: '/dashboard/managed/relay', label: 'Run on Relay' }] : []),
       { href: '/dashboard/managed/payments', label: 'Payments' },
+      { href: '/dashboard/managed/profile', label: 'Profile' },
       ...(isAdmin && isFeatureOnClient('managed') ? [{ href: '/dashboard/admin/managed', label: 'Operations' }] : []),
     ];
     return (

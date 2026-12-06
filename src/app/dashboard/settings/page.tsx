@@ -1,5 +1,6 @@
 'use client';
 
+import { isManagedBrand } from '@/lib/brand';
 import LogoSettingsCard from '@/components/LogoSettingsCard';
 import MoneyInput from '@/components/MoneyInput';
 import { readPersona } from '@/lib/persona';
@@ -57,7 +58,7 @@ function SettingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const stripeReturnStatus = searchParams.get('stripe');
-  const [tab, setTab] = useState<SettingsTab>(() => initialTab(searchParams));
+  const [tabRaw, setTab] = useState<SettingsTab>(() => initialTab(searchParams));
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -99,7 +100,12 @@ function SettingsContent() {
       live = false;
     };
   }, [isAgentAcct]);
-  const hideFeeBlocks = brokerOwner === true || isAgentAcct;
+  const hideFeeBlocks = brokerOwner === true || isAgentAcct || isManagedBrand;
+  // RelayManaged: settings are specific to the kind of account. Agents and brokerages only connect a calendar. Coordinators also keep
+  // their checklist rules (customizable). No fee defaults, invoicing or "getting paid by agents": a coordinator is paid through RelayManaged.
+  const managedAgentish = isManagedBrand && (isAgentAcct || brokerOwner === true);
+  const tabs = isManagedBrand ? TAB_INFO.filter((t) => t.id === 'connections' || (t.id === 'workflow' && !managedAgentish)) : TAB_INFO;
+  const tab: SettingsTab = tabs.some((t) => t.id === tabRaw) ? tabRaw : tabs[0].id;
   // Automation is a Pro capability (tiers.ts): a Basic agent's server refuses these settings, so do not show them.
   const { level: agentLevel } = useAgentAccess();
   const hideDueWorkflow = brokerOwner === true || (isAgentAcct && inBrokerage) || agentLevel === 'basic';
@@ -529,7 +535,7 @@ function SettingsContent() {
         aria-label="Settings sections"
         className="mb-6 flex gap-2 overflow-x-auto md:mb-0 md:w-60 md:shrink-0 md:flex-col md:overflow-visible md:sticky md:top-6"
       >
-        {TAB_INFO.map((t) => {
+        {tabs.map((t) => {
           const active = tab === t.id;
           return (
             <button

@@ -17,7 +17,7 @@ function AuthContent() {
 
   const [isSignUp, setIsSignUp] = useState(searchParams.get('mode') === 'signup' || !!plan);
   const [fullName, setFullName] = useState('');
-  const [accountType, setAccountType] = useState<'agent' | 'tc'>(AGENT_SELF_SERVE_PUBLIC && searchParams.get('as') === 'agent' ? 'agent' : 'tc');
+  const [accountType, setAccountType] = useState<'agent' | 'tc'>(isManagedBrand ? (searchParams.get('as') === 'tc' ? 'tc' : 'agent') : AGENT_SELF_SERVE_PUBLIC && searchParams.get('as') === 'agent' ? 'agent' : 'tc');
   const [email, setEmail] = useState(searchParams.get('email') || '');
   const [password, setPassword] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -80,7 +80,7 @@ function AuthContent() {
           // get set up, carrying along whatever plan they arrived with from
           // the pricing page.
           track('signup_completed', { plan: plan || 'none' });
-          router.push(plan ? `/onboarding?plan=${plan}` : '/onboarding');
+          router.push(isManagedBrand ? '/dashboard/managed?welcome=1' : plan ? `/onboarding?plan=${plan}` : '/onboarding');
         } else {
           router.push(isManagedBrand ? '/dashboard/managed' : '/dashboard');
         }
@@ -218,13 +218,13 @@ function AuthContent() {
                   </form>
                 ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
-                  {isSignUp && AGENT_SELF_SERVE_PUBLIC && (
+                  {isSignUp && (AGENT_SELF_SERVE_PUBLIC || isManagedBrand) && (
                     <div>
                       <span className="text-sm text-slate-400 block mb-2">I am a</span>
                       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Account type">
                         {([
-                          { id: 'agent', label: 'Real estate agent' },
-                          { id: 'tc', label: 'Transaction coordinator' },
+                          { id: 'agent', label: isManagedBrand ? 'Agent or brokerage' : 'Real estate agent' },
+                          { id: 'tc', label: isManagedBrand ? 'Coordinator' : 'Transaction coordinator' },
                         ] as const).map((o) => (
                           <button
                             key={o.id}
@@ -242,6 +242,9 @@ function AuthContent() {
                           </button>
                         ))}
                       </div>
+                      {isManagedBrand && (
+                        <p className="mt-2 text-xs text-slate-400">{accountType === 'agent' ? 'You hand files to vetted coordinators and pay only when a file closes.' : 'You apply, we review you by hand, and approved coordinators receive files and are paid per close.'}</p>
+                      )}
                     </div>
                   )}
 

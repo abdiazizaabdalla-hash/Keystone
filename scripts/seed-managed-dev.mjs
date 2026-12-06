@@ -32,10 +32,10 @@ const lines = ['# RelayManaged local test logins (relaymanaged-dev database only
 for (const a of ACCOUNTS) {
   const found = list.users.find((u) => u.email === a.email);
   if (found) {
-    await admin.auth.admin.updateUserById(found.id, { password, email_confirm: true, app_metadata: { ...found.app_metadata, ...a.app }, user_metadata: { ...found.user_metadata, full_name: a.name } });
+    await admin.auth.admin.updateUserById(found.id, { password, email_confirm: true, app_metadata: { ...found.app_metadata, ...a.app }, user_metadata: { ...found.user_metadata, full_name: a.name, avatar_url: `/avatars/${a.key}.svg` } });
     ids[a.key] = found.id;
   } else {
-    const { data, error } = await admin.auth.admin.createUser({ email: a.email, password, email_confirm: true, app_metadata: a.app, user_metadata: { full_name: a.name } });
+    const { data, error } = await admin.auth.admin.createUser({ email: a.email, password, email_confirm: true, app_metadata: a.app, user_metadata: { full_name: a.name, avatar_url: `/avatars/${a.key}.svg` } });
     if (error) throw error;
     ids[a.key] = data.user.id;
   }
@@ -44,7 +44,7 @@ for (const a of ACCOUNTS) {
 
 for (const a of ACCOUNTS.filter((x) => x.tc)) {
   const now = new Date().toISOString();
-  const row = { user_id: ids[a.key], ...a.tc, activated_at: a.tc.status === 'active' ? now : null };
+  const row = { user_id: ids[a.key], ...a.tc, photo_url: `/avatars/${a.key}.svg`, activated_at: a.tc.status === 'active' ? now : null };
   const { error } = await admin.from('managed_coordinators').upsert(row, { onConflict: 'user_id' });
   if (error) console.warn(`Could not set up coordinator ${a.email}:`, error.message);
 }

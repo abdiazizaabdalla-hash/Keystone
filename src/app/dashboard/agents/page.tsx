@@ -452,6 +452,7 @@ function ClientAgentsPage({ hideTitle = false, embedded = false }: { hideTitle?:
                 />
               </div>
 
+              {!isManagedBrand && (
               <div className="md:col-span-2">
                 <AgentPriceList
                   transactionFee={formData.flatFee}
@@ -462,6 +463,7 @@ function ClientAgentsPage({ hideTitle = false, embedded = false }: { hideTitle?:
                   onServices={setPriceRows}
                 />
               </div>
+              )}
             </div>
 
             <div className="flex gap-3 pt-6 border-t border-slate-600">
@@ -567,9 +569,11 @@ function ClientAgentsPage({ hideTitle = false, embedded = false }: { hideTitle?:
                         </span>
                         <span className="block truncate text-xs text-slate-400">{agent.brokerage || 'No brokerage'}</span>
                       </span>
+                      {!isManagedBrand && (
                       <span className="hidden sm:inline text-sm text-slate-400">
                         ${Number(agent.flat_fee ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                       </span>
+                      )}
                       <svg className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                       </svg>
@@ -602,6 +606,8 @@ function ClientAgentsPage({ hideTitle = false, embedded = false }: { hideTitle?:
                               )}
                             </dd>
                           </div>
+                          {!isManagedBrand && (
+                          <>
                           <div>
                             <dt className="text-xs uppercase tracking-wider text-slate-500">Transaction coordination fee</dt>
                             <dd className="mt-0.5 font-semibold text-blue-400">
@@ -622,6 +628,8 @@ function ClientAgentsPage({ hideTitle = false, embedded = false }: { hideTitle?:
                               <dd className="mt-0.5 font-semibold text-blue-400">${Number(sv.amount).toLocaleString(undefined, { maximumFractionDigits: 2 })}</dd>
                             </div>
                           ))}
+                          </>
+                          )}
                         </dl>
                         {isManagedBrand && <AgentManagedFiles name={agent.name} email={agent.email || null} />}
                         <div className="mt-4 flex flex-wrap gap-2">

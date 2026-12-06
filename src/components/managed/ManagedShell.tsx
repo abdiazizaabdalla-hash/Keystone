@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import NotificationBell from '@/components/NotificationBell';
+import { authFetch } from '@/lib/authClient';
 
 export interface ShellNavItem { href: string; label: string; badge?: number }
 
@@ -21,6 +22,14 @@ export default function ManagedShell({ items, userName, roleLabel, onTour, onLog
     const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setMenu(false); };
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
+  }, []);
+  const [avatar, setAvatar] = useState('');
+  useEffect(() => {
+    let live = true;
+    const load = () => authFetch('/api/managed/profile').then((r) => r.json()).then((d) => { if (live) setAvatar(String(d.avatarUrl || '')); }).catch(() => {});
+    load();
+    window.addEventListener('managed-avatar-changed', load);
+    return () => { live = false; window.removeEventListener('managed-avatar-changed', load); };
   }, []);
   const initials = (userName || '?').split(/[\s@]+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || '?';
 
@@ -51,7 +60,10 @@ export default function ManagedShell({ items, userName, roleLabel, onTour, onLog
             <NotificationBell variant="topbar" />
             <div className="relative" ref={ref}>
               <button type="button" onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu} className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full border border-[#94a3b8] bg-white hover:bg-[#eef2f8] transition">
-                <span className="w-8 h-8 rounded-full bg-[#0f1b3d] text-white text-xs font-bold flex items-center justify-center">{initials}</span>
+                {avatar
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={avatar} alt="" className="w-8 h-8 rounded-full object-cover" />
+                  : <span className="w-8 h-8 rounded-full bg-[#0f1b3d] text-white text-xs font-bold flex items-center justify-center">{initials}</span>}
                 <span className="hidden lg:block text-left leading-tight"><span className="block text-xs font-semibold text-[#0f172a] max-w-32 truncate">{userName}</span><span className="block text-[11px] text-[#475569]">{roleLabel}</span></span>
               </button>
               {menu && (

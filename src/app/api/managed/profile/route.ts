@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
     const m = (au.user?.user_metadata || {}) as Record<string, unknown>;
     const { data: c } = await db.from('managed_coordinators').select('*').eq('user_id', user.id).maybeSingle();
     return NextResponse.json({
-      email: au.user?.email ?? '', fullName: String(m.full_name || ''), businessName: String(m.business_name || c?.business_name || ''), phone: String(m.phone || ''),
+      avatarUrl: String(m.avatar_url || c?.photo_url || ''), email: au.user?.email ?? '', fullName: String(m.full_name || ''), businessName: String(m.business_name || c?.business_name || ''), phone: String(m.phone || ''),
       coordinator: c ? { bio: c.bio ?? '', years: c.years_experience ?? 0, website: c.website ?? '', photoUrl: c.photo_url ?? '', status: c.status } : null,
     });
   } catch (e) { return fail(e, 'profile'); }

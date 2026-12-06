@@ -23,8 +23,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const { data: payoutRow } = r.tc_user_id === user.id ? await supabaseServer.from('managed_ledger').select('status, settled_at').eq('request_id', r.id).eq('kind', 'payout').maybeSingle() : { data: null };
     const coordinator = confs.find((c) => c.party === 'coordinator');
     const role = r.tc_user_id === user.id ? 'coordinator' : 'client';
-    let clientInfo: { id: string; name: string } | null = null;
-    if (role === 'coordinator') { const { data: cu } = await supabaseServer.auth.admin.getUserById(r.requested_by); clientInfo = { id: r.requested_by, name: coordinatorName(cu.user) }; }
+    let clientInfo: { id: string; name: string; photoUrl: string | null } | null = null;
+    if (role === 'coordinator') { const { data: cu } = await supabaseServer.auth.admin.getUserById(r.requested_by); clientInfo = { id: r.requested_by, name: coordinatorName(cu.user), photoUrl: String(cu.user?.user_metadata?.avatar_url || '') || null }; }
     let coordinatorInfo: { id: string; name: string; photoUrl: string | null; years: number } | null = null;
     if (role === 'client' && r.tc_user_id) {
       const [{ data: c }, { data: tu }] = await Promise.all([supabaseServer.from('managed_coordinators').select('*').eq('user_id', r.tc_user_id).maybeSingle(), supabaseServer.auth.admin.getUserById(r.tc_user_id)]);

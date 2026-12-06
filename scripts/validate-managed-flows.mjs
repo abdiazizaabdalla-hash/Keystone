@@ -90,6 +90,10 @@ ok('agent saves a business name', (await api('agent2', 'POST', '/api/managed/pro
 ok('coordinator sees that business name on the agent profile', (await api(winner, 'GET', `/api/managed/clients/${uid.agent2}`)).data.brokerage === bizName);
 ok('a link that is not https is refused', (await api('agent2', 'POST', '/api/managed/profile', { fullName: 'Indy Agent', website: 'javascript:alert(1)' })).status === 422);
 const tcBiz = `Validation Closings ${stamp % 1000}`;
+ok('coordinator can read their own capacity', (await api(winner, 'GET', '/api/managed/capacity')).status === 200);
+ok('capacity outside 1 to 30 is refused', (await api(winner, 'POST', '/api/managed/capacity', { capacity: 99 })).status === 422);
+ok('an agent has no capacity to change', (await api('agent2', 'POST', '/api/managed/capacity', { capacity: 5 })).status === 404);
+ok('a non-image upload is refused', (await api('agent2', 'POST', '/api/managed/profile/photo', {})).status === 422);
 const tcProf = await api(winner, 'GET', '/api/managed/profile');
 ok('coordinator saves a business name', (await api(winner, 'POST', '/api/managed/profile', { fullName: tcProf.data.fullName || 'Coordinator', businessName: tcBiz, years: 6, bio: 'Validation bio', website: 'https://example.com' })).status === 200);
 ok('agent sees it on the coordinator profile', (await api('agent2', 'GET', `/api/managed/coordinators/${uid[winner]}`)).data.business === tcBiz);

@@ -12,7 +12,7 @@ import { Avatar } from './CoordinatorProfile';
 import { experienceLabel } from '@/lib/managed/coordinatorProfile';
 import { STATUS_LABEL, btnCls, btnLine, cardCls, inputCls, money, post } from './shared';
 
-interface Detail { client?: { id: string; name: string } | null; coordinator?: { id: string; name: string; photoUrl: string | null; years: number } | null; id: string; number: string; status: string; hasFile?: boolean; setupApprovedAt?: string | null; canApprove?: boolean; role: 'coordinator' | 'client'; closing: { state: string; confirmations: { party: string; at: string; auto?: boolean }[]; autoConfirmOn: string | null }; amounts: { feeCents?: number; payoutCents?: number } }
+interface Detail { client?: { id: string; name: string; photoUrl?: string | null } | null; coordinator?: { id: string; name: string; photoUrl: string | null; years: number } | null; id: string; number: string; status: string; hasFile?: boolean; setupApprovedAt?: string | null; canApprove?: boolean; role: 'coordinator' | 'client'; closing: { state: string; confirmations: { party: string; at: string; auto?: boolean }[]; autoConfirmOn: string | null }; amounts: { feeCents?: number; payoutCents?: number } }
 
 // On a transaction or listing screen: the managed-service status, closing confirmation for both sides, and (for the owner) the hand-off.
 export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDate, address }: { kind: 'transaction' | 'listing'; fileId: string; canHandOff: boolean; defaultKeyDate?: string | null; address?: string | null }) {
@@ -106,7 +106,7 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
       </div>
       {mine === 'coordinator' && detail.client && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 p-3">
-          <div className="flex items-center gap-3 min-w-0"><Avatar name={detail.client.name} size={36} /><p className="text-sm text-slate-300 truncate">Handed off by <span className="font-semibold text-slate-100">{detail.client.name}</span></p></div>
+          <div className="flex items-center gap-3 min-w-0"><Avatar name={detail.client.name} photoUrl={detail.client.photoUrl} size={36} /><p className="text-sm text-slate-300 truncate">Handed off by <span className="font-semibold text-slate-100">{detail.client.name}</span></p></div>
           <Link href={`/dashboard/managed/clients/${detail.client.id}`} className={btnLine}>View agent profile</Link>
         </div>
       )}

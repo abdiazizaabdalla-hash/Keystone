@@ -1,4 +1,6 @@
 'use client';
+import SetupChecklist from './SetupChecklist';
+import CapacityControl from './CapacityControl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -281,6 +283,8 @@ export default function ManagedHome() {
         <p className="text-sm text-slate-400">Every file you hand off or work, from request to payout, in one place.</p>
       </header>
       {msg && <p role="status" className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-4 py-3 text-sm text-blue-200">{msg}</p>}
+      {me?.role === 'client' && <SetupChecklist kind="agent" hasFiles={clientFiles.length > 0} approved />}
+      {me?.role === 'coordinator' && coord && <SetupChecklist kind="coordinator" hasFiles={myFiles.length > 0} approved={isCoordinator} />}
 
       <section aria-label="Summary" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Kpi label="Active files" value={open([...clientFiles, ...myFiles]).length} sub={`${closed([...clientFiles, ...myFiles]).length} closed`} />
@@ -322,7 +326,7 @@ export default function ManagedHome() {
         {coord && isCoordinator && (
           <>
             <div className={`${cardCls} flex flex-wrap items-center justify-between gap-3 mb-4`}>
-              <p className="text-sm text-slate-300">Capacity this month <b className="text-slate-100">{coord.load} / {coord.capacity}</b> · {coord.status === 'paused' ? 'paused by RelayManaged' : coord.available ? 'taking new files' : 'not taking new files'}</p>
+              <CapacityControl status={coord.status} available={coord.available} capacity={coord.capacity} load={coord.load} onChanged={load} />
             </div>
             {myFiles.length === 0
               ? <p className={`${cardCls} text-sm text-slate-400`}>Accepted files open in your normal Transactions and Listings, with the RelayManaged journey at the top.</p>

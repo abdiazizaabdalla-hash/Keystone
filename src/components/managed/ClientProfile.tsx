@@ -5,7 +5,7 @@ import { authFetch } from '@/lib/authClient';
 import { STATUS_LABEL, cardCls } from './shared';
 import { Avatar } from './CoordinatorProfile';
 
-interface P { id: string; name: string; email: string; phone: string; brokerage: string; kind: string; since: string; filesTogether: number; closedTogether: number; files: { id: string; number: string; kind: string; label: string; dealType: string; status: string; transactionId: string | null; listingId: string | null }[] }
+interface P { id: string; name: string; photoUrl?: string | null; email: string; phone: string; brokerage: string; kind: string; since: string; filesTogether: number; closedTogether: number; files: { id: string; number: string; kind: string; label: string; dealType: string; status: string; transactionId: string | null; listingId: string | null }[] }
 
 export default function ClientProfile({ id }: { id: string }) {
   const [p, setP] = useState<P | null>(null);
@@ -23,7 +23,7 @@ export default function ClientProfile({ id }: { id: string }) {
       <Link href="/dashboard/agents" className="text-sm text-[#2563eb] font-semibold">← Back to agents</Link>
       <section className={cardCls}>
         <div className="flex items-center gap-4">
-          <Avatar name={p.name} size={72} />
+          <Avatar name={p.name} photoUrl={p.photoUrl} size={72} />
           <div className="min-w-0"><h1 className="text-2xl font-bold text-slate-100">{p.name}</h1><p className="text-sm text-slate-300">{p.kind}{p.brokerage ? ` · ${p.brokerage}` : ''}</p></div>
         </div>
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">

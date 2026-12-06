@@ -27,3 +27,16 @@ One login system shared with relaytc.com. What each person sees depends on their
 
 ## Validate
 `npm run validate:managed` runs the whole chain against the local site and prints PASS or FAIL per step.
+
+## Account setup, by account type (BUILT)
+
+- **Sign up** (`/auth?mode=signup`): "Agent or brokerage" or "Coordinator". Agents and brokerages can always sign up on Managed; coordinators sign up, then apply.
+- **Agent / brokerage first run**: setup checklist (name, phone, brokerage, photo, first file). Settings show only the calendar connection. No fee settings, no Payments setup.
+- **Coordinator first run**: apply (states, deal types, capacity, bio), admin approval, then setup checklist (profile, photo, capacity, calendar). Settings keep customizable checklist rules.
+- **Capacity**: coordinators change files per month and "taking new files" on their home page (`/api/managed/capacity`).
+- **Profile tab**: next to Payments for everyone; photo upload (png/jpeg/webp, 2 MB) stored in the `managed-avatars` bucket (created on first upload).
+- **Demo avatars**: `public/avatars/*.svg`, applied to every seeded test account by `npm run seed:managed-dev`.
+- Coordinator fees are not shown in agent profiles or on the Agents page; coordinators are paid through RelayManaged.
+
+## PLANNED
+- Brokerage-specific signup (roster invites) instead of the shared agent path.

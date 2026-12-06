@@ -6,6 +6,7 @@ import { mergeAppMetadata } from '@/lib/privileged';
 import { LEGAL_VERSION } from '@/lib/site';
 import { logAudit } from '@/lib/audit';
 import { notifyNewSignup } from '@/lib/signupNotification';
+import { isManagedBrand } from '@/lib/brand';
 import { agentSelfServeEnabled, AGENT_SELF_SERVE_OFF_MESSAGE } from '@/lib/agentSelfServe';
 
 // Local testing only: skip the confirmation email. Needs RELAY_AUTO_CONFIRM_SIGNUP=1
@@ -35,7 +36,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (accountType === 'agent' && !agentSelfServeEnabled()) {
+    // RelayManaged is built for agents and brokerages handing files off, so they can always sign up there.
+    if (accountType === 'agent' && !agentSelfServeEnabled() && !isManagedBrand) {
       return NextResponse.json({ error: AGENT_SELF_SERVE_OFF_MESSAGE }, { status: 403 });
     }
 

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { supabaseBrowser as supabase } from '@/lib/supabaseClient';
 import { saveSession } from '@/lib/authClient';
+import { isManagedBrand } from '@/lib/brand';
 
 type Status = 'working' | 'error';
 
@@ -62,7 +63,7 @@ function ConfirmContent() {
         // Clear the sensitive tokens out of the URL bar before navigating on.
         window.history.replaceState(null, '', window.location.pathname);
 
-        router.replace(plan ? `/onboarding?plan=${plan}` : '/onboarding');
+        router.replace(isManagedBrand ? '/dashboard/managed?welcome=1' : plan ? `/onboarding?plan=${plan}` : '/onboarding');
       } catch (err) {
         console.error('Error finishing email confirmation:', err);
         setStatus('error');

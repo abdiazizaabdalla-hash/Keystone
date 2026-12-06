@@ -16,7 +16,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const meta = (u.user?.user_metadata || {}) as Record<string, unknown>;
     const brokerageName = String(meta.brokerage || meta.company || meta.business_name || '').trim();
     return NextResponse.json({
-      id, name: coordinatorName(u.user), email: u.user?.email ?? '', phone: String(meta.phone || '').trim(), brokerage: brokerageName,
+      id, name: coordinatorName(u.user), photoUrl: String(meta.avatar_url || '') || null, email: u.user?.email ?? '', phone: String(meta.phone || '').trim(), brokerage: brokerageName,
       kind: reqs.some((r) => r.payer_type === 'brokerage') ? 'Brokerage' : 'Agent',
       since: reqs[reqs.length - 1].created_at, filesTogether: reqs.length, closedTogether: reqs.filter((r) => r.status === 'closed').length,
       files: reqs.slice(0, 20).map((r) => ({ id: r.id, number: r.number, kind: r.kind, label: `${r.city}, ${r.state}`, dealType: r.deal_type, status: r.status, transactionId: r.transaction_id, listingId: r.listing_id })),
