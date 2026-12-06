@@ -4,6 +4,7 @@ import AiReadTips from '@/components/AiReadTips';
 import { useAgentHasPortalAccess } from '@/lib/useAgentPortalAccess';
 import { useState, useEffect } from 'react';
 import { ManagedStartBanner, ManagedApproveBox, useManagedStart, linkManagedFile } from '@/components/managed/StartFile';
+import { AutoSendBox, useAutoSend, runAutoSend } from '@/components/managed/AutoSend';
 import { suggestFileNumber } from '@/lib/fileNumber';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -42,6 +43,8 @@ export default function NewTransactionPage() {
     return () => clearTimeout(t);
   }, []);
   const managed = useManagedStart();
+  const auto = useAutoSend();
+  const [read, setRead] = useState<{ city: string; state: string; dealCategory: string; side: string }>({ city: '', state: '', dealCategory: '', side: '' });
   const [managedOk, setManagedOk] = useState(false);
   const [createdId, setCreatedId] = useState<string | null>(null);
   const soloAgentId = isAgentAcct && agents.length > 0 ? agents[0].id : null;
@@ -317,6 +320,7 @@ export default function NewTransactionPage() {
         closingDate: f.closingDate || prev.closingDate,
         agentId: matchAgent(f.buyerAgentName) || matchAgent(f.listingAgentName) || prev.agentId,
       }));
+      setRead({ city: String(f.propertyCity || ''), state: String(f.propertyState || ''), dealCategory: String(f.dealCategory || ''), side: String(f.sideRepresented || '') });
       setContractFile(file);
       setExtractedFileName(file.name);
       setExtractedParties({
@@ -479,6 +483,12 @@ export default function NewTransactionPage() {
         if (problem) {
           try { sessionStorage.setItem('relay-automation-apply-error', problem); } catch { /* the Automation tab still shows what is applied */ }
         }
+      }
+
+      // RelayManaged: send the new file to a coordinator automatically, using what the contract told us.
+      if (created?.id && !managed.id) {
+        const out = await runAutoSend(auto, { address: formData.propertyAddress, city: read.city, state: read.state, dealCategory: read.dealCategory || formData.dealType, side: read.side, keyDate: formData.closingDate }, 'transaction', created.id);
+        if (out.note) { try { sessionStorage.setItem('rm-send-note', out.note); } catch { /* optional */ } }
       }
 
       // A RelayManaged file: link it to the request so the accepted coordinator is brought in.
@@ -918,6 +928,7 @@ export default function NewTransactionPage() {
           <div className="mt-6"><ApplyAutomations category="transaction" value={automationIds} onChange={setAutomationIds} /></div>
 
           {managed.id && <ManagedApproveBox checked={managedOk} onChange={setManagedOk} />}
+          {!managed.id && <div className="mt-6"><AutoSendBox auto={auto} kind="transaction" input={{ address: formData.propertyAddress, city: read.city, state: read.state, dealCategory: read.dealCategory || formData.dealType, side: read.side, keyDate: formData.closingDate }} /></div>}
 
           {/* Form Actions */}
           <div className="flex gap-4 pt-6 border-t border-slate-600">

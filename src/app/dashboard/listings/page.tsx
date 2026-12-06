@@ -19,6 +19,7 @@ import { useBrokerageOwner } from '@/lib/useBrokerageOwner';
 import { useAgentAccess } from '@/lib/useAgentAccess';
 import { readPersona } from '@/lib/persona';
 import InvitePersonModal, { type PickedPerson } from '@/components/InvitePersonModal';
+import { AutoSendBox, useAutoSend, runAutoSend } from '@/components/managed/AutoSend';
 import { ManagedStartBanner, ManagedApproveBox, useManagedStart, linkManagedFile } from '@/components/managed/StartFile';
 import AgentListingsList from '@/components/AgentListingsList';
 import ApplyAutomations, { applyAutomations } from '@/components/ApplyAutomations';
@@ -99,6 +100,8 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
   const [showNew, setShowNew] = useState(false);
   useEffect(() => { if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('new') === '1') setShowNew(true); }, []);
   const managed = useManagedStart();
+  const auto = useAutoSend();
+  const [read, setRead] = useState({ city: '', state: '', dealCategory: '' });
   const [managedOk, setManagedOk] = useState(false);
   const [createdId, setCreatedId] = useState<string | null>(null);
   // Arriving from RelayManaged (?managed=...): open the same new-listing form straight away.
@@ -231,6 +234,7 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
           include: true,
         }))
         .filter((p: FoundPerson) => p.name || p.email);
+      setRead({ city: String(f.propertyCity || ''), state: String(f.propertyState || ''), dealCategory: String(f.dealCategory || '') });
       const firstSeller = people.find((p) => SELLER_ROLE.test(p.role));
       // Match the listing agent against the agents already set up
       const agentPerson = people.find((p) => /listing agent|agent|realtor|salesperson/i.test(p.role) && !/broker(age)?$/i.test(p.role));
@@ -311,6 +315,10 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
         if (problem) {
           try { sessionStorage.setItem('relay-automation-apply-error', problem); } catch { /* the listing page still shows what is applied */ }
         }
+      }
+      if (!managed.id) {
+        const out = await runAutoSend(auto, { address: form.propertyAddress, city: read.city, state: read.state, dealCategory: read.dealCategory, side: 'Seller', keyDate: form.plannedListDate }, 'listing', data.id);
+        if (out.note) { try { sessionStorage.setItem('rm-send-note', out.note); } catch { /* optional */ } }
       }
       if (managed.id) { setCreatedId(data.id); await linkManagedFile(managed.id, data.id, managedOk); }
       router.push(`/dashboard/listings/${data.id}`);
@@ -586,6 +594,7 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
             )}
             <ApplyAutomations category="listing" value={automationIds} onChange={setAutomationIds} />
             {managed.id && <ManagedApproveBox checked={managedOk} onChange={setManagedOk} />}
+            {!managed.id && <AutoSendBox auto={auto} kind="listing" input={{ address: form.propertyAddress, city: read.city, state: read.state, dealCategory: read.dealCategory, side: 'Seller', keyDate: form.plannedListDate }} />}
             <div className="flex items-center gap-3 pt-1">
               <button type="submit" data-tour="listing-submit" disabled={saving || Boolean(managed.id && !managedOk)} className="px-5 py-2.5 bg-blue-500 text-white text-sm font-semibold rounded-lg disabled:opacity-50">
                 {saving ? 'Creating…' : 'Create listing'}

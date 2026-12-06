@@ -3,7 +3,7 @@ import { getCachedRead, putCachedRead } from '@/lib/aiReadCache';
 import { cacheVersion } from '@/lib/aiReadCacheCore';
 
 // Bump this whenever the tool schema or the instructions below change, so older cached reads are not reused.
-const EXTRACTION_PROMPT_VERSION = 'v1';
+const EXTRACTION_PROMPT_VERSION = 'v2';
 import { logAiUsage } from '@/lib/aiUsage';
 import { logAiFailure, type AiReadFeature } from '@/lib/aiFailures';
 
@@ -43,6 +43,29 @@ const EXTRACTION_TOOL = {
         type: 'string',
         description: 'The target/scheduled closing date as YYYY-MM-DD. Empty string if not found.',
       },
+      propertyCity: { type: 'string', description: 'The city of the property, as written in the contract. Empty string if not found.' },
+      propertyState: { type: 'string', description: 'The two-letter US state code of the property (for example TX). Empty string if not found.' },
+      dealCategory: {
+        type: 'string',
+        enum: ['Resale', 'New build', 'Commercial', 'Land', ''],
+        description: 'What kind of transaction this is: Resale (an existing home, the usual case), New build (new construction or a builder contract), Commercial, or Land (vacant lot or acreage). Empty string if you cannot tell.',
+      },
+      sideRepresented: {
+        type: 'string',
+        enum: ['Buyer', 'Seller', ''],
+        description: 'Which side the person who uploaded this probably represents, ONLY if the document makes it clear (for example only one agent is filled in). Otherwise empty string.',
+      },
+      optionPeriodEnd: {
+        type: 'string',
+        description: 'The last day of the buyer\'s option / unrestricted termination period as YYYY-MM-DD (computed from acceptanceDate if given in days). Empty string if there is none or it is not stated.',
+      },
+      optionFeeAmount: { type: 'number', description: 'The option fee amount, 0 if none or not stated.' },
+      buyerEmail: { type: 'string', description: 'The buyer\'s email if written in the contract (notice section). Empty string otherwise.' },
+      buyerPhone: { type: 'string', description: 'The buyer\'s phone if written in the contract. Empty string otherwise.' },
+      sellerEmail: { type: 'string', description: 'The seller\'s email if written in the contract. Empty string otherwise.' },
+      sellerPhone: { type: 'string', description: 'The seller\'s phone if written in the contract. Empty string otherwise.' },
+      buyerBrokerage: { type: 'string', description: 'The buyer\'s agent\'s brokerage name. Empty string if not found.' },
+      listingBrokerage: { type: 'string', description: 'The listing agent\'s brokerage name. Empty string if not found.' },
       buyerNames: { type: 'array', items: { type: 'string' }, description: 'Buyer full name(s).' },
       sellerNames: { type: 'array', items: { type: 'string' }, description: 'Seller full name(s).' },
       listingAgentName: { type: 'string', description: "The listing (seller's) agent's name, empty string if not found." },

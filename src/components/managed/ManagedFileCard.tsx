@@ -31,6 +31,7 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
     } finally { setLoaded(true); }
   }, [kind, fileId]);
   useEffect(() => { if (on) load(); }, [on, load]);
+  const [startNote] = useState(() => { try { const n = sessionStorage.getItem('rm-send-note') || ''; if (n) sessionStorage.removeItem('rm-send-note'); return n; } catch { return ''; } });
   if (!on || !loaded || (!detail && !canHandOff)) return null;
 
   const act = async (fn: () => Promise<{ ok: boolean; data: Record<string, unknown> }>, ok?: string) => {
@@ -43,8 +44,8 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
     return (
       <section id="send" className="rounded-2xl border-2 border-[#2563eb] bg-white p-5 shadow-sm" aria-label="Send to a coordinator">
         <ol className="grid grid-cols-3 gap-2 mb-4">{STEPS.map((t, i) => <li key={t}><div className={`h-1.5 rounded-full ${i === 0 ? 'bg-emerald-500' : i === 1 ? 'bg-blue-500' : 'bg-slate-300/60'}`} /><span className={`block text-xs mt-1 ${i === 1 ? 'text-slate-100 font-semibold' : 'text-slate-500'}`}>{i === 0 ? '✓ ' : `${i + 1}. `}{t}</span></li>)}</ol>
-        <h2 className="text-lg font-bold text-slate-100">Send this {kind === 'listing' ? 'listing' : 'file'} to a RelayManaged coordinator</h2>
-        <p className="text-sm text-slate-300 mb-4 max-w-2xl">Your {kind === 'listing' ? 'listing' : 'transaction'} is started. Check that the {kind === 'listing' ? 'listing agreement' : 'purchase contract'} is uploaded, confirm the details, then send it. A vetted coordinator accepts it (usually within hours) and is added here, so you see every step. Billed at closing.</p>
+        <h2 className="text-lg font-bold text-slate-100">Not sent to a coordinator yet</h2>
+        <p className="text-sm text-slate-300 mb-4 max-w-2xl">{startNote || `New files are sent automatically when they are created. This one was not, so fill in what is missing and send it. A vetted coordinator accepts it (usually within hours) and is added here. Billed at closing.`}</p>
         <div className="grid sm:grid-cols-5 gap-3">
           <label className="text-xs text-slate-400">City<input className={inputCls} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
           <label className="text-xs text-slate-400">State<input className={inputCls} maxLength={2} value={f.state} onChange={(e) => setF({ ...f, state: e.target.value.toUpperCase() })} /></label>
