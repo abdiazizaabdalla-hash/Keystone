@@ -30,7 +30,7 @@ export default function ClosedPayout({ id }: { id: string }) {
   const steps: [string, boolean][] = [['Both sides confirmed closing', true], ['File closed', d.status === 'closed'], [phase === 'sent' ? 'Payout sent' : `Payout released by ${byText}`, phase === 'sent']];
   return (
     <div className="max-w-2xl space-y-4">
-      <section className="rounded-2xl bg-[#0f1b3d] text-white p-6 text-center">
+      <section className="mg-hero rounded-2xl bg-[#0f1b3d] text-white p-6 text-center">
         <p className="text-3xl" aria-hidden>✅</p>
         <h1 className="text-2xl font-bold mt-1">{d.number} is closed. Well done.</h1>
         <p className="text-4xl font-bold mt-3">{money(d.amounts.payoutCents)}</p>

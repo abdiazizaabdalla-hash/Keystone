@@ -360,7 +360,7 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
             {importer.working ? 'Importing…' : 'Import CSV'}
           </button>
           )}
-          {isManagedBrand && !scope.canCreate && scope.show && <Link href="/dashboard/managed/relay" className="text-sm font-semibold text-[#2563eb]">Run your own listings on Relay →</Link>}
+          {isManagedBrand && !scope.canCreate && scope.show && <Link href="/dashboard/managed/relay" className="text-sm font-semibold text-[#2563eb]">Run your own listings on relaytc.com →</Link>}
           {!readOnly && scope.canCreate && (
           <button
             type="button"

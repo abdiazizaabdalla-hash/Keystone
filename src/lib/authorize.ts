@@ -5,6 +5,7 @@ import { getVisibleTcUserIds } from './team';
 import type { WithAppMetadata } from './appMetadata';
 import { assertTrialActive, TrialExpiredError } from './trial';
 import { isFeatureOn } from './features';
+import { isApprovedManagedCoordinator } from './managed/coordinatorGate';
 
 // The one place that answers "may this person touch this deal?".
 //
@@ -49,6 +50,7 @@ export interface DealRef {
  */
 export async function participantLevel(user: { id: string; created_at: string } & WithAppMetadata): Promise<'full' | 'limited'> {
   if (getEntitlements(user).isCollaborator) return 'limited';
+  if (await isApprovedManagedCoordinator(user.id)) return 'full';
   try {
     await assertTrialActive(user);
     return 'full';

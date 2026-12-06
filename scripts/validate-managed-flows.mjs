@@ -140,6 +140,21 @@ ok('and in their managed files, as a listing', (tcMine.data.files || []).some((f
 ok('the coordinator can open the listing', (await api('tc1', 'GET', `/api/listings/${lst.data.id}`)).status === 200);
 ok('a coordinator who did not accept cannot', (await api('tc3', 'GET', `/api/listings/${lst.data.id}`)).status >= 400);
 
+section('8c. A coordinator with NO Relay subscription can fully work a managed file');
+const key3 = '2027-03-09';
+const tx3 = await api('agent2', 'POST', '/api/transactions', { agentId: agentRow?.id, fileNumber: `VAL3-${stamp}`, propertyAddress: `${stamp % 800} Nosub Way, Austin, TX 78702`, purchasePrice: 350000, closingDate: key3, allowDuplicate: true });
+const h3 = await api('agent2', 'POST', '/api/managed/handoff', { kind: 'transaction', fileId: tx3.data.id, city: 'Austin', state: 'TX', dealType: 'Resale', side: 'Buyer', keyDate: key3 });
+ok('another file is handed off', h3.status === 200, `${h3.status} ${JSON.stringify(h3.data).slice(0, 100)}`);
+const o3 = (await api('tc2', 'GET', '/api/managed/offers')).data.offers?.find((o) => o.keyDate === key3);
+ok('tc2 (no Relay plan) is offered it', Boolean(o3));
+if (o3) {
+  ok('tc2 accepts', (await api('tc2', 'POST', `/api/managed/offers/${o3.offerId}`, { action: 'accept' })).status === 200);
+  const w = await api('tc2', 'POST', `/api/transactions/${tx3.data.id}/contacts`, { role: 'Buyer', name: 'Validation Buyer' });
+  ok('tc2 can add to the file (write access, no Relay plan needed)', w.status === 200 || w.status === 201, `${w.status} ${JSON.stringify(w.data).slice(0, 120)}`);
+}
+const noCreate = await api('tc2', 'POST', '/api/transactions', { agentId: agentRow?.id, fileNumber: `NO-${stamp}`, propertyAddress: '1 No St, Austin, TX', purchasePrice: 1 });
+ok('a coordinator cannot create their own deal on RelayManaged', noCreate.status === 403, `got ${noCreate.status}`);
+
 section('9. Broker: sees only their roster and their own billing');
 const brokerMine = await api('broker', 'GET', '/api/managed/mine');
 ok('broker lists only files they handed off or pay for', (brokerMine.data.files || []).every((f) => f.role === 'client'));

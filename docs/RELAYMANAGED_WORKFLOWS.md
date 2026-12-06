@@ -18,7 +18,8 @@ One login system shared with relaytc.com. What each person sees depends on their
 2. Home: next steps on the right. New offers (location, deal type, side, key date, payout, time left, capacity) → Accept or Pass.
 3. Accept opens the file with a review panel (read contract, check dates, add to calendar).
 4. Works the file in the normal file screens; sees who handed it off and their agent profile; confirms closing first; payout waits until Stripe is connected and funded (PLANNED live).
-- Never sees: start a file, send a file, fees, invoices. New deal and Import are hidden unless the coordinator pays for Relay (a plan on the account); the "Run on Relay" tab explains the upgrade and links to relaytc.com.
+- Never sees: start a file, send a file, fees, invoices. A coordinator never creates deals on RelayManaged, subscribed or not (New deal and Import are hidden and the API refuses). Approved coordinators work accepted files fully with no Relay subscription.
+- Relay link: accepted files also appear in the same person's relaytc.com account (separate sign-in, same email). With a Relay plan they get automation and templates there. Pay, closing and payouts stay on RelayManaged. The "Run on Relay" tab explains this.
 - Everyone can edit their profile (name, business name, phone; coordinators also bio, years, website, photo link) from the account menu → Your profile.
 
 ## Admin

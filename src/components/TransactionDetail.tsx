@@ -4535,7 +4535,8 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
         </div>
 
 
-          {!transaction.shared && !ownerView && (
+          {/* On RelayManaged an agent gets a coordinator through the managed hand-off, not by inviting one here. */}
+          {!transaction.shared && !ownerView && !(isManagedBrand && isAgentAcct) && (
           <div id="agent-portal-box" className="bg-white/5 border border-white/10 rounded-2xl p-5 md:p-8">
             <h2 className="text-lg font-bold text-slate-100 mb-5">{isAgentAcct ? 'Your coordinator' : 'Agent portal access'}</h2>
           {/* Agent portal access: invite the agent (or anyone else who

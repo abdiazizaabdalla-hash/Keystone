@@ -6,7 +6,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { isManagedBrand } from '@/lib/brand';
-import { hasRelaySubscription } from '@/lib/managed/roleRules';
 import ManagedTour, { tourSeen, markTourSeen } from '@/components/managed/ManagedTour';
 import ManagedShell from '@/components/managed/ManagedShell';
 import { getValidToken, clearSession, authFetch } from '@/lib/authClient';
@@ -255,9 +254,9 @@ export default function DashboardLayout({
     return () => { alive = false; };
   }, [isLoading]);
   const managedLimited = managedRole !== null && (managedRole.role === 'visitor' || (managedRole.role === 'coordinator' && !['active', 'paused'].includes(managedRole.coordinatorStatus || '')));
-  // A coordinator who does not pay for Relay receives files; creating or importing their own deals is a Relay feature.
+  // On RelayManaged a coordinator only receives files. Their own deals are run on relaytc.com.
   useEffect(() => {
-    if (!isManagedBrand || !pathname || managedRole?.role !== 'coordinator' || hasRelaySubscription(managedRole.relayPlan)) return;
+    if (!isManagedBrand || !pathname || managedRole?.role !== 'coordinator') return;
     if (pathname === '/dashboard/transactions/new' || pathname === '/dashboard/transactions/import') router.replace('/dashboard/managed/relay');
   }, [managedRole, pathname, router]);
   useEffect(() => {

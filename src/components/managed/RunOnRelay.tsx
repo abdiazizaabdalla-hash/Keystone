@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { authFetch } from '@/lib/authClient';
 import { hasRelaySubscription } from '@/lib/managed/roleRules';
 import { cardCls } from './shared';
@@ -23,14 +22,14 @@ export default function RunOnRelay() {
       <header>
         <p className="text-xs font-semibold tracking-wide uppercase text-[#2563eb]">Relay for coordinators</p>
         <h1 className="text-3xl font-bold text-slate-100 mt-1">Run your whole business on Relay</h1>
-        <p className="text-sm text-slate-300 mt-2 max-w-2xl">RelayManaged sends you files to coordinate. Relay is the software to run everything else: your own clients, your own deals, your own team. They use the same login, so your managed files and your own work end up in one account.</p>
+        <p className="text-sm text-slate-300 mt-2 max-w-2xl">RelayManaged is where you receive files. Relay (relaytc.com) is the software to run your own business. The two accounts are linked by your email, and each site has its own sign-in. Files you accept here appear in your Relay account too, so you can work them with Relay&apos;s full toolset.</p>
       </header>
       {paid ? (
-        <section className={`${cardCls} border-emerald-500/40`}><p className="font-semibold text-emerald-700">✓ You are on Relay ({plan}).</p><p className="text-sm text-slate-300 mt-1">You can start and import your own deals and listings from Transactions and Listings.</p><div className="flex gap-3 mt-3"><Link href="/dashboard/transactions/new" className="px-4 py-2 rounded-lg bg-[#2563eb] text-white text-sm font-semibold">Start a deal</Link><Link href="/dashboard/transactions" className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm font-semibold">Open Transactions</Link></div></section>
+        <section className={`${cardCls} border-emerald-500/40`}><p className="font-semibold text-emerald-700">✓ Your Relay account ({plan}) is linked.</p><p className="text-sm text-slate-300 mt-1">Your managed files also appear in Relay, with automation, templates and everything else on your plan. Start your own deals there. Here, RelayManaged stays for managed files.</p><a href={RELAY_URL} target="_blank" rel="noopener noreferrer" className="inline-block mt-3 px-4 py-2 rounded-lg bg-[#2563eb] text-white text-sm font-semibold">Open Relay</a></section>
       ) : (
         <section className={`${cardCls} border-2 border-[#2563eb]`}>
           <p className="font-semibold text-slate-100">Starting your own deals is part of a Relay subscription.</p>
-          <p className="text-sm text-slate-300 mt-1">Managed files appear here at no cost to you. To add your own business alongside them, subscribe on relaytc.com with this same login.</p>
+          <p className="text-sm text-slate-300 mt-1">Managed files cost you nothing to receive. To run your own clients and deals alongside them, subscribe on relaytc.com with this email. Your managed files then show up there as well.</p>
           <a href={RELAY_URL} target="_blank" rel="noopener noreferrer" className="inline-block mt-3 px-5 py-2.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-sm font-semibold">See plans on relaytc.com</a>
         </section>
       )}
@@ -40,7 +39,7 @@ export default function RunOnRelay() {
       </section>
       <section className={cardCls}>
         <h2 className="text-sm font-bold text-slate-100 mb-2">How linking works</h2>
-        <ol className="text-sm text-slate-300 space-y-1.5 list-decimal list-inside"><li>Sign in at relaytc.com with the same email and password you use here.</li><li>Choose a plan. Your account upgrades right away.</li><li>Come back here. Transactions and Listings now let you start and import your own deals, next to your managed files.</li></ol>
+        <ol className="text-sm text-slate-300 space-y-1.5 list-decimal list-inside"><li>Subscribe on relaytc.com using the same email you use on RelayManaged.</li><li>Sign in to each site on its own. They are separate sites with separate sessions.</li><li>Managed files you accept appear in both. Managed stays managed: pay, closing and payout happen on RelayManaged.</li></ol>
       </section>
     </div>
   );

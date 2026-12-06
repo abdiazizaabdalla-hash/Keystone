@@ -1,3 +1,4 @@
+import { isApprovedManagedCoordinator } from '@/lib/managed/coordinatorGate';
 import { applyRequiredStepsToNewFile } from '@/lib/brokerageRequiredSteps';
 import { isDealLocked } from '@/lib/closedLock';
 import { NextRequest, NextResponse } from 'next/server';
@@ -198,6 +199,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const { user, isAdmin } = await getUserFromRequest(request);
+    if (await isApprovedManagedCoordinator(user.id)) throw new AuthError('On RelayManaged, coordinators receive files. Run your own deals on relaytc.com.', 403);
     await assertTrialActive(user);
     const body = await request.json();
     const { agentId, fileNumber, propertyAddress, purchasePrice, templateId, acceptanceDate, closingDate, allowDuplicate, fromListingId, propertyState, dealType: rawDealType } = body;

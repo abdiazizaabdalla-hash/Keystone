@@ -1,3 +1,4 @@
+import { isApprovedManagedCoordinator } from '@/lib/managed/coordinatorGate';
 import { applyRequiredStepsToNewFile } from '@/lib/brokerageRequiredSteps';
 import { coordinatedListingIds } from '@/lib/listingCoordinators';
 import { NextRequest, NextResponse } from 'next/server';
@@ -96,6 +97,7 @@ export async function POST(request: NextRequest) {
   try {
     const { user, isAdmin } = await getUserFromRequest(request);
     if (isCollaboratorOnly(user)) throw new AuthError('Not available', 403);
+    if (await isApprovedManagedCoordinator(user.id)) throw new AuthError('On RelayManaged, coordinators receive files. Run your own deals on relaytc.com.', 403);
     await assertTrialActive(user);
     const body = await request.json().catch(() => ({}));
 

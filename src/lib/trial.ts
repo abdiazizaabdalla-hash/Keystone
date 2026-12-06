@@ -1,3 +1,4 @@
+import { isApprovedManagedCoordinator } from './managed/coordinatorGate';
 import { DEFAULT_PLAN, getPlan } from './plans';
 import { compStatus } from './compPeriod';
 import { getStripeCustomerByUserId } from './stripeCustomers';
@@ -128,6 +129,8 @@ export async function assertTrialActive(
   // share (direct messages) opt in with { allowCollaborator: true }, and the
   // routes that already branch on the caller being an agent never reach this.
   if (!options.allowCollaborator) assertNotCollaborator(user);
+  // RelayManaged: an approved coordinator works managed files without a Relay subscription.
+  if (await isApprovedManagedCoordinator(user.id)) return;
   // An agent whose workspace comes from their brokerage (Agent Basic) is free: the Starter trial and its paywall do not apply.
   if (hasBrokerageAccess(user)) return;
   const planId = (getUserPlan(user) as string | undefined) || DEFAULT_PLAN;

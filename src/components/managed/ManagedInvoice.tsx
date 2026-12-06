@@ -33,7 +33,7 @@ export default function ManagedInvoice({ id }: { id: string }) {
         <button className={btnLine} onClick={() => window.print()}>Print or save as PDF</button>
       </div>
       {justClosed && !inv.paidAt && (
-        <section className="rounded-2xl bg-[#0f1b3d] text-white p-6 text-center">
+        <section className="mg-hero rounded-2xl bg-[#0f1b3d] text-white p-6 text-center">
           <p className="text-3xl" aria-hidden>🎉</p>
           <h2 className="text-2xl font-bold mt-1">File closed. Congratulations.</h2>
           <p className="text-sm text-blue-100 mt-1">Your invoice is below. Pay now to finish, or pay any time within 14 days.</p>
