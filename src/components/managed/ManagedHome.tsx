@@ -1,4 +1,5 @@
 'use client';
+import WhatsNew from './WhatsNew';
 import SetupChecklist from './SetupChecklist';
 import CapacityControl from './CapacityControl';
 import Link from 'next/link';
@@ -283,6 +284,7 @@ export default function ManagedHome() {
         <p className="text-sm text-slate-400">Every file you hand off or work, from request to payout, in one place.</p>
       </header>
       {msg && <p role="status" className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-4 py-3 text-sm text-blue-200">{msg}</p>}
+      <WhatsNew files={files.map((f) => ({ id: f.id, label: f.address || `${f.city}, ${f.state}`, role: f.role === 'coordinator' ? 'coordinator' as const : 'client' as const, journey: jf(f), href: hasFile(f) ? fileHref(f) : '/dashboard/managed' }))} />
       {me?.role === 'client' && <SetupChecklist kind="agent" hasFiles={clientFiles.length > 0} approved />}
       {me?.role === 'coordinator' && coord && <SetupChecklist kind="coordinator" hasFiles={myFiles.length > 0} approved={isCoordinator} />}
 

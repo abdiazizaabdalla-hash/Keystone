@@ -3080,7 +3080,8 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
 
           <div className={`grid grid-cols-1 ${isAgentAcct ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-4 md:gap-8 pt-6 border-t border-white/10`}>
             {/* Agent: hidden for an agent working their own deal, who is the agent. */}
-            {!isAgentAcct && (
+            {/* On RelayManaged the agent and their profile are in the file card above, so this Relay card is not repeated. */}
+            {!isAgentAcct && !isManagedBrand && (
             <>
             {/* Agent */}
             <div data-tour="tx-agent-card">

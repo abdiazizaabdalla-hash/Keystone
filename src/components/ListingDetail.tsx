@@ -1101,7 +1101,7 @@ export default function ListingDetail({ id, ownerView = false }: { id: string; o
         </div>
 
         <div className={`grid grid-cols-1 ${isWorkspaceAgent ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-4 md:gap-8 pt-6 border-t border-white/10`}>
-          {!agentHidden && (
+          {!agentHidden && !isManagedBrand && (
           <>
           {/* Agent */}
           <div data-tour="ls-agent-card">

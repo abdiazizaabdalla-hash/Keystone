@@ -162,7 +162,9 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
       )}
       {mine === 'client' && detail.status === 'closed' && (
         <div className="mt-4 rounded-2xl border-2 border-[#2563eb] bg-blue-50/60 p-5 text-center">
-          <p className="text-xs font-bold tracking-wide uppercase text-[#2563eb]">File closed</p>
+          <p className="text-3xl" aria-hidden>🎉</p>
+          <p className="text-xs font-bold tracking-wide uppercase text-[#2563eb] mt-1">Congratulations, this file is closed</p>
+          <p className="text-sm text-slate-300">Both sides confirmed it and everything is complete.</p>
           <p className="text-lg font-bold text-slate-100 mt-1">Your invoice is ready{detail.amounts.feeCents ? `: ${money(detail.amounts.feeCents)}` : ''}</p>
           <p className="text-sm text-slate-300">Due within 14 days. Paying now takes a minute.</p>
           <Link href={`/dashboard/managed/invoices/${detail.id}?closed=1`} className={`${btnCls} mt-3 inline-block`}>Pay invoice</Link>
@@ -170,7 +172,9 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
       )}
       {mine === 'coordinator' && detail.status === 'closed' && (
         <div className="mt-4 rounded-2xl border-2 border-emerald-500/50 bg-emerald-50/60 p-5 text-center">
-          <p className="text-xs font-bold tracking-wide uppercase text-emerald-700">File closed</p>
+          <p className="text-3xl" aria-hidden>🎉</p>
+          <p className="text-xs font-bold tracking-wide uppercase text-emerald-700 mt-1">Congratulations, this file is closed</p>
+          <p className="text-sm text-slate-300">Both sides confirmed it and everything is complete.</p>
           <p className="text-lg font-bold text-slate-100 mt-1">Your {money(detail.amounts.payoutCents)} payout is released within 24 hours</p>
           <Link href={`/dashboard/managed/closed/${detail.id}`} className={`${btnLine} mt-3 inline-block`}>See payout status</Link>
         </div>
