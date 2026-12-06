@@ -10,7 +10,6 @@ import { useRouter } from 'next/navigation';
 import { authFetch, AuthRequiredError } from '@/lib/authClient';
 import { useManagedScope } from '@/lib/useManagedScope';
 import ScopeToggle from '@/components/managed/ScopeToggle';
-import { isManagedBrand } from '@/lib/brand';
 import { uploadIncoming, type UploadedFile } from '@/lib/incomingUploadClient';
 import { formatDisplayDate } from '@/lib/dueDates';
 import { LISTING_STATUS_LABEL, daysOnMarket, type ListingStatus } from '@/lib/listingsShared';
@@ -97,8 +96,7 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<'open' | 'all' | 'archived'>('open');
-  const [showNew, setShowNew] = useState(false);
-  useEffect(() => { if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('new') === '1') setShowNew(true); }, []);
+  const [showNew, setShowNew] = useState(() => { try { return new URLSearchParams(window.location.search).get('new') === '1'; } catch { return false; } });
   const managed = useManagedStart();
   const auto = useAutoSend();
   const [read, setRead] = useState({ city: '', state: '', dealCategory: '' });
