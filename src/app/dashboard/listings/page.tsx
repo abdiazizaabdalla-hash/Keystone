@@ -18,6 +18,7 @@ import { useBrokerageOwner } from '@/lib/useBrokerageOwner';
 import { useAgentAccess } from '@/lib/useAgentAccess';
 import { readPersona } from '@/lib/persona';
 import InvitePersonModal, { type PickedPerson } from '@/components/InvitePersonModal';
+import { isManagedBrand } from '@/lib/brand';
 import { AutoSendBox, useAutoSend, runAutoSend } from '@/components/managed/AutoSend';
 import { ManagedStartBanner, ManagedApproveBox, useManagedStart, linkManagedFile } from '@/components/managed/StartFile';
 import AgentListingsList from '@/components/AgentListingsList';
@@ -349,7 +350,7 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
           <Link href="/dashboard/listings/template" className="text-sm text-slate-400 hover:text-slate-200">
             Edit default checklist
           </Link>
-          {!readOnly && (
+          {!readOnly && scope.canCreate && (
           <button
             type="button"
             onClick={importer.openPicker}
@@ -359,7 +360,8 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
             {importer.working ? 'Importing…' : 'Import CSV'}
           </button>
           )}
-          {!readOnly && (
+          {isManagedBrand && !scope.canCreate && scope.show && <Link href="/dashboard/managed/relay" className="text-sm font-semibold text-[#2563eb]">Run your own listings on Relay →</Link>}
+          {!readOnly && scope.canCreate && (
           <button
             type="button"
             data-tour="new-listing-btn"

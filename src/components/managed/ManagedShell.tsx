@@ -56,6 +56,7 @@ export default function ManagedShell({ items, userName, roleLabel, onTour, onLog
               </button>
               {menu && (
                 <div role="menu" className="absolute right-0 mt-2 w-56 rounded-xl border border-[#cbd5e1] bg-white shadow-xl py-1 z-50">
+                  <Link role="menuitem" href="/dashboard/managed/profile" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm text-[#0f172a] hover:bg-[#eef2f8]">Your profile</Link>
                   <Link role="menuitem" href="/dashboard/account" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm text-[#0f172a] hover:bg-[#eef2f8]">Profile and billing</Link>
                   <Link role="menuitem" href="/dashboard/settings" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm text-[#0f172a] hover:bg-[#eef2f8]">Preferences</Link>
                   <button role="menuitem" type="button" onClick={() => { setMenu(false); onTour(); }} className="block w-full text-left px-4 py-2.5 text-sm text-[#0f172a] hover:bg-[#eef2f8]">Guided tour</button>

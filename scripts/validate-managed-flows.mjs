@@ -84,6 +84,16 @@ ok('someone with no file with them cannot (admin account used as the outsider)',
 ok('coordinator can open the agent profile', (await api(winner, 'GET', `/api/managed/clients/${uid.agent2}`)).status === 200);
 ok('a coordinator with no file with them cannot (the applicant account used as the outsider)', (await api('tc3', 'GET', `/api/managed/clients/${uid.agent2}`)).status === 404);
 
+section('6b. Profiles are editable and shown to the matched person');
+const bizName = `Validation Realty ${stamp % 1000}`;
+ok('agent saves a business name', (await api('agent2', 'POST', '/api/managed/profile', { fullName: 'Indy Agent', businessName: bizName, phone: '512-555-0101' })).status === 200);
+ok('coordinator sees that business name on the agent profile', (await api(winner, 'GET', `/api/managed/clients/${uid.agent2}`)).data.brokerage === bizName);
+ok('a link that is not https is refused', (await api('agent2', 'POST', '/api/managed/profile', { fullName: 'Indy Agent', website: 'javascript:alert(1)' })).status === 422);
+const tcBiz = `Validation Closings ${stamp % 1000}`;
+const tcProf = await api(winner, 'GET', '/api/managed/profile');
+ok('coordinator saves a business name', (await api(winner, 'POST', '/api/managed/profile', { fullName: tcProf.data.fullName || 'Coordinator', businessName: tcBiz, years: 6, bio: 'Validation bio', website: 'https://example.com' })).status === 200);
+ok('agent sees it on the coordinator profile', (await api('agent2', 'GET', `/api/managed/coordinators/${uid[winner]}`)).data.business === tcBiz);
+
 section('7. Setup, then both sides confirm closing');
 ok('coordinator cannot approve setup for the agent', (await api(winner, 'POST', `/api/managed/requests/${reqId}`, { action: 'approve_setup' })).status >= 400);
 ok('agent approves the setup', (await api('agent2', 'POST', `/api/managed/requests/${reqId}`, { action: 'approve_setup' })).status === 200);

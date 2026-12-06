@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { authFetch } from './authClient';
 import { isManagedBrand } from './brand';
+import { hasRelaySubscription } from './managed/roleRules';
 
 // On RelayManaged, a coordinator's files list defaults to their MANAGED files only. Their other Relay deals live in the same account and
 // stay one switch away ("All my Relay deals"). Agents and brokers always see all their own files (the managed ones are flagged inside).
@@ -10,6 +11,7 @@ export type Scope = 'managed' | 'all';
 
 export function useManagedScope() {
   const [role, setRole] = useState<string | null>(null);
+  const [plan, setPlan] = useState<string | null>(null);
   const [mode, setModeState] = useState<Scope>('managed');
   const [ids, setIds] = useState<{ tx: Set<string>; ls: Set<string> } | null>(null);
 
@@ -20,7 +22,7 @@ export function useManagedScope() {
       try {
         const [me, mine] = await Promise.all([authFetch('/api/managed/me'), authFetch('/api/managed/mine')]);
         if (!alive) return;
-        if (me.ok) setRole((await me.json()).role);
+        if (me.ok) { const m = await me.json(); setRole(m.role); setPlan(m.relayPlan ?? null); }
         if (mine.ok) {
           const files = (await mine.json()).files as { transactionId: string | null; listingId: string | null; role: string }[];
           const mineAsCoordinator = files.filter((f) => f.role === 'coordinator');
@@ -37,10 +39,12 @@ export function useManagedScope() {
   const setMode = (m: Scope) => { setModeState(m); try { localStorage.setItem(KEY, m); } catch { /* ignore */ } };
   return useMemo(() => ({
     show: isManagedBrand && role === 'coordinator',
+    // A coordinator without a Relay subscription receives files; starting or importing their own deals is a Relay feature.
+    canCreate: !isManagedBrand || (role !== null && (role !== 'coordinator' || hasRelaySubscription(plan))),
     mode,
     setMode,
     onlyTx: <T extends { id: string }>(list: T[]) => (applies ? list.filter((t) => ids!.tx.has(t.id)) : list),
     onlyLs: <T extends { id: string }>(list: T[]) => (applies ? list.filter((t) => ids!.ls.has(t.id)) : list),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [role, mode, ids, applies]);
+  }), [role, plan, mode, ids, applies]);
 }

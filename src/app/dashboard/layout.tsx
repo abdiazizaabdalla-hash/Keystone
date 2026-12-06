@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { isManagedBrand } from '@/lib/brand';
+import { hasRelaySubscription } from '@/lib/managed/roleRules';
 import ManagedTour, { tourSeen, markTourSeen } from '@/components/managed/ManagedTour';
 import ManagedShell from '@/components/managed/ManagedShell';
 import { getValidToken, clearSession, authFetch } from '@/lib/authClient';
@@ -229,7 +230,7 @@ export default function DashboardLayout({
   // RelayManaged has its own tour; Relay's tutorials never open there.
   const [managedTourOpen, setManagedTourOpen] = useState(false);
   // What this person is on RelayManaged (the login is shared with relaytc.com). Until approved, a Relay account sees only the apply screen.
-  const [managedRole, setManagedRole] = useState<{ role: string; coordinatorStatus: string | null } | null>(null);
+  const [managedRole, setManagedRole] = useState<{ role: string; coordinatorStatus: string | null; relayPlan: string | null } | null>(null);
   const setTutorialMenuOpen = (open: boolean) => { if (isManagedBrand && open) setManagedTourOpen(true); else setTutorialMenuOpenRaw(open); };
   // First-visit page pointers (Contacts, Invoices): which the account has already seen.
   const [seenHints, setSeenHints] = useState<string[]>([]);
@@ -250,10 +251,15 @@ export default function DashboardLayout({
   useEffect(() => {
     if (!isManagedBrand || isLoading) return;
     let alive = true;
-    authFetch('/api/managed/me').then((r) => (r.ok ? r.json() : null)).then((d) => { if (alive && d) setManagedRole({ role: d.role, coordinatorStatus: d.coordinatorStatus }); }).catch(() => {});
+    authFetch('/api/managed/me').then((r) => (r.ok ? r.json() : null)).then((d) => { if (alive && d) setManagedRole({ role: d.role, coordinatorStatus: d.coordinatorStatus, relayPlan: d.relayPlan ?? null }); }).catch(() => {});
     return () => { alive = false; };
   }, [isLoading]);
   const managedLimited = managedRole !== null && (managedRole.role === 'visitor' || (managedRole.role === 'coordinator' && !['active', 'paused'].includes(managedRole.coordinatorStatus || '')));
+  // A coordinator who does not pay for Relay receives files; creating or importing their own deals is a Relay feature.
+  useEffect(() => {
+    if (!isManagedBrand || !pathname || managedRole?.role !== 'coordinator' || hasRelaySubscription(managedRole.relayPlan)) return;
+    if (pathname === '/dashboard/transactions/new' || pathname === '/dashboard/transactions/import') router.replace('/dashboard/managed/relay');
+  }, [managedRole, pathname, router]);
   useEffect(() => {
     if (!isManagedBrand || !managedLimited || !pathname) return;
     const ok = pathname === '/dashboard/managed' || pathname.startsWith('/dashboard/account') || pathname.startsWith('/dashboard/settings');
@@ -538,7 +544,7 @@ export default function DashboardLayout({
     const items = managedLimited ? [{ href: '/dashboard/managed', label: 'Overview' }] : [
       ...MANAGED_SIDE.map((i) => ({ href: i.href, label: i.label, badge: i.href === '/dashboard/messages' ? messagesUnread : 0 })),
       // A coordinator keeps a list of the agents they serve (the clients on their managed files), with each agent's details and messages.
-      ...(managedRole?.role === 'coordinator' ? [{ href: '/dashboard/agents', label: 'Agents' }] : []),
+      ...(managedRole?.role === 'coordinator' ? [{ href: '/dashboard/agents', label: 'Agents' }, { href: '/dashboard/managed/relay', label: 'Run on Relay' }] : []),
       { href: '/dashboard/managed/payments', label: 'Payments' },
       ...(isAdmin && isFeatureOnClient('managed') ? [{ href: '/dashboard/admin/managed', label: 'Operations' }] : []),
     ];

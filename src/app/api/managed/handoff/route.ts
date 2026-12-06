@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { assertManagedOn, assertHandOffOn, fail, requireWorkspaceOwner } from '@/lib/managed/http';
 import { getUserFromRequest } from '@/lib/auth';
-import { createRequest } from '@/lib/managed/service';
+import { createRequest, getCoordinator } from '@/lib/managed/service';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { AuthError } from '@/lib/auth';
 
@@ -12,6 +12,7 @@ export async function POST(request: NextRequest) {
     assertHandOffOn();
     const { user } = await getUserFromRequest(request);
     requireWorkspaceOwner(user);
+    if (await getCoordinator(user.id)) throw new AuthError('Coordinators receive files. Handing a file off is for agents and brokerages.', 403);
     if (!(await checkRateLimit(`managed-handoff:${user.id}`, 30, 3600))) throw new AuthError('Too many hand-offs this hour. Please wait.', 429);
     const b = await request.json().catch(() => ({}));
     const row = await createRequest(user, { kind: b.kind, fileId: b.fileId ? String(b.fileId) : undefined, city: String(b.city || ''), state: String(b.state || ''), dealType: String(b.dealType || ''), side: typeof b.side === 'string' ? b.side : undefined, keyDate: String(b.keyDate || '') });

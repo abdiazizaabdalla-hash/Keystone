@@ -235,12 +235,13 @@ function OwnTransactions({ hideTitle = false }: { hideTitle?: boolean }) {
           </div>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          {!readOnly && (
+          {isManagedBrand && !scope.canCreate && scope.show && <Link href="/dashboard/managed/relay" className="text-sm font-semibold text-[#2563eb]">Run your own deals on Relay →</Link>}
+          {!readOnly && scope.canCreate && (
             <Link href="/dashboard/transactions/import" className="hidden sm:inline text-sm text-slate-400 hover:text-slate-200">
               Import CSV
             </Link>
           )}
-          {!readOnly && (
+          {!readOnly && scope.canCreate && (
             <Link
               href="/dashboard/transactions/new"
               className="px-4 py-2.5 bg-blue-500 hover:bg-blue-400 text-white text-sm font-semibold rounded-xl transition whitespace-nowrap"
