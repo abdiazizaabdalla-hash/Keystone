@@ -14,6 +14,7 @@ describe('settlement waits instead of failing', () => {
   });
   it('fails on a real Stripe error and settles on success', async () => {
     expect(await runSettlement(rails({ ok: false, reason: 'stripe_error', message: 'boom' }), plan, ctx)).toMatchObject({ status: 'failed' });
+    expect(await runSettlement(rails({ ok: false, reason: 'payments_off', message: 'off' }), plan, ctx)).toMatchObject({ status: 'payout_waiting' });
     expect(await runSettlement(rails({ ok: true, transferId: 'tr_1' }), plan, ctx)).toMatchObject({ status: 'settled' });
   });
 });

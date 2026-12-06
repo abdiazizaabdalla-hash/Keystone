@@ -16,6 +16,7 @@ import DealStateDocs from '@/components/DealStateDocs';
 import LibraryPicker from '@/components/LibraryPicker';
 import DealInvoicesCard from '@/components/DealInvoicesCard';
 import ManagedFileCard from '@/components/managed/ManagedFileCard';
+import { isManagedBrand } from '@/lib/brand';
 import CommissionBox from '@/components/CommissionBox';
 import CommissionAndInvoices from '@/components/CommissionAndInvoices';
 import { authFetch, AuthRequiredError } from '@/lib/authClient';
@@ -3270,7 +3271,7 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
         )}
 
         {/* The brokerage owner sees the commission up top, where they act on it, on every tab. */}
-        {ownerView && isFeatureOnClient('brokerage') && transaction?.id && <CommissionBox transactionId={transaction.id} banner />}
+        {!isManagedBrand && ownerView && isFeatureOnClient('brokerage') && transaction?.id && <CommissionBox transactionId={transaction.id} banner />}
 
         {transaction?.id && (
           <div className="mb-6"><ManagedFileCard kind="transaction" fileId={transaction.id} canHandOff={(isAgentAcct && !ownerView && !transaction.shared) || Boolean(ownerView)} defaultKeyDate={transaction.closing_date ?? null} address={transaction.property_address ?? null} /></div>
@@ -3393,9 +3394,9 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
           </div>
 
 
-          {isAgentAcct && !ownerView && !transaction.shared && <DealCoordinatorInvoices transactionId={transaction.id} />}
+          {!isManagedBrand && isAgentAcct && !ownerView && !transaction.shared && <DealCoordinatorInvoices transactionId={transaction.id} />}
 
-          {isAgentAcct && !ownerView && (
+          {!isManagedBrand && isAgentAcct && !ownerView && (
           isFeatureOnClient('brokerage') ? (
             <CommissionAndInvoices transactionId={transaction.id} purchasePrice={Number(transaction.purchase_price) || null} dealStatus={transaction.status} hasCoordinator={Boolean(transaction.shared) || acceptedAgentUsers.length > 0} />
           ) : (
@@ -3405,7 +3406,7 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
           )
           )}
 
-          {!isAgentAcct && (
+          {!isManagedBrand && !isAgentAcct && (
           <OverviewSection defaultOpen title="Invoice" summary={invoice ? `${invoice.invoice_number} · $${invoice.amount_owed.toLocaleString()} · ${invoice.paid ? 'Paid' : 'Unpaid'}` : 'Not created yet'}>
           {/* Invoice: no longer gated on the deal being manually walked to
               Closed via the checklist -- some TCs don't want to check off

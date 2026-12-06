@@ -47,8 +47,15 @@ const STEPS: Record<TourRole, Step[]> = {
 
 const key = (uid: string | null) => `rm_tour_done_${uid || 'anon'}`;
 
+// The tour opens by itself only once per account on this device: it is marked as seen the moment it opens, so closing it any way
+// (the X, clicking outside, finishing) never brings it back at the next login. The Guided tour button always opens it.
 export function tourSeen(uid: string | null) {
+  if (!uid) return true;
   try { return localStorage.getItem(key(uid)) === '1'; } catch { return true; }
+}
+export function markTourSeen(uid: string | null) {
+  if (!uid) return;
+  try { localStorage.setItem(key(uid), '1'); } catch { /* ignore */ }
 }
 
 export default function ManagedTour({ open, onClose, isAdmin, brokerOwner }: { open: boolean; onClose: () => void; isAdmin: boolean; brokerOwner: boolean | null }) {
@@ -77,7 +84,7 @@ export default function ManagedTour({ open, onClose, isAdmin, brokerOwner }: { o
   const s = steps[i];
   const last = i === steps.length - 1;
   const finish = () => {
-    try { localStorage.setItem(key(localStorage.getItem('user_id')), '1'); } catch { /* ignore */ }
+    markTourSeen(localStorage.getItem('user_id'));
     onClose();
   };
   return (

@@ -342,7 +342,7 @@ function OwnListings({ hideTitle = false }: { hideTitle?: boolean }) {
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         {hideTitle ? <div /> : (
           <div>
-            <h1 className="text-2xl md:text-3xl font-display font-semibold text-slate-100 mb-1">{isManagedBrand ? 'Listing files' : 'Listings'}</h1>
+            <h1 className="text-2xl md:text-3xl font-display font-semibold text-slate-100 mb-1">Listings</h1>
             <p className="text-slate-400">Everything before the contract: prep, go-live, showings and offers. An accepted offer becomes a deal.</p>
             {scope.show && <div className="mt-3"><ScopeToggle mode={scope.mode} onChange={scope.setMode} /></div>}
           </div>

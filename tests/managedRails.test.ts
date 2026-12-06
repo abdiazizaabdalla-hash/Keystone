@@ -24,8 +24,8 @@ describe('payment rails guard', () => {
   });
   it('refuses to invoice or pay with a live key and never reaches Stripe', async () => {
     process.env.STRIPE_SECRET_KEY = 'sk_live_123'; delete process.env.MANAGED_STRIPE_LIVE;
-    expect(await stripeRails.invoicePayer({ requestId: 'r', payerUserId: 'p', description: 'd', amountCents: 100, idempotencyKey: 'k' })).toMatchObject({ ok: false });
-    expect(await stripeRails.payCoordinator({ requestId: 'r', tcUserId: 't', amountCents: 100, idempotencyKey: 'k' })).toMatchObject({ ok: false, reason: 'stripe_error' });
+    expect(await stripeRails.invoicePayer({ requestId: 'r', payerUserId: 'p', description: 'd', amountCents: 100, idempotencyKey: 'k' })).toEqual({ ok: true, invoiceId: 'manual:r' }); // the invoice exists on RelayManaged; Stripe is never reached
+    expect(await stripeRails.payCoordinator({ requestId: 'r', tcUserId: 't', amountCents: 100, idempotencyKey: 'k' })).toMatchObject({ ok: false, reason: 'payments_off' });
   });
 });
 

@@ -18,8 +18,8 @@ export function railsAllowed(): { ok: true } | { ok: false; message: string } {
 
 export const stripeRails: PaymentRails = {
   async invoicePayer(r) {
-    const allowed = railsAllowed();
-    if (!allowed.ok) return { ok: false, message: allowed.message };
+    // With Stripe off, the invoice still exists on RelayManaged (it is shown on the invoice page); online payment opens when payments go live.
+    if (!railsAllowed().ok) return { ok: true, invoiceId: `manual:${r.requestId}` };
     try {
       const { data: u } = await supabaseServer.auth.admin.getUserById(r.payerUserId);
       if (!u.user) return { ok: false, message: 'Payer account not found.' };
@@ -34,7 +34,7 @@ export const stripeRails: PaymentRails = {
   },
   async payCoordinator(r) {
     const allowed = railsAllowed();
-    if (!allowed.ok) return { ok: false, reason: 'stripe_error', message: allowed.message };
+    if (!allowed.ok) return { ok: false, reason: 'payments_off', message: 'Payouts open when RelayManaged payments go live.' };
     try {
       const { data: acct } = await supabaseServer.from('payment_accounts').select('connected_account_id, status').eq('tc_user_id', r.tcUserId).eq('provider', 'stripe_connect').maybeSingle();
       if (!acct || acct.status !== 'approved') return { ok: false, reason: 'tc_not_onboarded', message: 'The coordinator has not finished connecting Stripe.' };

@@ -229,7 +229,7 @@ function OwnTransactions({ hideTitle = false }: { hideTitle?: boolean }) {
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         {hideTitle ? <div /> : (
           <div>
-            <h1 className="text-3xl md:text-4xl font-semibold text-slate-100 mb-1">{isManagedBrand ? 'My files' : 'Transactions'}</h1>
+            <h1 className="text-3xl md:text-4xl font-semibold text-slate-100 mb-1">Transactions</h1>
             <p className="text-slate-400">{isManagedBrand ? 'Every file from contract to closing, with the next step due.' : 'Every deal from contract to closing, with the next step due.'}</p>
             {scope.show && <div className="mt-3"><ScopeToggle mode={scope.mode} onChange={scope.setMode} /></div>}
           </div>

@@ -136,6 +136,12 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
           {mine === 'client' && detail.status === 'assigned' && <button disabled={busy} className={`${btnLine} mt-3 ml-0`} onClick={() => act(() => post(`/api/managed/requests/${detail.id}`, { action: 'different' }), 'Looking for a different coordinator.')}>Request a different coordinator</button>}
         </div>
       )}
+      {mine === 'client' && detail.status === 'closed' && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 p-4">
+          <p className="text-sm text-slate-300">This file is closed. Your invoice is ready{detail.amounts.feeCents ? ` (${money(detail.amounts.feeCents)}, due in 14 days)` : ''}.</p>
+          <Link href={`/dashboard/managed/invoices/${detail.id}`} className={btnCls}>View invoice</Link>
+        </div>
+      )}
       {msg && <p role="status" className="mt-3 text-sm text-amber-300">{msg}</p>}
     </section>
   );

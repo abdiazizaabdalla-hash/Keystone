@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { authFetch } from '@/lib/authClient';
 import { invoiceLabel, payoutLabel } from '@/lib/managed/payments';
@@ -111,7 +112,7 @@ function PayTable({ rows, kind }: { rows: PayRow[]; kind: 'payout' | 'invoice' }
                 <td className="p-3 text-slate-100 font-semibold">{money(r.amountCents)}</td>
                 <td className="p-3"><span className={tone[open ? 'waiting' : l.tone]}>{open ? 'After closing' : l.text}</span>{r.message && l.tone !== 'done' && <p className="text-xs text-slate-500 mt-0.5">{r.message}</p>}</td>
                 <td className="p-3 text-slate-400">{dateOf(r.paidAt || r.settledAt)}</td>
-                <td className="p-3 text-right">{r.url && <a href={r.url} target="_blank" rel="noopener noreferrer" className={btnLine}>{r.paidAt ? 'View invoice' : 'View and pay'}</a>}</td>
+                <td className="p-3 text-right">{kind === 'invoice' && r.status === 'settled' && <Link href={`/dashboard/managed/invoices/${r.requestId}`} className={btnLine}>{r.paidAt ? 'View invoice' : 'View and pay'}</Link>}</td>
               </tr>
             );
           })}

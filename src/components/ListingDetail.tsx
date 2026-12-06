@@ -3,6 +3,7 @@
 import AiReadTips from '@/components/AiReadTips';
 import { useAgentHasPortalAccess } from '@/lib/useAgentPortalAccess';
 import MoneyInput from '@/components/MoneyInput';
+import { isManagedBrand } from '@/lib/brand';
 import InvoiceConfirmModal from '@/components/InvoiceConfirmModal';
 import PhoneInput from '@/components/PhoneInput';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -1314,7 +1315,7 @@ export default function ListingDetail({ id, ownerView = false }: { id: string; o
               </div>
             </div>
           )}
-          {!readOnlyAgent && !agentHidden && data.agent && !data.invoice && (
+          {!isManagedBrand && !readOnlyAgent && !agentHidden && data.agent && !data.invoice && (
             <div className="rounded-2xl border border-white/10 bg-slate-900/60 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -1519,7 +1520,7 @@ export default function ListingDetail({ id, ownerView = false }: { id: string; o
           </OverviewCard>
             </div>
             <div className="lg:order-1 flex flex-col gap-8 min-w-0">
-{isWorkspaceAgent && !ownerView && <ListingFeeInvoiceCard listingId={id} />}
+{!isManagedBrand && isWorkspaceAgent && !ownerView && <ListingFeeInvoiceCard listingId={id} />}
 <OverviewCard title="Key dates" summary={[listing.planned_list_date ? `List ${formatDisplayDate(listing.planned_list_date, { month: 'short', day: 'numeric' })}` : null, listing.expiration_date ? `Expires ${formatDisplayDate(listing.expiration_date, { month: 'short', day: 'numeric' })}` : null].filter(Boolean).join(' · ')}>
             <ul className="space-y-1 text-sm mb-3">
               {listing.planned_list_date && (

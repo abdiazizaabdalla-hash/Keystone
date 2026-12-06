@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
     const invoices = await Promise.all((asClient || []).map(async (r) => {
       const l = led(r.id as string, 'invoice');
       let url: string | null = null; let paidAt = l?.paid_at ?? null;
-      if (l?.stripe_ref && railsAllowed().ok) {
+      if (l?.stripe_ref && !String(l.stripe_ref).startsWith('manual:') && railsAllowed().ok) {
         try { const inv = await stripe.invoices.retrieve(l.stripe_ref); url = inv.hosted_invoice_url ?? null; if (inv.status === 'paid' && !paidAt) paidAt = new Date().toISOString(); } catch { /* the link is a convenience only */ }
       }
       return { requestId: r.id, number: r.number, label: label(r), status: l?.status ?? (r.status === 'closed' ? 'pending' : 'open'), amountCents: l?.amount_cents ?? r.fee_cents, paidAt, settledAt: l?.settled_at ?? r.closed_at ?? null, url };

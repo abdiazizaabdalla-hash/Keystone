@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { isManagedBrand } from '@/lib/brand';
-import ManagedTour, { tourSeen } from '@/components/managed/ManagedTour';
+import ManagedTour, { tourSeen, markTourSeen } from '@/components/managed/ManagedTour';
 import ManagedShell from '@/components/managed/ManagedShell';
 import { getValidToken, clearSession, authFetch } from '@/lib/authClient';
 import NotificationBell from '@/components/NotificationBell';
@@ -403,7 +403,8 @@ export default function DashboardLayout({
             listing: Boolean(data.firstRunGuides?.listing),
           };
           if (isManagedBrand) {
-            if (!tourSeen(typeof window !== 'undefined' ? localStorage.getItem('user_id') : null)) setManagedTourOpen(true);
+            const uid = typeof window !== 'undefined' ? localStorage.getItem('user_id') : null;
+            if (!tourSeen(uid)) { markTourSeen(uid); setManagedTourOpen(true); }
           } else {
             setGuides(g);
             setGuideKind(nextGuide(g));
@@ -469,8 +470,8 @@ export default function DashboardLayout({
   // brokerage, agent-roster, invoicing or automation pages appear here.
   const MANAGED_SIDE = [
     { href: '/dashboard/managed', label: 'Overview', icon: 'dashboard' },
-    { href: '/dashboard/transactions', label: 'My files', icon: 'transactions' },
-    { href: '/dashboard/listings', label: 'Listing files', icon: 'listings' },
+    { href: '/dashboard/transactions', label: 'Transactions', icon: 'transactions' },
+    { href: '/dashboard/listings', label: 'Listings', icon: 'listings' },
     { href: '/dashboard/messages', label: 'Inbox', icon: 'messages' },
     { href: '/dashboard/calendar', label: 'Calendar', icon: 'calendar' },
   ];
