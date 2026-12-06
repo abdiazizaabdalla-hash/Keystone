@@ -145,6 +145,58 @@ function Kpi({ label, value, sub }: { label: string; value: string | number; sub
   return <div className={cardCls}><p className="text-xs text-slate-400">{label}</p><p className="text-2xl font-bold text-slate-100 mt-1">{value}</p>{sub && <p className="text-xs text-slate-500 mt-0.5">{sub}</p>}</div>;
 }
 
+const prettyDate = (d: string) => { const x = new Date(`${d}T12:00:00`); return Number.isNaN(x.getTime()) ? d : x.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
+
+// A new file offered to a coordinator: everything needed to decide in one glance, with the answer buttons right there.
+function OfferCard({ o, coord, onAccept, onPass }: { o: Offer; coord: Coord | null; onAccept: () => void; onPass: () => void }) {
+  const full = Boolean(coord && coord.load >= coord.capacity);
+  const off = Boolean(coord && !coord.available);
+  const blocked = !coord || full || off;
+  return (
+    <li className="rounded-2xl border-2 border-[#2563eb] bg-white p-4 shadow-sm">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-bold tracking-wide uppercase text-[#2563eb]">New offer</span>
+        <span className="text-xs font-semibold text-amber-700 bg-amber-100 rounded-full px-2.5 py-1">{timeLeft(o.expiresAt)}</span>
+      </div>
+      <p className="text-lg font-bold text-slate-100 mt-2">{o.city}, {o.state}</p>
+      <div className="flex flex-wrap gap-1.5 mt-2">{[o.dealType, o.side ? `${o.side} side` : null, `Key date ${prettyDate(o.keyDate)}`].filter(Boolean).map((c) => <span key={String(c)} className="text-xs text-slate-600 bg-slate-100 rounded-full px-2.5 py-1">{c}</span>)}</div>
+      <div className="flex items-end justify-between mt-4">
+        <div><p className="text-xs text-slate-400">Your payout</p><p className="text-2xl font-bold text-slate-100">{money(o.payoutCents)}</p></div>
+        <p className="text-xs text-slate-400 text-right">In your states and deal types<br />{coord ? `Uses 1 of ${coord.capacity - coord.load} open slots` : ''}</p>
+      </div>
+      <div className="grid grid-cols-[1fr_auto] gap-2 mt-4">
+        <button className={`${btnCls} w-full`} disabled={blocked} onClick={onAccept}>Accept this file</button>
+        <button className={btnLine} onClick={onPass}>Pass</button>
+      </div>
+      {blocked && <p className="text-xs text-slate-500 mt-2">{full ? 'You are at your monthly capacity.' : off ? 'Turn on availability to accept files.' : ''}</p>}
+    </li>
+  );
+}
+
+function TaskRow({ f, who }: { f: FileRow; who: 'client' | 'coordinator' }) {
+  const s = nextStep(jf(f), who); const href = hasFile(f) ? fileHref(f) : startHref(f);
+  return (
+    <li>
+      <Link href={href} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 hover:border-[#2563eb] hover:shadow-sm transition">
+        <span aria-hidden className="mt-1.5 w-2 h-2 rounded-full bg-[#2563eb] shrink-0" />
+        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-100 truncate">{f.address || `${f.city}, ${f.state}`}</span><span className="block text-xs text-slate-500">{f.number} · {STAGES[stageIndex(jf(f))]}</span><span className="block text-sm text-[#2563eb] mt-0.5">{s.label}</span></span>
+        <span aria-hidden className="text-slate-400 mt-1">›</span>
+      </Link>
+    </li>
+  );
+}
+
+function NextSteps({ offers, todo, coord, onAccept, onPass }: { offers: Offer[]; todo: { f: FileRow; who: 'client' | 'coordinator' }[]; coord: Coord | null; onAccept: (id: string) => void; onPass: (id: string) => void }) {
+  return (
+    <aside aria-label="Your next steps" className="lg:sticky lg:top-4 space-y-4">
+      <div className="flex items-baseline justify-between"><h2 className="text-lg font-bold text-slate-100">Your next steps</h2><span className="text-xs text-slate-500">{offers.length + todo.length || 'Nothing'} to do</span></div>
+      {offers.length === 0 && todo.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">You are all caught up. New offers and tasks appear here.</p>}
+      {offers.length > 0 && <div><h3 className="text-xs font-bold tracking-wide uppercase text-slate-500 mb-2">New offers ({offers.length})</h3><ul className="space-y-3">{offers.map((o) => <OfferCard key={o.offerId} o={o} coord={coord} onAccept={() => onAccept(o.offerId)} onPass={() => onPass(o.offerId)} />)}</ul></div>}
+      {todo.length > 0 && <div><h3 className="text-xs font-bold tracking-wide uppercase text-slate-500 mb-2">Needs your action ({todo.length})</h3><ul className="space-y-2">{todo.map(({ f, who }) => <TaskRow key={f.id} f={f} who={who} />)}</ul></div>}
+    </aside>
+  );
+}
+
 export default function ManagedHome() {
   const router = useRouter();
   const [coord, setCoord] = useState<Coord | null>(null);
@@ -223,7 +275,7 @@ export default function ManagedHome() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-8 space-y-8">
+    <div className="max-w-6xl mx-auto p-4 sm:p-8 space-y-8">
       <header>
         <h1 className="text-2xl font-bold text-slate-100">RelayManaged</h1>
         <p className="text-sm text-slate-400">Every file you hand off or work, from request to payout, in one place.</p>
@@ -239,24 +291,8 @@ export default function ManagedHome() {
           : <Kpi label="Fees in progress" value={money(owed)} sub="Billed after closing" />}
       </section>
 
-      {(todo.length > 0 || offers.length > 0) && (
-        <section aria-label="Your next steps">
-          <h2 className="text-lg font-bold text-slate-100 mb-3">Your next steps</h2>
-          <ul className="space-y-2">
-            {offers.map((o) => (
-              <li key={o.offerId} className={`${cardCls} flex flex-wrap items-center gap-3`}>
-                <div className="flex-1 min-w-48"><p className="text-sm font-semibold text-slate-100">New file offered in {o.city}, {o.state}</p><p className="text-xs text-slate-400">{o.dealType}{o.side ? ` · ${o.side}` : ''} · key date {o.keyDate} · payout {money(o.payoutCents)} · {timeLeft(o.expiresAt)}</p></div>
-                <button className={btnCls} disabled={!coord || coord.load >= coord.capacity || !coord.available} onClick={() => accept(o.offerId)}>Accept</button>
-                <button className={btnLine} onClick={() => run(() => post(`/api/managed/offers/${o.offerId}`, { action: 'decline' }))}>Pass</button>
-              </li>
-            ))}
-            {todo.map(({ f, who }) => { const s = nextStep(jf(f), who); const href = hasFile(f) ? fileHref(f) : startHref(f); return (
-              <li key={f.id}><Link href={href} className={`${cardCls} flex flex-wrap items-center gap-3 hover:shadow-md transition`}><div className="flex-1 min-w-48"><p className="text-sm font-semibold text-slate-100">{f.address || `${f.city}, ${f.state}`} <span className="text-xs text-slate-400 font-normal">· {f.number}</span></p><p className="text-sm text-blue-400">{s.label}</p></div><span className="text-sm font-semibold text-blue-400">Open →</span></Link></li>
-            ); })}
-          </ul>
-        </section>
-      )}
-
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_21rem] gap-8 items-start">
+      <div className="space-y-8 min-w-0 lg:order-1">
       <section aria-label="Your files">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <h2 className="text-lg font-bold text-slate-100">{isCoordinator && clientFiles.length === 0 ? 'Files you are coordinating' : 'Files you handed off'}</h2>
@@ -298,6 +334,9 @@ export default function ManagedHome() {
           {showClosed && <div className="grid md:grid-cols-2 gap-3 mt-3">{closed(clientFiles).map((f) => <FileTile key={f.id} f={f} who="client" />)}{closed(myFiles).map((f) => <FileTile key={f.id} f={f} who="coordinator" />)}</div>}
         </section>
       )}
+      </div>
+      <div className="lg:order-2"><NextSteps offers={offers} todo={todo} coord={coord} onAccept={(id) => accept(id)} onPass={(id) => run(() => post(`/api/managed/offers/${id}`, { action: 'decline' }))} /></div>
+      </div>
     </div>
   );
 }
