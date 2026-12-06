@@ -1,14 +1,17 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { authFetch } from '@/lib/authClient';
 import { isFeatureOnClient } from '@/lib/features';
 import { CONFIRM_COPY } from '@/lib/managed/settlement';
-import { MANAGED_DEAL_TYPES } from '@/lib/managed/types';
 import { STAGES, nextStep, stageIndex } from '@/lib/managed/journey';
 import { cityStateFrom } from '@/lib/managed/address';
+import Link from 'next/link';
+import { sendDetails } from '@/lib/managed/autoSend';
+import { Avatar } from './CoordinatorProfile';
+import { experienceLabel } from '@/lib/managed/coordinatorProfile';
 import { STATUS_LABEL, btnCls, btnLine, cardCls, inputCls, money, post } from './shared';
 
-interface Detail { id: string; number: string; status: string; hasFile?: boolean; setupApprovedAt?: string | null; canApprove?: boolean; role: 'coordinator' | 'client'; closing: { state: string; confirmations: { party: string; at: string; auto?: boolean }[]; autoConfirmOn: string | null }; amounts: { feeCents?: number; payoutCents?: number } }
+interface Detail { coordinator?: { id: string; name: string; photoUrl: string | null; years: number } | null; id: string; number: string; status: string; hasFile?: boolean; setupApprovedAt?: string | null; canApprove?: boolean; role: 'coordinator' | 'client'; closing: { state: string; confirmations: { party: string; at: string; auto?: boolean }[]; autoConfirmOn: string | null }; amounts: { feeCents?: number; payoutCents?: number } }
 
 // On a transaction or listing screen: the managed-service status, closing confirmation for both sides, and (for the owner) the hand-off.
 export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDate, address }: { kind: 'transaction' | 'listing'; fileId: string; canHandOff: boolean; defaultKeyDate?: string | null; address?: string | null }) {
@@ -17,6 +20,8 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
   const [loaded, setLoaded] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [hadAny, setHadAny] = useState(false);
+  const triedAuto = useRef(false);
   const [f, setF] = useState(() => { const cs = cityStateFrom(address); return { city: cs.city, state: cs.state || 'TX', dealType: 'Resale', side: '', keyDate: defaultKeyDate || '' }; });
 
   const load = useCallback(async () => {
@@ -25,38 +30,58 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
       if (!mine.ok) return;
       const { files } = await mine.json();
       const hit = (files as { id: string; status: string; transactionId: string | null; listingId: string | null }[]).find((x) => (kind === 'listing' ? x.listingId : x.transactionId) === fileId && !['cancelled'].includes(x.status));
-      if (!hit) { setDetail(null); return; }
+      if (!hit) { setDetail(null); setHadAny((files as { transactionId: string | null; listingId: string | null }[]).some((x) => (kind === 'listing' ? x.listingId : x.transactionId) === fileId)); return; }
       const res = await authFetch(`/api/managed/requests/${hit.id}`);
       if (res.ok) setDetail(await res.json());
     } finally { setLoaded(true); }
   }, [kind, fileId]);
   useEffect(() => { if (on) load(); }, [on, load]);
   const [startNote] = useState(() => { try { const n = sessionStorage.getItem('rm-send-note') || ''; if (n) sessionStorage.removeItem('rm-send-note'); return n; } catch { return ''; } });
-  if (!on || !loaded || (!detail && !canHandOff)) return null;
+
 
   const act = async (fn: () => Promise<{ ok: boolean; data: Record<string, unknown> }>, ok?: string) => {
     setBusy(true); setMsg(null);
     try { const r = await fn(); if (!r.ok) setMsg(String(r.data.error)); else { if (ok) setMsg(ok); await load(); } } finally { setBusy(false); }
   };
+  const derived = sendDetails({ address, city: f.city, state: cityStateFrom(address).state ? f.state : '', dealCategory: f.dealType, side: f.side, keyDate: f.keyDate });
+  const sendNow = () => act(() => post('/api/managed/handoff', { kind, fileId, ...(derived.details ?? f) }), '');
+  // Details are worked out from the file itself (the AI read the contract), so a complete file is sent without asking anything.
+  useEffect(() => {
+    if (detail || !loaded || !canHandOff || hadAny || triedAuto.current || !derived.details) return;
+    triedAuto.current = true;
+    sendNow();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detail, loaded, canHandOff, hadAny, derived.details]);
+
+  if (!on || !loaded || (!detail && !canHandOff)) return null;
 
   if (!detail) {
-    const STEPS = ['File started', 'Send to a coordinator', 'Matched'];
+    if (derived.details && !hadAny) return (
+      <section id="send" className={`${cardCls} flex items-center gap-3`} aria-label="Sending to a coordinator" role="status">
+        <span aria-hidden className="text-xl">➤</span><p className="text-sm font-semibold text-slate-100">{busy ? 'Sending to a coordinator…' : 'Sent. Waiting for a coordinator.'}</p>
+      </section>
+    );
     return (
       <section id="send" className="rounded-2xl border-2 border-[#2563eb] bg-white p-5 shadow-sm" aria-label="Send to a coordinator">
-        <ol className="grid grid-cols-3 gap-2 mb-4">{STEPS.map((t, i) => <li key={t}><div className={`h-1.5 rounded-full ${i === 0 ? 'bg-emerald-500' : i === 1 ? 'bg-blue-500' : 'bg-slate-300/60'}`} /><span className={`block text-xs mt-1 ${i === 1 ? 'text-slate-100 font-semibold' : 'text-slate-500'}`}>{i === 0 ? '✓ ' : `${i + 1}. `}{t}</span></li>)}</ol>
         <h2 className="text-lg font-bold text-slate-100">Not sent to a coordinator yet</h2>
-        <p className="text-sm text-slate-300 mb-4 max-w-2xl">{startNote || `New files are sent automatically when they are created. This one was not, so fill in what is missing and send it. A vetted coordinator accepts it (usually within hours) and is added here. Billed at closing.`}</p>
-        <div className="grid sm:grid-cols-5 gap-3">
-          <label className="text-xs text-slate-400">City<input className={inputCls} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
-          <label className="text-xs text-slate-400">State<input className={inputCls} maxLength={2} value={f.state} onChange={(e) => setF({ ...f, state: e.target.value.toUpperCase() })} /></label>
-          <label className="text-xs text-slate-400">Deal type<select className={inputCls} value={f.dealType} onChange={(e) => setF({ ...f, dealType: e.target.value })}>{MANAGED_DEAL_TYPES.map((d) => <option key={d}>{d}</option>)}</select></label>
-          <label className="text-xs text-slate-400">{kind === 'listing' ? 'List date' : 'Closing date'}<input type="date" className={inputCls} value={f.keyDate} onChange={(e) => setF({ ...f, keyDate: e.target.value })} /></label>
-          <div className="flex items-end"><button disabled={busy} className={btnCls} onClick={() => act(() => post('/api/managed/handoff', { kind, fileId, ...f }), 'Sent. We are finding your coordinator.')}>{busy ? 'Sending…' : 'Send to a coordinator'}</button></div>
+        <p className="text-sm text-slate-300 mb-4 max-w-2xl">{startNote || 'Most of what a coordinator needs comes from the contract. Add what is missing and it goes out.'}</p>
+        <div className="grid sm:grid-cols-4 gap-3">
+          {derived.missing.includes('city') && <label className="text-xs text-slate-400">City<input className={inputCls} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></label>}
+          {derived.missing.includes('state') && <label className="text-xs text-slate-400">State<input className={inputCls} maxLength={2} value={f.state} onChange={(e) => setF({ ...f, state: e.target.value.toUpperCase() })} /></label>}
+          {derived.missing.includes('keyDate') && <label className="text-xs text-slate-400">{kind === 'listing' ? 'List date' : 'Closing date'}<input type="date" className={inputCls} value={f.keyDate} onChange={(e) => setF({ ...f, keyDate: e.target.value })} /></label>}
+          <div className="flex items-end"><button disabled={busy || !derived.details} className={btnCls} onClick={sendNow}>{busy ? 'Sending…' : 'Send'}</button></div>
         </div>
         {msg && <p role="status" className="mt-3 text-sm text-amber-300">{msg}</p>}
       </section>
     );
   }
+
+  if (detail.role === 'client' && ['submitted', 'offered', 'unfilled'].includes(detail.status)) return (
+    <section className={`${cardCls} flex items-center gap-3`} aria-label="Waiting for a coordinator" role="status">
+      <span aria-hidden className="text-xl">➤</span>
+      <p className="text-sm font-semibold text-slate-100">{detail.status === 'unfilled' ? 'No coordinator available yet. We are still looking.' : 'Sent. Waiting for a coordinator.'}</p>
+    </section>
+  );
 
   const mine = detail.role;
   const done = detail.closing.confirmations.some((c) => c.party === mine);
@@ -68,6 +93,17 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
         <div><h2 className="text-lg font-bold text-slate-100">RelayManaged · {detail.number}</h2><p className="text-sm text-slate-300">{STATUS_LABEL[detail.status] ?? detail.status}</p></div>
         <p className="text-sm text-slate-400">{mine === 'coordinator' ? `Your payout ${money(detail.amounts.payoutCents)}` : `Fee ${money(detail.amounts.feeCents)}, billed at closing`}</p>
       </div>
+      {mine === 'client' && detail.coordinator && (
+        <div className="mt-4 flex items-start gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-50/60 p-4">
+          <span aria-hidden className="text-emerald-600 text-xl leading-none mt-1">✓</span>
+          <Avatar name={detail.coordinator.name} photoUrl={detail.coordinator.photoUrl} size={44} />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-slate-100">{detail.coordinator.name} accepted your file</p>
+            <p className="text-xs text-slate-400">{experienceLabel(detail.coordinator.years)} · Vetted by RelayManaged. They are now on this file.</p>
+          </div>
+          <Link href={`/dashboard/managed/coordinators/${detail.coordinator.id}`} className={btnLine}>View profile</Link>
+        </div>
+      )}
       {(() => {
         const j = { status: detail.status, hasCoordinator: !['submitted', 'offered', 'unfilled'].includes(detail.status), hasFile: Boolean(detail.hasFile), setupApproved: Boolean(detail.setupApprovedAt) };
         const idx = stageIndex(j); const step = nextStep(j, mine);
