@@ -122,6 +122,24 @@ ok('only an admin can record a payment', (await api('agent2', 'POST', `/api/mana
 ok('admin records the payment', (await api('admin', 'POST', `/api/managed/invoices/${reqId}`, { action: 'mark_paid' })).status === 200);
 ok('invoice now shows paid', (await api('agent2', 'GET', `/api/managed/invoices/${reqId}`)).data.state === 'paid');
 
+section('8b. A LISTING reaches the coordinator too');
+const lKey = '2027-03-05';
+const lst = await api('agent2', 'POST', '/api/listings', { propertyAddress: `${stamp % 900} Listing Ct, Cedar Park, TX 78613`, agentId: agentRow?.id, listPrice: 450000, plannedListDate: lKey, allowDuplicate: true });
+ok('agent creates the listing', lst.status === 200 || lst.status === 201, `${lst.status} ${JSON.stringify(lst.data).slice(0, 120)}`);
+const lHand = await api('agent2', 'POST', '/api/managed/handoff', { kind: 'listing', fileId: lst.data.id, city: 'Cedar Park', state: 'TX', dealType: 'Resale', side: 'Seller', keyDate: lKey });
+ok('listing hand-off is accepted', lHand.status === 200, `${lHand.status} ${JSON.stringify(lHand.data).slice(0, 120)}`);
+const lo = await api('tc1', 'GET', '/api/managed/offers');
+const lOffer = (lo.data.offers || []).find((o) => o.keyDate === lKey && o.city === 'Cedar Park');
+ok('a coordinator is offered the listing', Boolean(lOffer));
+const lAcc = lOffer ? await api('tc1', 'POST', `/api/managed/offers/${lOffer.offerId}`, { action: 'accept' }) : { status: 0, data: {} };
+ok('tc1 accepts the listing', lAcc.status === 200, JSON.stringify(lAcc.data));
+const tcListings = await api('tc1', 'GET', '/api/listings');
+ok('the listing now appears in the coordinator\'s Listings', Array.isArray(tcListings.data) && tcListings.data.some((l) => l.id === lst.data.id), `${tcListings.status} ${Array.isArray(tcListings.data) ? tcListings.data.length + ' listings' : JSON.stringify(tcListings.data).slice(0, 100)}`);
+const tcMine = await api('tc1', 'GET', '/api/managed/mine');
+ok('and in their managed files, as a listing', (tcMine.data.files || []).some((f) => f.listingId === lst.data.id && f.role === 'coordinator'));
+ok('the coordinator can open the listing', (await api('tc1', 'GET', `/api/listings/${lst.data.id}`)).status === 200);
+ok('a coordinator who did not accept cannot', (await api('tc3', 'GET', `/api/listings/${lst.data.id}`)).status >= 400);
+
 section('9. Broker: sees only their roster and their own billing');
 const brokerMine = await api('broker', 'GET', '/api/managed/mine');
 ok('broker lists only files they handed off or pay for', (brokerMine.data.files || []).every((f) => f.role === 'client'));

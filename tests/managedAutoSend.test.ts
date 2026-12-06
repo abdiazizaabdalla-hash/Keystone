@@ -14,4 +14,10 @@ describe('sendDetails', () => {
     expect(sendDetails({ address: '100 Test Address', keyDate: '' }).missing).toEqual(['city', 'state', 'keyDate']);
     expect(sendDetails({ address: '9 B Rd, Kyle, TX 78640', keyDate: '' }).missing).toEqual(['keyDate']);
   });
+  it('a listing with no list date goes live today', () => {
+    const r = sendDetails({ kind: 'listing', today: '2026-12-06', address: '34 Prairie Wind Dr, Buda, TX 78610', keyDate: '' });
+    expect(r.missing).toEqual([]);
+    expect(r.details?.keyDate).toBe('2026-12-06');
+    expect(sendDetails({ kind: 'transaction', address: '34 Prairie Wind Dr, Buda, TX 78610', keyDate: '' }).missing).toEqual(['keyDate']);
+  });
 });

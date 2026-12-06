@@ -22,13 +22,13 @@ export function useAutoSend(): AutoSendState {
 
 export const autoSendAvailable = () => isManagedBrand && isFeatureOnClient('managed_handoff');
 
-function resolve(a: AutoSendState, input: SendInput) {
-  return sendDetails({ ...input, city: a.city || input.city, state: a.state || input.state, keyDate: a.date || input.keyDate });
+function resolve(a: AutoSendState, input: SendInput, kind: 'transaction' | 'listing') {
+  return sendDetails({ ...input, kind, city: a.city || input.city, state: a.state || input.state, keyDate: a.date || input.keyDate });
 }
 
 export function AutoSendBox({ auto, input, kind }: { auto: AutoSendState; input: SendInput; kind: 'transaction' | 'listing' }) {
   if (!autoSendAvailable()) return null;
-  const r = resolve(auto, input);
+  const r = resolve(auto, input, kind);
   return (
     <div className="rounded-xl border-2 border-[#2563eb] bg-white p-4">
       <label className="flex items-start gap-3 cursor-pointer">
@@ -53,7 +53,7 @@ export function AutoSendBox({ auto, input, kind }: { auto: AutoSendState; input:
 /** Sends the file just created. Never throws; the file already exists, and the card at the top of it offers a retry if this fails. */
 export async function runAutoSend(auto: AutoSendState, input: SendInput, kind: 'transaction' | 'listing', fileId: string): Promise<{ sent: boolean; note?: string }> {
   if (!autoSendAvailable() || !auto.on) return { sent: false };
-  const r = resolve(auto, input);
+  const r = resolve(auto, input, kind);
   if (!r.details) return { sent: false, note: 'Created. Add the missing details at the top of the file to send it to a coordinator.' };
   try {
     const res = await authFetch('/api/managed/handoff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, fileId, ...r.details }) });

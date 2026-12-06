@@ -53,7 +53,7 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
     const r = await act(() => post(`/api/managed/requests/${id}`, { action: 'confirm' }));
     if (r && r.data.settled === true) router.push(who === 'client' ? `/dashboard/managed/invoices/${id}?closed=1` : `/dashboard/managed/closed/${id}`);
   };
-  const derived = sendDetails({ address, city: f.city, state: cityStateFrom(address).state ? f.state : '', dealCategory: f.dealType, side: f.side, keyDate: f.keyDate });
+  const derived = sendDetails({ kind, address, city: f.city, state: cityStateFrom(address).state ? f.state : '', dealCategory: f.dealType, side: f.side, keyDate: f.keyDate });
   const sendNow = () => act(() => post('/api/managed/handoff', { kind, fileId, ...(derived.details ?? f) }), '');
   // Details are worked out from the file itself (the AI read the contract), so a complete file is sent without asking anything.
   useEffect(() => {
