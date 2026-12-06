@@ -31,7 +31,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       coordinatorInfo = { id: r.tc_user_id, name: coordinatorName(tu.user), photoUrl: (c?.photo_url as string | null) ?? null, years: c?.years_experience ?? 0 };
     }
     return NextResponse.json({
-      coordinator: coordinatorInfo, client: clientInfo, closedAt: r.closed_at ?? null, payoutStatus: (payoutRow?.status as string | undefined) ?? null, id: r.id, number: r.number, status: r.status, kind: r.kind, transactionId: r.transaction_id, listingId: r.listing_id, role, hasFile: Boolean(r.transaction_id || r.listing_id), setupApprovedAt: r.setup_approved_at ?? null, canApprove: [r.requested_by, r.payer_user_id].includes(user.id),
+      coordinator: coordinatorInfo, client: clientInfo, closedAt: r.closed_at ?? null, place: `${r.city}, ${r.state}`, payoutStatus: (payoutRow?.status as string | undefined) ?? null, id: r.id, number: r.number, status: r.status, kind: r.kind, transactionId: r.transaction_id, listingId: r.listing_id, role, hasFile: Boolean(r.transaction_id || r.listing_id), setupApprovedAt: r.setup_approved_at ?? null, canApprove: [r.requested_by, r.payer_user_id].includes(user.id),
       closing: { state: closingState(confs, { disputed: r.disputed }), confirmations: confs, autoConfirmOn: coordinator ? autoConfirmDay(coordinator.at) : null },
       amounts: role === 'coordinator' ? { payoutCents: r.payout_cents } : { feeCents: r.fee_cents },
     });
