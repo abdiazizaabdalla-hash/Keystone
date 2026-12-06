@@ -41,8 +41,8 @@ export interface SettlementPlan {
 }
 
 /** Everything the money step needs, decided in one place. Keys make a retry safe: the same file can never pay or invoice twice. */
-export function settlementPlan(params: { requestId: string; payer: PayerType; pricing: ManagedPricing; confirmations: Confirmation[]; disputed?: boolean; alreadyPaid?: boolean }): SettlementPlan {
-  const base = { payoutCents: Math.max(0, params.pricing.payoutCents - params.pricing.retentionCents), invoiceCents: params.pricing.feeCents, payer: params.payer, idempotency: { payout: `managed-payout:${params.requestId}`, invoice: `managed-invoice:${params.requestId}` } };
+export function settlementPlan(params: { requestId: string; payer: PayerType; pricing: ManagedPricing; confirmations: Confirmation[]; disputed?: boolean; alreadyPaid?: boolean; depositCents?: number }): SettlementPlan {
+  const base = { payoutCents: Math.max(0, params.pricing.payoutCents - params.pricing.retentionCents), invoiceCents: Math.max(0, params.pricing.feeCents - Math.max(0, params.depositCents ?? 0)), payer: params.payer, idempotency: { payout: `managed-payout:${params.requestId}`, invoice: `managed-invoice:${params.requestId}` } };
   if (params.alreadyPaid) return { ...base, ready: false, reason: 'already_settled' };
   const state = closingState(params.confirmations, { disputed: params.disputed });
   if (state === 'disputed') return { ...base, ready: false, reason: 'disputed' };

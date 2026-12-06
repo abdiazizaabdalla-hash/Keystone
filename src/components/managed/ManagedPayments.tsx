@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { authFetch } from '@/lib/authClient';
 import { invoiceLabel, payoutLabel } from '@/lib/managed/payments';
+import PaymentOption from './PaymentOption';
 import { btnCls, btnLine, cardCls, money, post } from './shared';
 
 interface PayRow { requestId: string; number: string; label: string; status: string; amountCents: number; settledAt: string | null; message?: string | null; paidAt?: string | null; url?: string | null }
@@ -55,6 +56,7 @@ export default function ManagedPayments() {
       </header>
       {err && <p role="alert" className="rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">{err}</p>}
       {msg && <p role="status" className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-4 py-3 text-sm text-blue-200">{msg}</p>}
+      {cl && <PaymentOption />}
       {d?.stripe.mode === 'off' && <p className={`${cardCls} text-sm text-slate-300`}>Payments are not live yet. Amounts below are what will be paid and billed once they open.</p>}
 
       {c && (

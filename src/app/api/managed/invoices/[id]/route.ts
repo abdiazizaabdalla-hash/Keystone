@@ -32,11 +32,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (l.stripe_ref && !String(l.stripe_ref).startsWith('manual:') && railsAllowed().ok) {
       try { const inv = await stripe.invoices.retrieve(l.stripe_ref); url = inv.hosted_invoice_url ?? null; if (inv.status === 'paid' && !paidAt) paidAt = new Date().toISOString(); } catch { /* the link is a convenience only */ }
     }
+    const { data: dep } = await db.from('managed_ledger').select('amount_cents').eq('request_id', r.id).eq('kind', 'deposit').eq('status', 'settled').maybeSingle();
     const issued = (l.settled_at as string) || (r.closed_at as string) || new Date().toISOString();
     const due = dueDate(issued);
     const meta = (payer.user?.user_metadata || {}) as Record<string, unknown>;
     return NextResponse.json({
-      requestId: r.id, number: invoiceNumber(r.number), fileNumber: r.number, issuedAt: issued, dueOn: due, state: invoiceState(paidAt, due), paidAt, amountCents: l.amount_cents,
+      requestId: r.id, number: invoiceNumber(r.number), fileNumber: r.number, issuedAt: issued, dueOn: due, state: invoiceState(paidAt, due), paidAt, amountCents: l.amount_cents, depositCents: Number(dep?.amount_cents ?? 0), totalCents: r.fee_cents,
       billTo: { name: String(meta.full_name || '') || payer.user?.email || '', email: payer.user?.email ?? '' },
       description: `RelayManaged coordination: ${(tx as { property_address?: string } | null)?.property_address || (ls as { property_address?: string } | null)?.property_address || `${r.city}, ${r.state}`}`,
       onlinePayment: Boolean(url), payUrl: url,

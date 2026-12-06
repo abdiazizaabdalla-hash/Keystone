@@ -22,7 +22,8 @@ export type SettlementOutcome =
 /** Runs the money step. Invoice first (it is the revenue and safe to retry); then the payout. A coordinator who has not finished
  *  Stripe onboarding is not an error: the payout waits as due and the file still closes. */
 export async function runSettlement(rails: PaymentRails, plan: { payoutCents: number; invoiceCents: number; idempotency: { payout: string; invoice: string } }, ctx: { requestId: string; tcUserId: string; payerUserId: string; address: string }): Promise<SettlementOutcome> {
-  const inv = await rails.invoicePayer({ requestId: ctx.requestId, payerUserId: ctx.payerUserId, description: `RelayManaged coordination: ${ctx.address}`, amountCents: plan.invoiceCents, idempotencyKey: plan.idempotency.invoice });
+  // A fee paid in full up front leaves nothing to invoice at closing.
+  const inv = plan.invoiceCents === 0 ? ({ ok: true, invoiceId: `none:${ctx.requestId}` } as const) : await rails.invoicePayer({ requestId: ctx.requestId, payerUserId: ctx.payerUserId, description: `RelayManaged coordination: ${ctx.address}`, amountCents: plan.invoiceCents, idempotencyKey: plan.idempotency.invoice });
   if (!inv.ok) return { status: 'failed', message: inv.message };
   const pay = await rails.payCoordinator({ requestId: ctx.requestId, tcUserId: ctx.tcUserId, amountCents: plan.payoutCents, idempotencyKey: plan.idempotency.payout });
   if (pay.ok) return { status: 'settled', transferId: pay.transferId, invoiceId: inv.invoiceId };

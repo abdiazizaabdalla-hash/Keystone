@@ -94,6 +94,10 @@ ok('coordinator can read their own capacity', (await api(winner, 'GET', '/api/ma
 ok('capacity outside 1 to 30 is refused', (await api(winner, 'POST', '/api/managed/capacity', { capacity: 99 })).status === 422);
 ok('an agent has no capacity to change', (await api('agent2', 'POST', '/api/managed/capacity', { capacity: 5 })).status === 404);
 ok('a non-image upload is refused', (await api('agent2', 'POST', '/api/managed/profile/photo', {})).status === 422);
+ok('agent can read how they pay', (await api('agent2', 'GET', '/api/managed/payment-option')).status === 200);
+ok('a bad payment option is refused', (await api('agent2', 'POST', '/api/managed/payment-option', { option: 'free' })).status === 422);
+ok('agent saves pay in full', (await api('agent2', 'POST', '/api/managed/payment-option', { option: 'full' })).status === 200);
+ok('agent switches back to split', (await api('agent2', 'POST', '/api/managed/payment-option', { option: 'split' })).data.option === 'split');
 const tcProf = await api(winner, 'GET', '/api/managed/profile');
 ok('coordinator saves a business name', (await api(winner, 'POST', '/api/managed/profile', { fullName: tcProf.data.fullName || 'Coordinator', businessName: tcBiz, years: 6, bio: 'Validation bio', website: 'https://example.com' })).status === 200);
 ok('agent sees it on the coordinator profile', (await api('agent2', 'GET', `/api/managed/coordinators/${uid[winner]}`)).data.business === tcBiz);

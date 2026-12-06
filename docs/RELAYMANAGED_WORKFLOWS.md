@@ -40,3 +40,15 @@ One login system shared with relaytc.com. What each person sees depends on their
 
 - **Brokerage signup**: third signup option; tagged server-side (`managed_account: brokerage`). Roster page: invite agents by email, agents accept/decline/leave, owner removes. Accepted agents' hand-offs are billed to the brokerage. No Relay plan or workspace is granted.
 - Newly accepted files appear in the coordinator's "Your next steps" at once (review and add dates to calendar).
+
+## Paying up front (BUILT, off for testing)
+- Each file is paid **split** (deposit when a coordinator accepts, rest at closing) or **in full** up front. Agents and brokerages choose on the Payments page; it applies to files handed off afterward and is stored on the request (`payment_option`, `upfront_cents`).
+- The deposit share is `MANAGED_UPFRONT_PERCENT`. **Unset or 0 = nothing due up front (testing).** Set it to 30 for the recommended 30/70 split. With it at 0, "pay in full" also charges nothing up front.
+- The deposit is billed once on acceptance (`collectDeposit`, idempotent, ledger kind `deposit`); the closing invoice is the fee minus the deposit, and is skipped when the fee was paid in full. With Stripe off the deposit is a manual invoice like any other.
+- Needs `add-managed-upfront.sql` (guarded). Without it, files still go out and everything is due at closing.
+- A deposit does not block the coordinator; an unpaid deposit is a reminder only (PLANNED: hold the assignment until it is paid).
+
+## PLANNED (payments)
+- Prepaid brokerage balance with auto-replenish and monthly statements; monthly consolidated billing for larger brokerages.
+- Cancellation and refund policy based on work completed.
+- Deposit-paid gate before a coordinator starts; charging a saved card automatically at the closing milestone.

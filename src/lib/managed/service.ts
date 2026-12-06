@@ -8,6 +8,7 @@ import { effectiveConfirmations, settlementPlan } from './settlement';
 import { runSettlement, type PaymentRails } from './payouts';
 import { notifyManaged } from './notify';
 import { activeAgentIds } from '../oversight';
+import { isPaymentOption, splitFee, upfrontPercent, type PaymentOption } from './upfront';
 
 const CENTS = (c: number) => `$${Math.round(c / 100).toLocaleString('en-US')}`;
 
@@ -47,7 +48,7 @@ export async function payerFor(user: Person): Promise<{ payerType: PayerType; pa
 }
 
 // ---------- hand-off ----------
-export interface HandOffInput { kind: ManagedKind; fileId?: string; city: string; state: string; dealType: string; side?: string; keyDate: string }
+export interface HandOffInput { paymentOption?: PaymentOption; kind: ManagedKind; fileId?: string; city: string; state: string; dealType: string; side?: string; keyDate: string }
 
 export function validateHandOff(i: Partial<HandOffInput>, today: string, opts: { needsFile?: boolean } = {}): string | null {
   if (i.kind !== 'transaction' && i.kind !== 'listing') return 'Choose a transaction or a listing.';
@@ -88,11 +89,20 @@ export async function createRequest(user: Person, input: HandOffInput, now = new
   // A brokerage owner handing off an agent's file is the payer; the agent stays the file's owner so the coordinator is added to the agent's file.
   const payer = path === 'brokerage' ? { payerType: 'brokerage' as const, payerUserId: user.id, brokerageOwnerId: user.id } : await payerFor(user);
   const pricing = await pricingFor(payer.payerUserId);
-  const { data: row, error } = await db.from('managed_requests').insert({
+  // How this file is paid: the hand-off's choice, else the payer's saved preference, else a split deposit.
+  const { data: payerUser } = await db.auth.admin.getUserById(payer.payerUserId);
+  const saved = payerUser.user?.user_metadata?.managed_payment_option;
+  const option: PaymentOption = isPaymentOption(input.paymentOption) ? input.paymentOption : isPaymentOption(saved) ? saved : 'split';
+  const upfrontCents = splitFee(pricing.feeCents, option, upfrontPercent()).dueNowCents;
+  const base = {
     kind: input.kind, ...(input.fileId ? { [col]: input.fileId } : {}), requested_by: requestedBy, payer_type: payer.payerType, payer_user_id: payer.payerUserId, brokerage_owner_id: payer.brokerageOwnerId,
     city: input.city.trim(), state: input.state.toUpperCase(), deal_type: input.dealType, side: input.side ?? null, key_date: input.keyDate,
     fee_cents: pricing.feeCents, payout_cents: pricing.payoutCents, retention_cents: pricing.retentionCents,
-  }).select('*').single();
+  };
+  let ins = await db.from('managed_requests').insert({ ...base, payment_option: option, upfront_cents: upfrontCents }).select('*').single();
+  // The database may not have add-managed-upfront.sql yet; the file still goes out, with everything due at closing.
+  if (ins.error?.code === '42703' || ins.error?.code === 'PGRST204') ins = await db.from('managed_requests').insert(base).select('*').single();
+  const { data: row, error } = ins;
   if (error) throw error;
   await audit(user.email || user.id, 'request.created', row.number, `${input.kind} ${input.city}, ${input.state}${path === 'brokerage' ? ' (by brokerage owner)' : ''}${input.fileId ? '' : ' (file to be created after acceptance)'}`);
   await offerRound(row.id, now);
@@ -176,6 +186,25 @@ export async function declineOffer(offerId: string, user: Person, now = new Date
 }
 
 /** Adds the coordinator to the file the same way Relay's own invitation does, so the exact transaction or listing screen opens for them. */
+/** The deposit is billed once, when a coordinator accepts. A zero deposit (testing, or a fee paid wholly at closing) does nothing. Safe to call again. */
+export async function collectDeposit(requestId: string, rails: PaymentRails): Promise<{ billed: boolean }> {
+  const { data: r } = await db.from('managed_requests').select('*').eq('id', requestId).single();
+  const cents = Number(r?.upfront_cents ?? 0);
+  if (!r || cents <= 0 || !r.tc_user_id) return { billed: false };
+  const claim = await db.from('managed_ledger').insert({ request_id: requestId, kind: 'deposit', idempotency_key: `managed-deposit:${requestId}`, amount_cents: cents });
+  if (claim.error) return { billed: false }; // already billed, or being billed
+  const res = await rails.invoicePayer({ requestId, payerUserId: r.payer_user_id, description: `RelayManaged deposit: ${await addressOf(r)}`, amountCents: cents, idempotencyKey: `managed-deposit:${requestId}` });
+  if (!res.ok) {
+    await db.from('managed_ledger').delete().eq('request_id', requestId).eq('kind', 'deposit'); // free the key so a later retry can bill it
+    await audit('system', 'deposit.failed', r.number, res.message);
+    return { billed: false };
+  }
+  await db.from('managed_ledger').update({ status: 'settled', stripe_ref: res.invoiceId, settled_at: iso(new Date()) }).eq('request_id', requestId).eq('kind', 'deposit');
+  await audit('system', 'deposit.billed', r.number, CENTS(cents));
+  await notifyManaged(r.payer_user_id, null, 'invoice', `${r.number}: a coordinator accepted. Your deposit of ${CENTS(cents)} is due now; the rest is due at closing.`, '/dashboard/managed/payments');
+  return { billed: true };
+}
+
 export async function attachCoordinator(requestId: string, tc: Person) {
   const { data: r } = await db.from('managed_requests').select('*').eq('id', requestId).single();
   if (!r) return;
@@ -289,8 +318,9 @@ export async function settleIfReady(requestId: string, rails: PaymentRails, now 
   if (!r) return { settled: false, reason: 'not_found' };
   const confs = effectiveConfirmations(await confirmations(requestId), now, { disputed: r.disputed, paused: r.paused });
   const auto = confs.find((c) => c.party === 'client' && c.auto);
-  const { data: ledger } = await db.from('managed_ledger').select('kind, status').eq('request_id', requestId);
-  const plan = settlementPlan({ requestId, payer: r.payer_type, pricing: { feeCents: r.fee_cents, payoutCents: r.payout_cents, retentionCents: r.retention_cents }, confirmations: confs, disputed: r.disputed, alreadyPaid: (ledger || []).length >= 2 && r.status === 'closed' });
+  const { data: ledger } = await db.from('managed_ledger').select('kind, status, amount_cents').eq('request_id', requestId);
+  const depositCents = (ledger || []).filter((l) => l.kind === 'deposit' && l.status === 'settled').reduce((n, l) => n + Number(l.amount_cents || 0), 0);
+  const plan = settlementPlan({ requestId, payer: r.payer_type, pricing: { feeCents: r.fee_cents, payoutCents: r.payout_cents, retentionCents: r.retention_cents }, confirmations: confs, disputed: r.disputed, alreadyPaid: (ledger || []).filter((l) => l.kind !== 'deposit').length >= 2 && r.status === 'closed', depositCents });
   if (!plan.ready) return { settled: false, reason: plan.reason };
   if (auto) await db.from('managed_confirmations').upsert({ request_id: requestId, party: 'client', auto: true }, { onConflict: 'request_id,party', ignoreDuplicates: true });
   // The unique idempotency key claims the work: a second caller hits the conflict and stops, so the money step runs once.

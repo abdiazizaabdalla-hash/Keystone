@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { authFetch } from '@/lib/authClient';
 import { btnCls, btnLine, cardCls, money, post } from './shared';
 
-interface Inv { requestId: string; number: string; fileNumber: string; issuedAt: string; dueOn: string; state: 'paid' | 'overdue' | 'due'; paidAt: string | null; amountCents: number; billTo: { name: string; email: string }; description: string; onlinePayment: boolean; payUrl: string | null }
+interface Inv { requestId: string; number: string; fileNumber: string; issuedAt: string; dueOn: string; state: 'paid' | 'overdue' | 'due'; paidAt: string | null; amountCents: number; depositCents?: number; totalCents?: number; billTo: { name: string; email: string }; description: string; onlinePayment: boolean; payUrl: string | null }
 const day = (s: string) => new Date(s).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
 
 export default function ManagedInvoice({ id }: { id: string }) {
@@ -53,7 +53,8 @@ export default function ManagedInvoice({ id }: { id: string }) {
           <div><dt className="text-xs text-slate-400">Due</dt><dd className="font-semibold text-slate-100">{day(inv.dueOn)} (net 14)</dd></div>
         </dl>
         <table className="w-full text-sm mt-6"><thead className="text-xs text-slate-500 text-left"><tr><th className="py-2">Description</th><th className="py-2 text-right">Amount</th></tr></thead>
-          <tbody><tr className="border-t border-white/10"><td className="py-3 text-slate-100">{inv.description}<span className="block text-xs text-slate-400">File {inv.fileNumber}</span></td><td className="py-3 text-right font-semibold text-slate-100">{money(inv.amountCents)}</td></tr>
+          <tbody><tr className="border-t border-white/10"><td className="py-3 text-slate-100">{inv.description}<span className="block text-xs text-slate-400">File {inv.fileNumber}</span></td><td className="py-3 text-right font-semibold text-slate-100">{money((inv.depositCents ?? 0) > 0 ? inv.totalCents : inv.amountCents)}</td></tr>
+            {(inv.depositCents ?? 0) > 0 && <tr className="border-t border-white/10"><td className="py-3 text-slate-300">Deposit already billed</td><td className="py-3 text-right text-slate-300">−{money(inv.depositCents ?? 0)}</td></tr>}
             <tr className="border-t border-white/10"><td className="py-3 font-bold text-slate-100">Total due</td><td className="py-3 text-right font-bold text-slate-100">{inv.paidAt ? money(0) : money(inv.amountCents)}</td></tr></tbody></table>
         <div className="mt-5 print:hidden">
           {inv.paidAt ? <p className="text-sm font-semibold text-emerald-600">✓ Paid on {day(inv.paidAt)}. Thank you.</p>
