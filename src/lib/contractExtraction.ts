@@ -157,6 +157,11 @@ export async function readContractPdf(base64: string, userId?: string, meta: { f
     (block): block is Extract<typeof block, { type: 'tool_use' }> => block.type === 'tool_use'
   );
   const feature = meta.feature ?? 'contract';
+  // A read that ran out of room is incomplete: never show it as if it were whole, and never cache it.
+  if (response.stop_reason === 'max_tokens') {
+    if (userId) await logAiFailure(userId, feature, 'unreadable', { detail: 'The AI ran out of room before finishing this file.', fileName: meta.fileName, fileBytes: meta.fileBytes });
+    return { kind: 'unreadable' };
+  }
   if (!toolUse) {
     if (userId) await logAiFailure(userId, feature, 'unreadable', { detail: 'The AI returned no fields for this file.', fileName: meta.fileName, fileBytes: meta.fileBytes });
     return { kind: 'unreadable' };

@@ -109,6 +109,10 @@ export async function POST(request: NextRequest) {
     await logAiUsage(user.id, 'listing_agreement', CONTRACT_EXTRACTION_MODEL, response.usage);
 
     const toolUse = response.content.find((b): b is Extract<typeof b, { type: 'tool_use' }> => b.type === 'tool_use');
+    if (response.stop_reason === 'max_tokens') {
+      await logAiFailure(user.id, 'listing_agreement', 'unreadable', { detail: 'The AI ran out of room before finishing this file.', fileName: file.name, fileBytes: file.size });
+      return NextResponse.json({ error: 'This agreement was too long to read fully. Please try again or enter the details yourself.' }, { status: 502 });
+    }
     if (!toolUse) {
       await logAiFailure(user.id, 'listing_agreement', 'unreadable', { detail: 'The AI returned no fields for this file.', fileName: file.name, fileBytes: file.size });
       return NextResponse.json({ error: 'Could not read the agreement. Please try again or enter the details yourself.' }, { status: 502 });
