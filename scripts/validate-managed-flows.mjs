@@ -37,6 +37,13 @@ section('1. Sign in');
 for (const [k, e] of [['admin', 'admin@managed.local'], ['broker', 'broker@managed.local'], ['agent', 'agent@managed.local'], ['agent2', 'agent2@managed.local'], ['tc1', 'tc1@managed.local'], ['tc2', 'tc2@managed.local'], ['tc3', 'tc3@managed.local']]) await login(k, e);
 if (Object.keys(tok).length < 7) { console.error('\nSome accounts could not sign in. Run npm run seed:managed-dev first.'); process.exit(1); }
 ok('all seven test accounts sign in', true);
+// Every run adds files that the test coordinators accept. Their monthly capacity fills up after a few runs and then nobody is offered anything,
+// which looks like a bug but is the capacity rule working. Give the two test coordinators the maximum before each run and say so if it is still full.
+for (const k of ['tc1', 'tc2']) {
+  await api(k, 'POST', '/api/managed/capacity', { capacity: 30, available: true });
+  const cap = await api(k, 'GET', '/api/managed/capacity');
+  if (cap.status === 200 && cap.data.used >= cap.data.capacity) console.log(`  NOTE  ${k} is at its monthly limit (${cap.data.used}/${cap.data.capacity}). Offers will skip them until next month or until the test files are cleared.`);
+}
 
 section('2. Roles (each person sees only their own world)');
 for (const [k, role] of [['admin', 'admin'], ['agent', 'client'], ['agent2', 'client'], ['broker', 'client'], ['tc1', 'coordinator'], ['tc3', 'coordinator']]) {
@@ -138,7 +145,7 @@ const lHand = await api('agent2', 'POST', '/api/managed/handoff', { kind: 'listi
 ok('listing hand-off is accepted', lHand.status === 200, `${lHand.status} ${JSON.stringify(lHand.data).slice(0, 120)}`);
 const lo = await api('tc1', 'GET', '/api/managed/offers');
 const lOffer = (lo.data.offers || []).find((o) => o.keyDate === lKey && o.city === 'Cedar Park');
-ok('a coordinator is offered the listing', Boolean(lOffer));
+{ const c1 = await api('tc1', 'GET', '/api/managed/capacity'); ok('a coordinator is offered the listing', Boolean(lOffer), `tc1 capacity ${c1.data.used}/${c1.data.capacity}, available ${c1.data.available}, status ${c1.data.status}; offers seen: ${(lo.data.offers || []).length}`); }
 const lAcc = lOffer ? await api('tc1', 'POST', `/api/managed/offers/${lOffer.offerId}`, { action: 'accept' }) : { status: 0, data: {} };
 ok('tc1 accepts the listing', lAcc.status === 200, JSON.stringify(lAcc.data));
 const tcListings = await api('tc1', 'GET', '/api/listings');
