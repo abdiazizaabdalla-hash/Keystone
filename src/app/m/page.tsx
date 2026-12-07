@@ -109,8 +109,8 @@ export default function Home() {
         <div className="text-center mb-10"><p className={eyebrow}>Compare</p><h2 className={h2}>What&rsquo;s included</h2></div>
         <div className="rounded-3xl border border-slate-700 overflow-x-auto bg-white shadow-sm">
           <table className="w-full text-sm min-w-[640px]">
-            <thead><tr className="bg-slate-950 text-slate-100"><th className="text-left p-4 font-medium w-[44%]" /><th className="p-4 font-semibold">Do it yourself</th><th className="p-4 font-semibold">Managed coordination</th><th className="p-4 font-semibold text-blue-400">Brokerage program</th></tr></thead>
-            <tbody className="divide-y divide-slate-700">{ROWS.map(([l, a, b, c]) => (<tr key={l}><td className="p-4 text-slate-300">{l}</td><td className="p-4 text-center">{a ? tick : dash}</td><td className="p-4 text-center">{b ? tick : dash}</td><td className="p-4 text-center">{c ? tick : dash}</td></tr>))}</tbody>
+            <thead><tr className="bg-slate-950 text-slate-100"><th className="text-left p-4 font-medium w-[52%]" /><th className="p-4 font-semibold">Managed coordination</th><th className="p-4 font-semibold text-blue-400">Brokerage program</th></tr></thead>
+            <tbody className="divide-y divide-slate-700">{ROWS.map(([l, , b, c]) => (<tr key={l}><td className="p-4 text-slate-300">{l}</td><td className="p-4 text-center">{b ? tick : dash}</td><td className="p-4 text-center">{c ? tick : dash}</td></tr>))}</tbody>
           </table>
         </div>
       </section>
