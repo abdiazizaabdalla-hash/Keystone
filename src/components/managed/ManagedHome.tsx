@@ -3,6 +3,7 @@ import { keyDateFact } from '@/lib/managed/tileFacts';
 import WhatsNew from './WhatsNew';
 import SetupChecklist from './SetupChecklist';
 import CoordinatorWelcome from './CoordinatorWelcome';
+import GuidedTour, { type TourStep } from './GuidedTour';
 import CapacityControl from './CapacityControl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -249,12 +250,21 @@ function NextSteps({ offers, todo, coord, onAccept, onPass }: { offers: Offer[];
   );
 }
 
+const COORD_TOUR: TourStep[] = [
+  { target: 'summary', title: 'Your numbers', body: 'Active files, what needs your action, files closing soon and your payout. They are all zero now and fill in as you work files.' },
+  { target: 'offers', title: 'New offers land here', body: 'When a file matches your states and deal types, an offer appears in this panel and in your email. It shows the address, deal type and your payout, which is at least $150 and can be higher. Accept within 24 hours or it moves to the next coordinator.' },
+  { target: 'capacity', title: 'Your on and off switch', body: 'Turn Start receiving files on and set how many files you can take each month. Switch it off any time you are full or away.' },
+  { target: 'files', title: 'Accepted files live here', body: 'Each file you accept becomes a card in this section, with its checklist, documents and messages. Open it to work the file from offer to closing.' },
+  { target: 'payout', title: 'Where you get paid', body: 'The payout for a file shows here once it is in progress. You are paid only on closing, within 24 hours after closing is confirmed. Paid files move to the paid total.' },
+];
+
 export default function ManagedHome() {
   const router = useRouter();
   const [coord, setCoord] = useState<Coord | null>(null);
   const [offers, setOffers] = useState<Offer[]>([]);
   const [files, setFiles] = useState<FileRow[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
+  const [tourSignal, setTourSignal] = useState(0);
   const [ready, setReady] = useState(false);
   const [applying, setApplying] = useState(false);
   const [showClosed, setShowClosed] = useState(false);
@@ -334,17 +344,18 @@ export default function ManagedHome() {
       </header>
       {msg && <p role="status" className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-4 py-3 text-sm text-blue-200">{msg}</p>}
       <WhatsNew files={files.map((f) => ({ id: f.id, label: f.address || `${f.city}, ${f.state}`, role: f.role === 'coordinator' ? 'coordinator' as const : 'client' as const, journey: jf(f), href: hasFile(f) ? fileHref(f) : '/dashboard/managed' }))} />
-      {me?.role === 'coordinator' && coord && isCoordinator && myFiles.length === 0 && offers.length === 0 && <CoordinatorWelcome name={me.name} available={coord.available} capacity={coord.capacity} />}
+      {me?.role === 'coordinator' && coord && isCoordinator && myFiles.length === 0 && offers.length === 0 && <CoordinatorWelcome name={me.name} available={coord.available} capacity={coord.capacity} onTour={() => setTourSignal((n) => n + 1)} />}
+      {me?.role === 'coordinator' && coord && isCoordinator && <GuidedTour steps={COORD_TOUR} autoStart={myFiles.length === 0 && offers.length === 0} openSignal={tourSignal} />}
       {me?.role === 'client' && <SetupChecklist kind="agent" hasFiles={clientFiles.length > 0} approved />}
       {me?.role === 'coordinator' && coord && <SetupChecklist kind="coordinator" hasFiles={myFiles.length > 0} approved={isCoordinator} />}
 
-      <section aria-label="Summary" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <section aria-label="Summary" data-tour="summary" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Kpi label="Active files" value={open([...clientFiles, ...myFiles]).length} sub={`${closed([...clientFiles, ...myFiles]).length} closed`} />
         <Kpi label="Needs your action" value={todo.length + offers.length} sub={offers.length ? `${offers.length} open offer${offers.length === 1 ? '' : 's'}` : 'All caught up'} />
         <Kpi label="Closing in 14 days" value={closingSoon} />
-        {isCoordinator || myFiles.length > 0
+        <div data-tour="payout">{isCoordinator || myFiles.length > 0
           ? <Kpi label="Payout in progress" value={money(earning)} sub={`${money(paid)} paid so far`} />
-          : <Kpi label="Fees in progress" value={money(owed)} sub="Billed after closing" />}
+          : <Kpi label="Fees in progress" value={money(owed)} sub="Billed after closing" />}</div>
       </section>
 
       <div className="grid lg:grid-cols-[minmax(0,1fr)_21rem] gap-8 items-start">
@@ -363,7 +374,7 @@ export default function ManagedHome() {
       </section>
       )}
 
-      {(me?.role !== 'client') && <section aria-label="Coordinator work">
+      {(me?.role !== 'client') && <section aria-label="Coordinator work" data-tour="files">
         <h2 className="text-lg font-bold text-slate-100 mb-3">Coordinator work</h2>
         {!coord && !applying && (
           <div className={cardCls}><p className="text-sm text-slate-300 max-w-2xl">Independent coordinators receive managed files from brokerages and agents. You work them in the same file screens as your own deals, and you are paid per file after closing.</p><button className={`${btnCls} mt-3`} onClick={() => setApplying(true)}>Apply as a coordinator</button></div>
@@ -377,11 +388,11 @@ export default function ManagedHome() {
         )}
         {coord && isCoordinator && (
           <>
-            <div className={`${cardCls} flex flex-wrap items-center justify-between gap-3 mb-4`}>
+            <div data-tour="capacity" className={`${cardCls} flex flex-wrap items-center justify-between gap-3 mb-4`}>
               <CapacityControl status={coord.status} available={coord.available} capacity={coord.capacity} load={coord.load} onChanged={load} />
             </div>
             {myFiles.length === 0
-              ? <p className={`${cardCls} text-sm text-slate-400`}>Accepted files open in your normal Transactions and Listings, with the RelayManaged journey at the top.</p>
+              ? <p className={`${cardCls} text-sm text-slate-400`}>Accepted files show up here as cards. Each opens in your normal Transactions and Listings, with the RelayManaged journey at the top.</p>
               : <div className="grid md:grid-cols-2 gap-3 items-start">{open(myFiles).map((f) => <FileTile key={f.id} f={f} who="coordinator" />)}</div>}
           </>
         )}
@@ -394,7 +405,7 @@ export default function ManagedHome() {
         </section>
       )}
       </div>
-      <div className="lg:order-2"><NextSteps offers={offers} todo={todo} coord={coord} onAccept={(id) => accept(id)} onPass={(id) => run(() => post(`/api/managed/offers/${id}`, { action: 'decline' }))} /></div>
+      <div className="lg:order-2" data-tour="offers"><NextSteps offers={offers} todo={todo} coord={coord} onAccept={(id) => accept(id)} onPass={(id) => run(() => post(`/api/managed/offers/${id}`, { action: 'decline' }))} /></div>
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ import { OFFER_HOURS } from '@/lib/managed/types';
 import { cardCls } from './shared';
 
 // The top of a new coordinator's home while they have no files yet: a thank-you, where they stand, and what happens next.
-export default function CoordinatorWelcome({ name, available, capacity }: { name: string | null; available: boolean; capacity: number }) {
+export default function CoordinatorWelcome({ name, available, capacity, onTour }: { name: string | null; available: boolean; capacity: number; onTour?: () => void }) {
   const first = (name || '').trim().split(/\s+/)[0];
   const steps = [
     { title: 'Approved', note: 'You are in the network', done: true },
@@ -27,7 +27,10 @@ export default function CoordinatorWelcome({ name, available, capacity }: { name
           </li>
         ))}
       </ol>
-      <p className="text-xs text-slate-400 mt-4">No files yet. The first one will appear on this page as soon as it is offered to you.</p>
+      <div className="flex flex-wrap items-center gap-3 mt-4">
+        {onTour && <button type="button" onClick={onTour} className="rounded-lg border border-[#2563eb] px-3 py-2 text-sm font-semibold text-[#2563eb] hover:bg-blue-50">Take the tour</button>}
+        <p className="text-xs text-slate-400">No files yet. The first one will appear on this page as soon as it is offered to you.</p>
+      </div>
     </section>
   );
 }

@@ -44,6 +44,8 @@ export interface ManagedPricing {
   retentionCents: number; // reserved for the later retention fees; 0 today
 }
 
+// The coordinator agreement promises at least this payout per file. Admin pricing may not go below it.
+export const MIN_PAYOUT_CENTS = 15000;
 export const DEFAULT_PRICING: ManagedPricing = { feeCents: 50000, payoutCents: 15000, retentionCents: 0 };
 export const OFFER_HOURS = 24;
 export const OFFERS_PER_ROUND = 3;

@@ -2,7 +2,7 @@ import { parseStates } from './states';
 import { supabaseServer as db } from '../supabase';
 import { AuthError } from '../auth';
 import { addInvitingAgentForCoordinator, addInvitingAgentForListing } from '../coordinatorOnboarding';
-import { DEFAULT_PRICING, MANAGED_DEAL_TYPES, type Confirmation, type ConfirmParty, type ManagedCoordinator, type ManagedDealType, type ManagedKind, type ManagedOffer, type ManagedPricing, type PayerType } from './types';
+import { DEFAULT_PRICING, MIN_PAYOUT_CENTS, MANAGED_DEAL_TYPES, type Confirmation, type ConfirmParty, type ManagedCoordinator, type ManagedDealType, type ManagedKind, type ManagedOffer, type ManagedPricing, type PayerType } from './types';
 import { planRound, checkAccept, canRequestDifferent } from './offers';
 import { effectiveConfirmations, settlementPlan } from './settlement';
 import { runSettlement, type PaymentRails } from './payouts';
@@ -400,12 +400,14 @@ export async function assignManually(adminLabel: string, requestId: string, tcUs
 }
 export async function setPricing(adminLabel: string, requestId: string, p: ManagedPricing) {
   if (p.payoutCents > p.feeCents) throw new AuthError('The payout cannot be more than the fee.', 422);
+  if (p.payoutCents < MIN_PAYOUT_CENTS) throw new AuthError('The coordinator payout cannot be below $150 per file.', 422);
   const { data: r } = await db.from('managed_requests').update({ fee_cents: p.feeCents, payout_cents: p.payoutCents, retention_cents: p.retentionCents }).eq('id', requestId).select('number').single();
   await db.from('managed_offers').update({ payout_cents: p.payoutCents }).eq('request_id', requestId).eq('status', 'offered');
   await audit(adminLabel, 'request.pricing', r?.number ?? requestId, `${p.feeCents}/${p.payoutCents}`);
 }
 export async function setPayerPricing(adminLabel: string, payerUserId: string, p: ManagedPricing, note: string | null) {
   if (p.payoutCents > p.feeCents) throw new AuthError('The payout cannot be more than the fee.', 422);
+  if (p.payoutCents < MIN_PAYOUT_CENTS) throw new AuthError('The coordinator payout cannot be below $150 per file.', 422);
   await db.from('managed_pricing').upsert({ payer_user_id: payerUserId, fee_cents: p.feeCents, payout_cents: p.payoutCents, retention_cents: p.retentionCents, note, updated_at: iso(new Date()) });
   await audit(adminLabel, 'pricing.payer', payerUserId, `${p.feeCents}/${p.payoutCents}`);
 }
