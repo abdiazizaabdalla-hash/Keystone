@@ -1,16 +1,61 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatPhoneInput } from '@/lib/formatPhone';
-import { CONSULT_FIELDS, CONSULT_ROLES, COORD_FIELDS, type FieldDef, type LeadKind } from '@/lib/managed-site/leads';
+import { US_STATES, CONSULT_FIELDS, CONSULT_ROLES, COORD_FIELDS, type FieldDef, type LeadKind } from '@/lib/managed-site/leads';
 
 const input = 'w-full rounded-lg border border-slate-700 bg-white px-3 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400';
+
+function StatePicker({ name, id }: { name: string; id: string }) {
+  const [sel, setSel] = useState<string[]>([]);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const away = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, []);
+  const toggle = (c: string) => setSel((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c]));
+  const ordered = US_STATES.map((s) => s.code).filter((c) => sel.includes(c));
+  return (
+    <div ref={box} className="relative">
+      <input type="hidden" name={name} value={ordered.join(', ')} />
+      <button type="button" id={id} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={`${input} text-left flex items-center justify-between gap-2 min-h-[2.75rem]`}>
+        <span className={`flex flex-wrap gap-1 ${ordered.length ? '' : 'text-slate-500'}`}>
+          {ordered.length ? ordered.map((c) => <span key={c} className="rounded-md bg-blue-500/20 text-blue-200 px-1.5 py-0.5 text-xs font-semibold">{c}</span>) : 'Select states'}
+        </span>
+        <span aria-hidden="true" className="text-slate-400 text-xs">{open ? '▲' : '▼'}</span>
+      </button>
+      {open && (
+        <div className="absolute z-20 mt-1 w-full rounded-lg border border-slate-600 bg-slate-900 shadow-xl">
+          <div className="flex justify-between px-3 py-2 border-b border-slate-700 text-xs">
+            <button type="button" className="text-blue-300 hover:underline" onClick={() => setSel(US_STATES.map((s) => s.code))}>Select all</button>
+            <span className="text-slate-400">{ordered.length} selected</span>
+            <button type="button" className="text-blue-300 hover:underline" onClick={() => setSel([])}>Clear</button>
+          </div>
+          <ul role="listbox" aria-multiselectable="true" className="max-h-64 overflow-y-auto p-1">
+            {US_STATES.map((s) => (
+              <li key={s.code} role="option" aria-selected={sel.includes(s.code)}>
+                <label className="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-slate-200 hover:bg-white/5 cursor-pointer">
+                  <input type="checkbox" checked={sel.includes(s.code)} onChange={() => toggle(s.code)} className="accent-blue-500" />{s.name} <span className="text-slate-500">{s.code}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <div className="border-t border-slate-700 p-2 text-right"><button type="button" onClick={() => setOpen(false)} className="text-xs font-semibold text-blue-300 hover:underline">Done</button></div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Field({ f, error }: { f: FieldDef; error?: string }) {
   const id = `f-${f.name}`;
   return (
     <div className={f.type === 'textarea' ? 'sm:col-span-2' : ''}>
       <label htmlFor={id} className="block text-xs font-medium text-slate-300 mb-1.5">{f.label}{f.required && <span className="text-blue-400"> *</span>}</label>
-      {f.type === 'textarea' ? <textarea id={id} name={f.name} rows={4} className={input} placeholder={f.placeholder} />
+      {f.type === 'states' ? <StatePicker name={f.name} id={id} />
+        : f.type === 'textarea' ? <textarea id={id} name={f.name} rows={4} className={input} placeholder={f.placeholder} />
         : f.type === 'select' ? (<select id={id} name={f.name} defaultValue="" className={input}><option value="" disabled>Select</option>{f.options!.map((o) => <option key={o}>{o}</option>)}</select>)
         : f.type === 'tel' ? <input id={id} name={f.name} type="tel" inputMode="tel" autoComplete="tel" maxLength={40} className={input} placeholder="(555) 123-4567" onChange={(e) => { e.currentTarget.value = formatPhoneInput(e.currentTarget.value); }} />
         : <input id={id} name={f.name} type={f.type === 'url' ? 'text' : (f.type ?? 'text')} inputMode={f.type === 'url' ? 'url' : undefined} min={f.type === 'number' ? 0 : undefined} className={input} placeholder={f.placeholder} />}
@@ -50,7 +95,7 @@ export default function LeadForm({ kind, defaultRole }: { kind: LeadKind; defaul
     return (
       <div className="rounded-2xl border border-blue-500/30 bg-blue-500/10 p-8 text-center" role="status">
         <h3 className="font-display text-xl font-semibold text-slate-100 mb-2">{kind === 'coordinator' ? 'Application received' : 'Request received'}</h3>
-        <p className="text-slate-300 text-sm max-w-md mx-auto">{kind === 'coordinator' ? 'Thanks for applying. We review every application and will be in touch if there is a fit. Applying does not guarantee a place in the network.' : 'Thanks. We will reach out to set up a consultation.'}</p>
+        <p className="text-slate-300 text-sm max-w-md mx-auto">{kind === 'coordinator' ? 'Thanks for applying. We review every application and will be in touch if there is a fit.' : 'Thanks. We will reach out to set up a consultation.'}</p>
       </div>
     );
   }

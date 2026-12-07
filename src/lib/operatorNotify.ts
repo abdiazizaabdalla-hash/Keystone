@@ -10,7 +10,7 @@ export async function notifyOperator(params: { subject: string; title: string; r
   try {
     const when = new Date().toLocaleString('en-US', { timeZone: 'America/New_York', dateStyle: 'medium', timeStyle: 'short' });
     const rows = params.rows.filter(([, v]) => v).map(([k, v]) => `<p style="margin:0 0 4px;"><strong>${escapeHtml(k)}:</strong> ${escapeHtml(String(v))}</p>`).join('');
-    throwIfSendFailed(await getResendClient().emails.send({
+    const sent = await getResendClient().emails.send({
       from: INVOICE_FROM_EMAIL,
       to: SUPPORT_EMAIL,
       ...(params.replyTo ? { replyTo: params.replyTo } : {}),
@@ -19,7 +19,9 @@ export async function notifyOperator(params: { subject: string; title: string; r
         <h2 style="margin:0 0 12px;">${escapeHtml(params.title)}</h2>${rows}
         <p style="margin:12px 0 0;color:#555;">${escapeHtml(when)} (ET). Open the RelayManaged admin to act on it.</p>
       </div>`,
-    }));
+    });
+    throwIfSendFailed(sent);
+    console.info('Operator notification sent', { to: SUPPORT_EMAIL, from: INVOICE_FROM_EMAIL, subject: params.subject });
   } catch (error) {
     console.error('Failed to send operator notification (non-fatal):', error);
   }
