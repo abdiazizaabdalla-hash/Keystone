@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { formatPhoneInput } from '@/lib/formatPhone';
 import { CONSULT_FIELDS, CONSULT_ROLES, COORD_FIELDS, type FieldDef, type LeadKind } from '@/lib/managed-site/leads';
 
 const input = 'w-full rounded-lg border border-slate-700 bg-white px-3 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400';
@@ -11,6 +12,7 @@ function Field({ f, error }: { f: FieldDef; error?: string }) {
       <label htmlFor={id} className="block text-xs font-medium text-slate-300 mb-1.5">{f.label}{f.required && <span className="text-blue-400"> *</span>}</label>
       {f.type === 'textarea' ? <textarea id={id} name={f.name} rows={4} className={input} placeholder={f.placeholder} />
         : f.type === 'select' ? (<select id={id} name={f.name} defaultValue="" className={input}><option value="" disabled>Select</option>{f.options!.map((o) => <option key={o}>{o}</option>)}</select>)
+        : f.type === 'tel' ? <input id={id} name={f.name} type="tel" inputMode="tel" autoComplete="tel" maxLength={40} className={input} placeholder="(555) 123-4567" onChange={(e) => { e.currentTarget.value = formatPhoneInput(e.currentTarget.value); }} />
         : <input id={id} name={f.name} type={f.type === 'url' ? 'text' : (f.type ?? 'text')} inputMode={f.type === 'url' ? 'url' : undefined} min={f.type === 'number' ? 0 : undefined} className={input} placeholder={f.placeholder} />}
       {error && <p className="text-xs text-red-400 mt-1">{error}</p>}
     </div>

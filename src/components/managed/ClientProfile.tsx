@@ -1,4 +1,5 @@
 'use client';
+import { formatPhoneNumber } from '@/lib/formatPhone';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { authFetch } from '@/lib/authClient';
@@ -31,7 +32,7 @@ export default function ClientProfile({ id }: { id: string }) {
         </dl>
         <div className="mt-4 flex flex-wrap gap-2 text-sm">
           {p.email && <a className="font-semibold text-[#2563eb]" href={`mailto:${p.email}`}>Email {p.name.split(' ')[0]}</a>}
-          {p.phone && <a className="font-semibold text-[#2563eb]" href={`tel:${p.phone}`}>{p.phone}</a>}
+          {p.phone && <a className="font-semibold text-[#2563eb]" href={`tel:${p.phone}`}>{formatPhoneNumber(p.phone)}</a>}
         </div>
         <h2 className="text-sm font-bold text-slate-100 mt-6 mb-2">Files together</h2>
         <ul className="space-y-2">{p.files.map((f) => { const href = f.listingId ? `/dashboard/listings/${f.listingId}` : f.transactionId ? `/dashboard/transactions/${f.transactionId}` : null; const row = <div className="flex items-center justify-between gap-3"><div className="min-w-0"><p className="text-sm font-semibold text-slate-100 truncate">{f.label}</p><p className="text-xs text-slate-400">{f.number} · {f.kind === 'listing' ? 'Listing' : 'Transaction'} · {f.dealType}</p></div><span className="text-xs text-slate-400 whitespace-nowrap">{STATUS_LABEL[f.status] ?? f.status}</span></div>; return <li key={f.id}>{href ? <Link href={href} className="block rounded-lg border border-white/10 px-3 py-2 hover:shadow-md transition">{row}</Link> : <div className="rounded-lg border border-white/10 px-3 py-2">{row}</div>}</li>; })}</ul>

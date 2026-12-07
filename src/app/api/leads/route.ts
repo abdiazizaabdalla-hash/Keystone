@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { notifyNewLead } from '@/lib/leadNotification';
+import { formatPhoneNumber } from '@/lib/formatPhone';
 import { validate, type LeadKind } from '@/lib/managed-site/leads';
 
 // The RelayManaged Careers and Contact forms. Public by design (visitors have no account), so it is strict: only the managed site answers,
@@ -26,6 +27,7 @@ export async function POST(request: NextRequest) {
     const clean: Record<string, string> = {};
     for (const [k, v] of Object.entries(data)) if (typeof v === 'string' || typeof v === 'number') clean[k.slice(0, 40)] = String(v).trim().slice(0, 3000);
     delete clean.website_hp;
+    if (clean.phone) clean.phone = formatPhoneNumber(clean.phone);
     const { error } = await supabaseServer.from('managed_leads').insert({ kind, name: String(data.name).trim().slice(0, 200), email, phone: clean.phone || null, role: typeof data.role === 'string' ? data.role.slice(0, 40) : null, data: clean });
     if (error) throw error;
     await notifyNewLead({ kind, name: String(data.name).trim().slice(0, 200), email, fields: clean });

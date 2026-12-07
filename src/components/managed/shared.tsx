@@ -1,7 +1,7 @@
 'use client';
 import { authFetch } from '@/lib/authClient';
 
-export const money = (cents: number | null | undefined) => (cents == null ? '—' : (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }));
+export const money = (cents: number | null | undefined) => (cents == null ? '—' : (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }));
 export const STATUS_LABEL: Record<string, string> = { submitted: 'Finding a coordinator', offered: 'Offered to coordinators', assigned: 'Coordinator matched', in_progress: 'In progress', awaiting_confirmation: 'Awaiting closing confirmation', closed: 'Closed and paid', unfilled: 'Needs attention', cancelled: 'Cancelled' };
 export const inputCls = 'mg-input';
 export const btnCls = 'px-4 py-2 bg-blue-500 hover:bg-blue-400 disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition';

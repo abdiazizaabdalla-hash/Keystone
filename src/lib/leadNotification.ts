@@ -1,31 +1,15 @@
-import { getResendClient, INVOICE_FROM_EMAIL, throwIfSendFailed } from '@/lib/resendClient';
-import { escapeHtml } from '@/lib/escapeHtml';
-import { SUPPORT_EMAIL } from '@/lib/site';
+import { notifyOperator } from '@/lib/operatorNotify';
+import { formatPhoneNumber } from '@/lib/formatPhone';
 
-/**
- * Tells the operator inbox (relaytransactions@gmail.com by default) that someone filled in a RelayManaged form: a coordinator applying
- * on Careers, or a consultation request on Contact. Best effort: a failed email must never fail the form, because the lead is already saved.
- */
+const LABELS: Record<string, string> = { businessWebsite: 'Business website', monthly: 'Transactions per month', capacity: 'Extra capacity per month', years: 'Years of experience', states: 'States', types: 'Transaction types', software: 'Software', independent: 'Operates independently', experience: 'Experience', business: 'Business', company: 'Company', agents: 'Agents', message: 'Message', role: 'I am', phone: 'Phone' };
+
+/** Tells the operator inbox that someone filled in a RelayManaged form (Careers or Contact). Best effort; the lead is already saved. */
 export async function notifyNewLead(params: { kind: 'coordinator' | 'consultation'; name: string; email: string; fields: Record<string, string> }): Promise<void> {
-  try {
-    const { kind, name, email, fields } = params;
-    const label = kind === 'coordinator' ? 'coordinator interest (Careers)' : 'consultation request (Contact)';
-    const when = new Date().toLocaleString('en-US', { timeZone: 'America/New_York', dateStyle: 'medium', timeStyle: 'short' });
-    const rows = Object.entries(fields).filter(([k, v]) => v && !['name', 'email'].includes(k)).map(([k, v]) => `<p style="margin:0 0 4px;"><strong>${escapeHtml(k.replace(/_/g, ' '))}:</strong> ${escapeHtml(v)}</p>`).join('');
-    throwIfSendFailed(await getResendClient().emails.send({
-      from: INVOICE_FROM_EMAIL,
-      to: SUPPORT_EMAIL,
-      replyTo: email,
-      subject: `RelayManaged ${kind === 'coordinator' ? 'coordinator interest' : 'consultation request'}: ${name}`,
-      html: `<div style="font-family: Georgia, serif; color: #1a1a1a; max-width: 560px;">
-        <h2 style="margin:0 0 12px;">New ${escapeHtml(label)}</h2>
-        <p style="margin:0 0 4px;"><strong>Name:</strong> ${escapeHtml(name)}</p>
-        <p style="margin:0 0 4px;"><strong>Email:</strong> ${escapeHtml(email)}</p>
-        ${rows}
-        <p style="margin:12px 0 0;color:#555;">${escapeHtml(when)} (ET). It is also saved under Operations, Leads.</p>
-      </div>`,
-    }));
-  } catch (error) {
-    console.error('Failed to send new-lead notification (non-fatal):', error);
-  }
+  const { kind, name, email, fields } = params;
+  await notifyOperator({
+    subject: `RelayManaged ${kind === 'coordinator' ? 'coordinator interest' : 'consultation request'}: ${name}`,
+    title: `New ${kind === 'coordinator' ? 'coordinator interest (Careers)' : 'consultation request (Contact)'}`,
+    replyTo: email,
+    rows: [['Name', name], ['Email', email], ...Object.entries(fields).filter(([k]) => !['name', 'email'].includes(k)).map(([k, v]): [string, string] => [LABELS[k] ?? k.replace(/_/g, ' '), k === 'phone' ? formatPhoneNumber(v) : v])],
+  });
 }

@@ -1,4 +1,5 @@
 'use client';
+import PhoneInput from '@/components/PhoneInput';
 import { useEffect, useState } from 'react';
 import { authFetch } from '@/lib/authClient';
 import { btnCls, cardCls, inputCls, post } from './shared';
@@ -49,7 +50,7 @@ export default function ManagedProfileForm() {
         <div className="grid sm:grid-cols-2 gap-3">
           <label className="text-xs text-slate-400">Your name<input required className={inputCls} value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} /></label>
           <label className="text-xs text-slate-400">{tc ? 'Business name' : 'Brokerage or business name'}<input className={inputCls} placeholder={tc ? 'Okafor Closings LLC' : 'Your brokerage'} value={f.businessName} onChange={(e) => setF({ ...f, businessName: e.target.value })} /></label>
-          <label className="text-xs text-slate-400">Phone<input className={inputCls} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
+          <label className="text-xs text-slate-400">Phone<PhoneInput className={inputCls} value={f.phone} onValueChange={(phone) => setF({ ...f, phone })} /></label>
           {tc && <label className="text-xs text-slate-400">Years of experience<input type="number" min={0} max={60} className={inputCls} value={f.years} onChange={(e) => setF({ ...f, years: e.target.value })} /></label>}
           {tc && <label className="text-xs text-slate-400">Website<input className={inputCls} placeholder="https://yourbusiness.com" value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} /></label>}
         </div>
