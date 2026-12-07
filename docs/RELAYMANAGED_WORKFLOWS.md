@@ -53,7 +53,5 @@ One login system shared with relaytc.com. What each person sees depends on their
 - Cancellation and refund policy based on work completed.
 - Deposit-paid gate before a coordinator starts; charging a saved card automatically at the closing milestone.
 
-## Hold a file (BUILT)
-- Either side of a matched, unclosed file can put it on hold (with a reason) and resume it. The other side is notified. A held file asks nothing of anyone, cannot be confirmed closed, and cannot settle or pay out. It shows in an "On hold" group on the home screen.
-- Needs `add-managed-hold.sql`. Without it the lists still load and the hold button explains the update is needed.
-- File tiles now show closing or list date with days remaining, the agent or coordinator name, side, fee or payout, stage and next step.
+## File tiles (BUILT)
+- Tiles show closing or list date with days remaining, the agent or coordinator name, side, fee or payout, stage and next step. Hovering a tile opens a preview card with the full timeline and details.

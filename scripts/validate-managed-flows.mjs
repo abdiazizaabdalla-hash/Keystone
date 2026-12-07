@@ -170,21 +170,6 @@ if (o3) {
 const noCreate = await api('tc2', 'POST', '/api/transactions', { agentId: agentRow?.id, fileNumber: `NO-${stamp}`, propertyAddress: '1 No St, Austin, TX', purchasePrice: 1 });
 ok('a coordinator cannot create their own deal on RelayManaged', noCreate.status === 403, `got ${noCreate.status}`);
 
-section('8d. Putting a file on hold');
-const hold = await api('tc2', 'POST', `/api/managed/requests/${h3.data.id}`, { action: 'hold', note: 'Buyer is deciding' });
-if (hold.status === 409 && String(hold.data.error).includes('add-managed-hold.sql')) {
-  console.log('  SKIP  run add-managed-hold.sql in relaymanaged-dev to test holds');
-} else {
-  ok('the coordinator can put the file on hold', hold.status === 200, `${hold.status} ${JSON.stringify(hold.data)}`);
-  const held = await api('agent2', 'GET', `/api/managed/requests/${h3.data.id}`);
-  ok('the agent sees it on hold, with the reason', Boolean(held.data.heldAt) && held.data.holdNote === 'Buyer is deciding');
-  ok('a held file cannot be confirmed closed', (await api('tc2', 'POST', `/api/managed/requests/${h3.data.id}`, { action: 'confirm' })).status === 409);
-  const mineHeld = await api('agent2', 'GET', '/api/managed/mine');
-  ok('the agent list marks it on hold', (mineHeld.data.files || []).some((x) => x.id === h3.data.id && x.heldAt));
-  ok('someone else cannot hold it', (await api('agent', 'POST', `/api/managed/requests/${h3.data.id}`, { action: 'hold' })).status === 404);
-  ok('the agent can resume it', (await api('agent2', 'POST', `/api/managed/requests/${h3.data.id}`, { action: 'resume' })).status === 200);
-  ok('it is no longer on hold', !(await api('tc2', 'GET', `/api/managed/requests/${h3.data.id}`)).data.heldAt);
-}
 
 section('9. Broker: sees only their roster and their own billing');
 const brokerMine = await api('broker', 'GET', '/api/managed/mine');

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { assertManagedOn, fail } from '@/lib/managed/http';
 import { getUserFromRequest } from '@/lib/auth';
-import { approveSetup, attachFile, confirmClosing, confirmations, requestDifferent, setHold } from '@/lib/managed/service';
+import { approveSetup, attachFile, confirmClosing, confirmations, requestDifferent} from '@/lib/managed/service';
 import { stripeRails } from '@/lib/managed/rails';
 import { supabaseServer } from '@/lib/supabase';
 import { coordinatorName } from '@/lib/managed/coordinatorProfile';
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       coordinatorInfo = { id: r.tc_user_id, name: coordinatorName(tu.user), photoUrl: (c?.photo_url as string | null) ?? null, years: c?.years_experience ?? 0 };
     }
     return NextResponse.json({
-      coordinator: coordinatorInfo, client: clientInfo, closedAt: r.closed_at ?? null, heldAt: r.held_at ?? null, holdNote: r.hold_note ?? null, heldByMe: r.held_by === user.id, place: `${r.city}, ${r.state}`, payoutStatus: (payoutRow?.status as string | undefined) ?? null, id: r.id, number: r.number, status: r.status, kind: r.kind, transactionId: r.transaction_id, listingId: r.listing_id, role, hasFile: Boolean(r.transaction_id || r.listing_id), setupApprovedAt: r.setup_approved_at ?? null, canApprove: [r.requested_by, r.payer_user_id].includes(user.id),
+      coordinator: coordinatorInfo, client: clientInfo, closedAt: r.closed_at ?? null, place: `${r.city}, ${r.state}`, payoutStatus: (payoutRow?.status as string | undefined) ?? null, id: r.id, number: r.number, status: r.status, kind: r.kind, transactionId: r.transaction_id, listingId: r.listing_id, role, hasFile: Boolean(r.transaction_id || r.listing_id), setupApprovedAt: r.setup_approved_at ?? null, canApprove: [r.requested_by, r.payer_user_id].includes(user.id),
       closing: { state: closingState(confs, { disputed: r.disputed }), confirmations: confs, autoConfirmOn: coordinator ? autoConfirmDay(coordinator.at) : null },
       amounts: role === 'coordinator' ? { payoutCents: r.payout_cents } : { feeCents: r.fee_cents },
     });
@@ -48,7 +48,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (action === 'attach_file') { await attachFile(user, id, String(body.fileId || ''), body.approved === true); return NextResponse.json({ ok: true }); }
     if (action === 'approve_setup') { await approveSetup(user, id); return NextResponse.json({ ok: true }); }
     if (action === 'confirm') return NextResponse.json(await confirmClosing(id, user, stripeRails));
-    if (action === 'hold' || action === 'resume') { await setHold(id, user, action === 'hold', body.note); return NextResponse.json({ ok: true }); }
     if (action === 'different') { await requestDifferent(id, user); return NextResponse.json({ status: 'rematching' }); }
     return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
   } catch (e) { return fail(e, 'request action'); }

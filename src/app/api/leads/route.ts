@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase';
 import { checkRateLimit } from '@/lib/rateLimit';
+import { notifyNewLead } from '@/lib/leadNotification';
 import { validate, type LeadKind } from '@/lib/managed-site/leads';
 
 // The RelayManaged Careers and Contact forms. Public by design (visitors have no account), so it is strict: only the managed site answers,
@@ -27,6 +28,7 @@ export async function POST(request: NextRequest) {
     delete clean.website_hp;
     const { error } = await supabaseServer.from('managed_leads').insert({ kind, name: String(data.name).trim().slice(0, 200), email, phone: clean.phone || null, role: typeof data.role === 'string' ? data.role.slice(0, 40) : null, data: clean });
     if (error) throw error;
+    await notifyNewLead({ kind, name: String(data.name).trim().slice(0, 200), email, fields: clean });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('Lead form failed:', error);
