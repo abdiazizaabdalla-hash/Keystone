@@ -43,6 +43,13 @@ const nextConfig: NextConfig = {
         { source: '/for-brokerages', destination: '/', permanent: false },
         { source: '/for-agents', destination: '/contact?role=agent', permanent: false },
         { source: '/about', destination: '/how-it-works', permanent: false },
+        // Relay's own marketing pages do not exist on RelayManaged.
+        { source: '/for-tcs', destination: '/for-coordinators', permanent: false },
+        { source: '/for-teams', destination: '/', permanent: false },
+        { source: '/get-started', destination: '/contact', permanent: false },
+        { source: '/pricing', destination: '/contact?role=brokerage', permanent: false },
+        { source: '/faq', destination: '/how-it-works', permanent: false },
+        { source: '/agent/login', destination: '/auth', permanent: false },
       ];
     }
     return [

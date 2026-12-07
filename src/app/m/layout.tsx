@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://relaymanaged.com'),
   title: { default: 'RelayManaged: transaction management, handled your way', template: '%s | RelayManaged' },
-  description: 'Manage transactions yourself with Relay software, or have an experienced transaction coordinator handle the details. One platform, two ways to manage.',
+  description: 'Hand your transactions and listings to an experienced, vetted transaction coordinator, and follow every file to closing.',
   icons: { icon: '/relay-icon.png' },
 };
 

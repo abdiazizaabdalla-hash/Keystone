@@ -6,7 +6,7 @@ import { mergeAppMetadata } from '@/lib/privileged';
 import { LEGAL_VERSION } from '@/lib/site';
 import { logAudit } from '@/lib/audit';
 import { notifyNewSignup } from '@/lib/signupNotification';
-import { isManagedBrand } from '@/lib/brand';
+import { isManagedBrand, managedSignupOpen } from '@/lib/brand';
 import { agentSelfServeEnabled, AGENT_SELF_SERVE_OFF_MESSAGE } from '@/lib/agentSelfServe';
 
 // Local testing only: skip the confirmation email. Needs RELAY_AUTO_CONFIRM_SIGNUP=1
@@ -26,6 +26,9 @@ function getClientIp(request: NextRequest): string {
 }
 
 export async function POST(request: NextRequest) {
+  if (isManagedBrand && !managedSignupOpen) {
+    return NextResponse.json({ error: 'RelayManaged accounts are created by invitation for now.' }, { status: 403 });
+  }
   try {
     const { email, password, redirectTo, fullName, acceptedTerms, accountType } = await request.json();
 

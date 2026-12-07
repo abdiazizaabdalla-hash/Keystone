@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { isValidPlan, planLabel } from '@/lib/plans';
 import { track } from '@vercel/analytics';
-import { isManagedBrand } from '@/lib/brand';
+import { isManagedBrand, managedSignupOpen } from '@/lib/brand';
 import { AGENT_SELF_SERVE_PUBLIC } from '@/lib/agentSelfServe';
 import PublicHeader from '@/components/PublicHeader';
 
@@ -15,7 +15,8 @@ function AuthContent() {
   const planParam = searchParams.get('plan');
   const plan = planParam && isValidPlan(planParam) ? planParam : null;
 
-  const [isSignUp, setIsSignUp] = useState(searchParams.get('mode') === 'signup' || !!plan);
+  const signupOpen = !isManagedBrand || managedSignupOpen;
+  const [isSignUp, setIsSignUp] = useState(signupOpen && (searchParams.get('mode') === 'signup' || !!plan));
   const [fullName, setFullName] = useState('');
   const [accountType, setAccountType] = useState<'agent' | 'tc' | 'brokerage'>(isManagedBrand ? (searchParams.get('as') === 'tc' ? 'tc' : searchParams.get('as') === 'brokerage' ? 'brokerage' : 'agent') : AGENT_SELF_SERVE_PUBLIC && searchParams.get('as') === 'agent' ? 'agent' : 'tc');
   const [email, setEmail] = useState(searchParams.get('email') || '');
@@ -137,7 +138,7 @@ function AuthContent() {
           <div className="flex justify-center mb-6">
             <span className="w-14 h-14 bg-white rounded-xl flex items-center justify-center p-2 shadow-md">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/relay-icon.png" alt="Relay" className="w-full h-full object-contain" />
+              <img src="/relay-icon.png" alt={isManagedBrand ? 'RelayManaged' : 'Relay'} className="w-full h-full object-contain" />
             </span>
           </div>
 
@@ -170,7 +171,7 @@ function AuthContent() {
                 {isSignUp && plan && (
                   <p className="text-sm text-blue-400 mb-5">Signing up for the {planLabel(plan)} plan</p>
                 )}
-                {!isSignUp && <p className="text-sm text-slate-400 mb-6">One sign-in for TCs, agents and brokerages. Invited to a deal by a TC or agent? Use Portal Login above.</p>}
+                {!isSignUp && <p className="text-sm text-slate-400 mb-6">{isManagedBrand ? 'Sign in to your RelayManaged account. Accounts are created by invitation.' : 'One sign-in for TCs, agents and brokerages. Invited to a deal by a TC or agent? Use Portal Login above.'}</p>}
                 {isSignUp && !plan && <div className="mb-6" />}
 
                 {error && (
@@ -325,7 +326,7 @@ function AuthContent() {
                 </form>
                 )}
 
-                {!mfa && (
+                {!mfa && signupOpen && (
                 <div className="mt-6 pt-6 border-t border-slate-600 text-center">
                   <p className="text-slate-400 text-sm mb-3">
                     {isSignUp ? 'Already have an account?' : "Don't have an account?"}

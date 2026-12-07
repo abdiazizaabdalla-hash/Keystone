@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import PublicMobileMenu from '@/components/PublicMobileMenu';
 import DemoRequestButton from '@/components/DemoRequestButton';
+import ManagedHeader from '@/components/managed-site/Header';
+import { isManagedBrand } from '@/lib/brand';
 
 export const PUBLIC_NAV = [
   { href: '/for-agents', label: 'For Agents' },
@@ -10,7 +12,12 @@ export const PUBLIC_NAV = [
   { href: '/faq', label: 'FAQ' },
 ] as const;
 
+// On the RelayManaged brand every shared page (sign-in, password reset, client pages) shows RelayManaged's own header, never Relay's.
 export default function PublicHeader({ active }: { active?: string }) {
+  return isManagedBrand ? <ManagedHeader /> : <RelayPublicHeader active={active} />;
+}
+
+function RelayPublicHeader({ active }: { active?: string }) {
   return (
     <header className="sticky top-0 z-50 border-b border-slate-700 bg-slate-900/90 backdrop-blur">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between">

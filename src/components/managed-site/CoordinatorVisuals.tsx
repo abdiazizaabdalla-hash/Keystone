@@ -79,7 +79,7 @@ export function MonthLoad() {
 
 /** What stays with the coordinator and what does not. */
 export function Boundaries() {
-  const yes = ['Administrative coordination and follow-up', 'Deadlines, documents and communication', 'Keeping agents and clients informed', 'Working inside Relay, to the brokerage’s checklist'];
+  const yes = ['Administrative coordination and follow-up', 'Deadlines, documents and communication', 'Keeping agents and clients informed', 'Working to the brokerage’s checklist'];
   const no = ['Negotiating or advising on price or terms', 'Giving legal or licensed real estate advice', 'Replacing the brokerage’s compliance review', 'Taking on files you do not have room for'];
   return (
     <div className="grid md:grid-cols-2 gap-5">

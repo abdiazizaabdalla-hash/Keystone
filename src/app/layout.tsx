@@ -4,7 +4,15 @@ import SiteAnalytics from '@/components/SiteAnalytics';
 import GlobalFileDrop from '@/components/GlobalFileDrop';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 
-export const metadata: Metadata = {
+const managed = process.env.NEXT_PUBLIC_BRAND === 'managed';
+
+export const metadata: Metadata = managed ? {
+  title: 'RelayManaged: transaction coordination, handled',
+  manifest: '/managed.webmanifest',
+  appleWebApp: { capable: true, title: 'RelayManaged', statusBarStyle: 'default' },
+  icons: { icon: '/relay-icon.png', apple: '/icons/apple-touch-icon.png' },
+  description: 'Hand your transactions and listings to an experienced, vetted transaction coordinator, and follow every file to closing.',
+} : {
   title: 'Relay - Transactions, listings and brokerage oversight in one platform',
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, title: 'Relay', statusBarStyle: 'black-translucent' },
@@ -12,7 +20,7 @@ export const metadata: Metadata = {
   description: 'Manage every real estate transaction from contract to closing: contract intake, checklists, documents, e-signature, invoicing and client portals for agents, coordinators, teams and brokerages.',
 };
 
-export const viewport: Viewport = { themeColor: '#0b1530' };
+export const viewport: Viewport = { themeColor: managed ? '#ffffff' : '#0b1530' };
 
 export default function RootLayout({
   children,

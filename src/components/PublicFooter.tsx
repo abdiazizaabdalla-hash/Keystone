@@ -1,6 +1,12 @@
 import Link from 'next/link';
+import ManagedFooter from '@/components/managed-site/Footer';
+import { isManagedBrand } from '@/lib/brand';
 
 export default function PublicFooter() {
+  return isManagedBrand ? <ManagedFooter /> : <RelayPublicFooter />;
+}
+
+function RelayPublicFooter() {
   return (
     <footer className="border-t border-slate-700">
       <div className="max-w-6xl mx-auto px-6 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">

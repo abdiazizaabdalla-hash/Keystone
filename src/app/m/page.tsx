@@ -13,7 +13,7 @@ const TRUST = [
 ];
 
 const FAQ = [
-  ['Who are the coordinators?', 'Experienced independent transaction coordinators who apply to the network and are vetted by us. They work your files inside Relay.'],
+  ['Who are the coordinators?', 'Experienced independent transaction coordinators who apply to the network and are vetted by us. They work your files in the RelayManaged portal.'],
   ['What does it cost?', 'We quote per transaction, or by brokerage volume, after a consultation. You see the price before a file is assigned.'],
   ['Can you guarantee a coordinator for every file?', 'Availability depends on location, deal type and demand. We match to available, qualified coordinators and tell you right away if we cannot.'],
   ['Can we use both options?', 'Yes. A brokerage can have some agents manage their own files in Relay and hand others to a coordinator, file by file.'],
@@ -73,11 +73,10 @@ export default function Home() {
       </div>
 
       <section id="options" className="max-w-6xl mx-auto px-6 py-20 scroll-mt-20">
-        <div className="text-center mb-12"><p className={eyebrow}>Choose your option</p><h2 className={h2}>Three ways to get transactions done right</h2><p className="text-slate-400 max-w-2xl mx-auto">Use one, or mix them file by file. Every option runs in the same Relay platform.</p></div>
-        <div className="grid lg:grid-cols-3 gap-7 items-stretch">
+        <div className="text-center mb-12"><p className={eyebrow}>Choose your option</p><h2 className={h2}>Two ways to get transactions done right</h2><p className="text-slate-400 max-w-2xl mx-auto">Use one, or mix them file by file. Everything runs in your RelayManaged portal.</p></div>
+        <div className="grid lg:grid-cols-2 gap-7 items-stretch max-w-4xl mx-auto">
           <Option title="Brokerage program" line="Coordinators and oversight for your whole office." items={['A coordinator bench for your agents', 'Office-wide oversight portal', 'Standardized checklists and workflows', 'Volume-based pricing, quoted up front']} cta="Book a brokerage consultation" href="/contact?role=brokerage" primary tag="Best for brokerages" />
           <Option title="Managed coordination" line="A coordinator works the file for you, file by file." items={['Matched on state and deal type', 'Quote shown before assignment', 'Follow progress in your portal', 'Message your coordinator on the file']} cta="Request a coordinator" href="/contact?role=agent" />
-          <Option title="Do it yourself" line="Manage the file yourself with Relay software." items={['Contract upload and automatic setup', 'Checklists, templates and automations', 'Deadlines, documents and client updates', 'Brokerages can give their whole roster access']} cta="Explore Relay" href="https://www.relaytc.com" external />
         </div>
       </section>
 

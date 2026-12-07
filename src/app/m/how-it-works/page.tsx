@@ -8,14 +8,14 @@ export const metadata: Metadata = { title: 'How It Works', description: 'How a b
 const DETAIL = [
   [Icons.hand, 'Hand off', 'An agent or broker submits the executed contract. Relay reads it and builds the file: parties, dates, price and checklist.'],
   [Icons.match, 'Match', 'We offer the file to available coordinators with experience in that state and deal type. A coordinator accepts, and you see the quoted price before it is assigned.'],
-  [Icons.work, 'Coordinate', 'The coordinator works the checklist inside Relay. Tasks, deadlines, documents and messages all stay on the file.'],
+  [Icons.work, 'Coordinate', 'The coordinator works the checklist in your RelayManaged portal. Tasks, deadlines, documents and messages all stay on the file.'],
   [Icons.key, 'Close', 'The coordinator completes the assigned workflow and tracks every open item through closing.'],
 ];
 
 export default function HowItWorks() {
   return (
     <Page active="/how-it-works">
-      <Hero eyebrowText="How it works" title="Hand off a file." accent="Follow it to closing." body="A coordinator from the RelayManaged network works your transaction inside Relay, and you keep full visibility the whole way.">
+      <Hero eyebrowText="How it works" title="Hand off a file." accent="Follow it to closing." body="A coordinator from the RelayManaged network works your transaction in your RelayManaged portal, and you keep full visibility the whole way.">
         <Link href="/contact?role=brokerage" className={btnPrimary}>Book a Consultation</Link>
       </Hero>
 
@@ -44,7 +44,6 @@ export default function HowItWorks() {
 
       <section className="max-w-3xl mx-auto px-6 pb-6 text-center">
         <p className="text-sm text-slate-500">Your brokerage keeps its compliance responsibilities. RelayManaged supports them with visibility and organization.</p>
-        <p className="text-sm text-slate-500 mt-3">Everything runs on <a href="https://www.relaytc.com" className="text-blue-400 hover:text-blue-300">Relay</a>, which agents and brokerages can also use directly.</p>
       </section>
 
       <FinalCta title="See it on your own transactions" body="We will walk through how files would move for your brokerage." href="/contact?role=brokerage" label="Book a Consultation" />
