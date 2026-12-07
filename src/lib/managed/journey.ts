@@ -10,6 +10,7 @@ export interface JourneyFile {
   hasCoordinator: boolean;
   hasFile: boolean;          // the transaction or listing exists
   setupApproved: boolean;
+  held?: boolean;            // put on hold by either side
 }
 export type Viewer = 'client' | 'coordinator';
 
@@ -29,6 +30,7 @@ export function nextStep(f: JourneyFile, who: Viewer): NextStep {
   if (f.status === 'cancelled') return { label: 'This request was cancelled.', tone: 'done' };
   if (f.status === 'unfilled') return { label: who === 'client' ? 'No coordinator was available. RelayManaged is looking into it.' : 'Waiting on RelayManaged.', tone: 'problem' };
   if (f.status === 'closed') return { label: who === 'client' ? 'Closed. Thank you.' : 'Closed and paid out.', tone: 'done' };
+  if (f.held && f.status !== 'closed') return { label: 'On hold. Resume it when it is moving again.', tone: 'waiting' };
   if (f.status === 'awaiting_confirmation') return { label: who === 'client' ? 'Confirm the closing so your coordinator can be paid.' : 'Waiting for the client to confirm the closing.', tone: who === 'client' ? 'action' : 'waiting', cta: who === 'client' ? 'confirm' : undefined };
   if (!f.hasCoordinator) return { label: who === 'client' ? 'Sent. Waiting for a coordinator to accept, usually within a few hours.' : 'Open offer.', tone: 'waiting' };
   if (!f.hasFile) return { label: who === 'client' ? 'A coordinator accepted. Create the file to continue.' : 'Waiting for the client to create the file.', tone: who === 'client' ? 'action' : 'waiting', cta: who === 'client' ? 'upload' : undefined };

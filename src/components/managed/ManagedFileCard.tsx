@@ -9,10 +9,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { sendDetails } from '@/lib/managed/autoSend';
 import { Avatar } from './CoordinatorProfile';
+import HoldControl from './HoldControl';
 import { experienceLabel } from '@/lib/managed/coordinatorProfile';
 import { STATUS_LABEL, btnCls, btnLine, cardCls, inputCls, money, post } from './shared';
 
-interface Detail { client?: { id: string; name: string; photoUrl?: string | null } | null; coordinator?: { id: string; name: string; photoUrl: string | null; years: number } | null; id: string; number: string; status: string; hasFile?: boolean; setupApprovedAt?: string | null; canApprove?: boolean; role: 'coordinator' | 'client'; closing: { state: string; confirmations: { party: string; at: string; auto?: boolean }[]; autoConfirmOn: string | null }; amounts: { feeCents?: number; payoutCents?: number } }
+interface Detail { heldAt?: string | null; holdNote?: string | null; client?: { id: string; name: string; photoUrl?: string | null } | null; coordinator?: { id: string; name: string; photoUrl: string | null; years: number } | null; id: string; number: string; status: string; hasFile?: boolean; setupApprovedAt?: string | null; canApprove?: boolean; role: 'coordinator' | 'client'; closing: { state: string; confirmations: { party: string; at: string; auto?: boolean }[]; autoConfirmOn: string | null }; amounts: { feeCents?: number; payoutCents?: number } }
 
 // On a transaction or listing screen: the managed-service status, closing confirmation for both sides, and (for the owner) the hand-off.
 export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDate, address }: { kind: 'transaction' | 'listing'; fileId: string; canHandOff: boolean; defaultKeyDate?: string | null; address?: string | null }) {
@@ -97,7 +98,7 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
   const reviewing = mine === 'coordinator' && reviewOpen && ['assigned', 'in_progress'].includes(detail.status);
   const done = detail.closing.confirmations.some((c) => c.party === mine);
   const state = detail.closing.state;
-  const canConfirm = ['assigned', 'in_progress', 'awaiting_confirmation'].includes(detail.status) && !done && !(mine === 'client' && state === 'open');
+  const canConfirm = ['assigned', 'in_progress', 'awaiting_confirmation'].includes(detail.status) && !done && !detail.heldAt && !(mine === 'client' && state === 'open');
   return (
     <section className={cardCls} aria-label="RelayManaged">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -160,6 +161,7 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
           {mine === 'client' && detail.status === 'assigned' && <button disabled={busy} className={`${btnLine} mt-3 ml-0`} onClick={() => act(() => post(`/api/managed/requests/${detail.id}`, { action: 'different' }), 'Looking for a different coordinator.')}>Request a different coordinator</button>}
         </div>
       )}
+      <HoldControl id={detail.id} status={detail.status} heldAt={detail.heldAt} holdNote={detail.holdNote} onChanged={load} />
       {mine === 'client' && detail.status === 'closed' && (
         <div className="mt-4 rounded-2xl border-2 border-[#2563eb] bg-blue-50/60 p-5 text-center">
           <p className="text-3xl" aria-hidden>🎉</p>

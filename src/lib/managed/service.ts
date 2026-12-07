@@ -8,6 +8,7 @@ import { effectiveConfirmations, settlementPlan } from './settlement';
 import { runSettlement, type PaymentRails } from './payouts';
 import { notifyManaged } from './notify';
 import { activeAgentIds } from '../oversight';
+import { canHold, cleanHoldNote, holdParty } from './holdRules';
 import { isPaymentOption, splitFee, upfrontPercent, type PaymentOption } from './upfront';
 
 const CENTS = (c: number) => `$${Math.round(c / 100).toLocaleString('en-US')}`;
@@ -291,6 +292,23 @@ export async function requestDifferent(requestId: string, user: Person, now = ne
   await offerRound(requestId, now);
 }
 
+/** Either side can put a matched file on hold, and resume it. While held it cannot be confirmed or paid. */
+export async function setHold(requestId: string, user: Person, hold: boolean, noteRaw?: unknown) {
+  const { data: r } = await db.from('managed_requests').select('*').eq('id', requestId).single();
+  const party = r ? holdParty(r, user.id) : null;
+  if (!r || !party) throw new AuthError('Not found', 404);
+  if (hold && !canHold(r.status)) throw new AuthError('Only a file that is matched and not yet closed can be put on hold.', 409);
+  if (!hold && !r.held_at) return;
+  if (hold && r.held_at) return;
+  const note = hold ? cleanHoldNote(noteRaw) : null;
+  const { error } = await db.from('managed_requests').update(hold ? { held_at: iso(new Date()), held_by: user.id, hold_note: note || null } : { held_at: null, held_by: null, hold_note: null }).eq('id', requestId);
+  if (error) throw error.code === '42703' || error.code === 'PGRST204' ? new AuthError('Holding files needs one database update first (add-managed-hold.sql).', 409) : error;
+  await audit(user.email || user.id, hold ? 'request.held' : 'request.resumed', r.number, note || '');
+  const other = party === 'coordinator' ? r.requested_by : r.tc_user_id;
+  const link = r.kind === 'listing' ? `/dashboard/listings/${r.listing_id}` : `/dashboard/transactions/${r.transaction_id}`;
+  if (other) await notifyManaged(other, user.id, 'stage_changed', hold ? `${r.number} was put on hold${note ? `: ${note}` : '.'}` : `${r.number} is moving again.`, link);
+}
+
 // ---------- closing and money ----------
 export async function confirmations(requestId: string): Promise<Confirmation[]> {
   const { data } = await db.from('managed_confirmations').select('party, confirmed_at, auto').eq('request_id', requestId);
@@ -303,6 +321,7 @@ export async function confirmClosing(requestId: string, user: Person, rails: Pay
   const party: ConfirmParty | null = r.tc_user_id === user.id ? 'coordinator' : r.requested_by === user.id || r.payer_user_id === user.id ? 'client' : null;
   if (!party) throw new AuthError('Not found', 404);
   if (!r.tc_user_id || ['closed', 'cancelled', 'unfilled', 'submitted', 'offered'].includes(r.status)) throw new AuthError('This file is not ready to confirm.', 409);
+  if (r.held_at) throw new AuthError('This file is on hold. Resume it before confirming the closing.', 409);
   if (party === 'client' && !(await confirmations(requestId)).some((c) => c.party === 'coordinator')) throw new AuthError('The coordinator confirms delivery first.', 409);
   await db.from('managed_confirmations').upsert({ request_id: requestId, party, confirmed_by: user.id }, { onConflict: 'request_id,party', ignoreDuplicates: true });
   if (r.status === 'assigned' || r.status === 'in_progress') await db.from('managed_requests').update({ status: 'awaiting_confirmation' }).eq('id', requestId);
@@ -316,6 +335,7 @@ export async function confirmClosing(requestId: string, user: Person, rails: Pay
 export async function settleIfReady(requestId: string, rails: PaymentRails, now = new Date()): Promise<{ settled: boolean; reason?: string; payoutWaiting?: boolean }> {
   const { data: r } = await db.from('managed_requests').select('*').eq('id', requestId).single();
   if (!r) return { settled: false, reason: 'not_found' };
+  if (r.held_at) return { settled: false, reason: 'on_hold' };
   const confs = effectiveConfirmations(await confirmations(requestId), now, { disputed: r.disputed, paused: r.paused });
   const auto = confs.find((c) => c.party === 'client' && c.auto);
   const { data: ledger } = await db.from('managed_ledger').select('kind, status, amount_cents').eq('request_id', requestId);

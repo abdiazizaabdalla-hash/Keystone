@@ -1,4 +1,5 @@
 'use client';
+import { keyDateFact } from '@/lib/managed/tileFacts';
 import WhatsNew from './WhatsNew';
 import SetupChecklist from './SetupChecklist';
 import CapacityControl from './CapacityControl';
@@ -13,7 +14,7 @@ import { NEEDS_ACTION, STAGES, nextStep, stageIndex } from '@/lib/managed/journe
 
 interface Offer { offerId: string; expiresAt: string; payoutCents: number; kind: string; city: string; state: string; dealType: string; side: string | null; keyDate: string }
 interface Coord { status: string; available: boolean; capacity: number; load: number }
-interface FileRow { id: string; address?: string | null; number: string; kind: string; transactionId: string | null; listingId: string | null; city: string; state: string; dealType: string; keyDate: string; status: string; role: string; setupApproved?: boolean; amountCents: number; hasCoordinator: boolean }
+interface FileRow { id: string; address?: string | null; number: string; kind: string; transactionId: string | null; listingId: string | null; city: string; state: string; dealType: string; keyDate: string; status: string; role: string; setupApproved?: boolean; amountCents: number; hasCoordinator: boolean; side?: string | null; heldAt?: string | null; holdNote?: string | null; otherName?: string | null }
 
 interface PickFile { kind: 'transaction' | 'listing'; id: string; label: string; date: string }
 // Hand off a file you already created: pick it, confirm a few details, and a coordinator is matched and added to it.
@@ -109,7 +110,7 @@ function StartPanel({ sentTx, sentLs }: { sentTx: Set<string>; sentLs: Set<strin
   );
 }
 
-const jf = (f: FileRow) => ({ status: f.status, hasCoordinator: f.hasCoordinator, hasFile: hasFile(f), setupApproved: Boolean(f.setupApproved) });
+const jf = (f: FileRow) => ({ status: f.status, hasCoordinator: f.hasCoordinator, hasFile: hasFile(f), setupApproved: Boolean(f.setupApproved), held: Boolean(f.heldAt) });
 const toneCls: Record<string, string> = { action: 'text-blue-400 font-semibold', waiting: 'text-slate-400', done: 'text-emerald-600 font-semibold', problem: 'text-red-300 font-semibold' };
 
 // One thin segmented bar with the stage named once, instead of six labels on every tile.
@@ -124,24 +125,40 @@ function Stepper({ index }: { index: number }) {
 function FileTile({ f, who }: { f: FileRow; who: 'client' | 'coordinator' }) {
   const j = jf(f); const idx = stageIndex(j); const step = nextStep(j, who);
   const href = hasFile(f) ? fileHref(f) : f.hasCoordinator && who === 'client' ? startHref(f) : null;
+  const kd = keyDateFact(f.kind, f.keyDate, new Date().toISOString().slice(0, 10));
+  const held = Boolean(f.heldAt);
+  const facts: [string, string, boolean?][] = [
+    [kd.label, `${kd.date}${kd.when ? ` · ${kd.when}` : ''}`, kd.urgent && !held && f.status !== 'closed'],
+    [who === 'coordinator' ? 'Agent' : 'Coordinator', f.otherName || (who === 'client' && !f.hasCoordinator ? 'Finding one…' : '—')],
+    [who === 'coordinator' ? 'Your payout' : 'Fee', money(f.amountCents)],
+  ];
   const inner = (
     <>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-semibold text-slate-100 truncate">{f.address || `${f.city}, ${f.state}`}</p>
-          <p className="text-xs text-slate-400 mt-0.5 truncate">{f.kind === 'listing' ? 'Listing' : 'Transaction'} · {f.dealType} · {f.number}</p>
+          <p className="text-xs text-slate-400 mt-0.5 truncate">{f.kind === 'listing' ? 'Listing' : 'Transaction'} · {f.dealType}{f.side ? ` · ${f.side} side` : ''} · {f.number}</p>
         </div>
-        <span className="shrink-0 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold px-2.5 py-1">{STAGES[idx]}</span>
+        <span className={`shrink-0 rounded-full text-xs font-semibold px-2.5 py-1 ${held ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700'}`}>{held ? 'On hold' : STAGES[idx]}</span>
       </div>
-      <Stepper index={idx} />
-      <div className="flex items-center justify-between gap-3 mt-3">
-        <p className={`text-sm ${toneCls[step.tone]}`}>{step.label}</p>
-        <p className="text-xs text-slate-500 whitespace-nowrap">{who === 'coordinator' ? 'Payout' : 'Fee'} {money(f.amountCents)}</p>
-      </div>
+      <dl className="mt-3 grid grid-cols-3 gap-3 border-t border-[#e2e8f0] pt-3">
+        {facts.map(([k, v, urgent]) => <div key={k} className="min-w-0"><dt className="text-[11px] uppercase tracking-wide text-slate-500">{k}</dt><dd className={`text-sm truncate ${urgent ? 'font-semibold text-amber-700' : 'text-slate-100'}`}>{v}</dd></div>)}
+      </dl>
+      {held ? <p className="mt-3 text-xs text-amber-800">{f.holdNote ? `On hold: ${f.holdNote}` : 'On hold. Nothing is due until it resumes.'}</p> : <Stepper index={idx} />}
+      <p className={`text-sm mt-3 ${toneCls[step.tone]}`}>{step.label}</p>
       {STATUS_LABEL[f.status] && <p className="sr-only">{STATUS_LABEL[f.status]}</p>}
     </>
   );
-  return href ? <Link href={href} className={`${cardCls} block hover:shadow-md transition`}>{inner}</Link> : <div className={cardCls}>{inner}</div>;
+  return href ? <Link href={href} className={`${cardCls} block hover:shadow-md transition ${held ? 'opacity-90' : ''}`}>{inner}</Link> : <div className={cardCls}>{inner}</div>;
+}
+
+function HoldGroup({ files, who }: { files: FileRow[]; who: 'client' | 'coordinator' }) {
+  return (
+    <details className="mt-4 group" open>
+      <summary className="cursor-pointer text-sm font-semibold text-slate-300">On hold ({files.length})</summary>
+      <div className="grid md:grid-cols-2 gap-3 mt-3">{files.map((f) => <FileTile key={f.id} f={f} who={who} />)}</div>
+    </details>
+  );
 }
 
 function Kpi({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
@@ -235,7 +252,8 @@ export default function ManagedHome() {
   const clientFiles = files.filter((f) => f.role === 'client');
   const myFiles = files.filter((f) => f.role === 'coordinator');
   const isCoordinator = Boolean(coord && (coord.status === 'active' || coord.status === 'paused'));
-  const open = (list: FileRow[]) => list.filter((f) => !['closed', 'cancelled'].includes(f.status));
+  const open = (list: FileRow[]) => list.filter((f) => !['closed', 'cancelled'].includes(f.status) && !f.heldAt);
+  const onHold = (list: FileRow[]) => list.filter((f) => !['closed', 'cancelled'].includes(f.status) && f.heldAt);
   const closed = (list: FileRow[]) => list.filter((f) => f.status === 'closed');
   const todo = [
     ...clientFiles.filter((f) => NEEDS_ACTION(jf(f), 'client')).map((f) => ({ f, who: 'client' as const })),
@@ -310,6 +328,7 @@ export default function ManagedHome() {
           : <div className={`${cardCls} mb-4`}><p className="text-sm text-slate-300 max-w-2xl">Hand-offs to coordinators open soon. We are building the coordinator network first. Coordinators can apply below.</p></div>)}
         {open(clientFiles).length === 0 && me?.role !== 'coordinator' && isFeatureOnClient('managed_handoff') && <p className={`${cardCls} text-sm text-slate-400`}>Nothing sent yet. Start a file above and it goes to a coordinator.</p>}
         <div className="grid md:grid-cols-2 gap-3">{open(clientFiles).map((f) => <FileTile key={f.id} f={f} who="client" />)}</div>
+        {onHold(clientFiles).length > 0 && <HoldGroup files={onHold(clientFiles)} who="client" />}
       </section>
       )}
 
@@ -332,7 +351,7 @@ export default function ManagedHome() {
             </div>
             {myFiles.length === 0
               ? <p className={`${cardCls} text-sm text-slate-400`}>Accepted files open in your normal Transactions and Listings, with the RelayManaged journey at the top.</p>
-              : <div className="grid md:grid-cols-2 gap-3">{open(myFiles).map((f) => <FileTile key={f.id} f={f} who="coordinator" />)}</div>}
+              : <><div className="grid md:grid-cols-2 gap-3">{open(myFiles).map((f) => <FileTile key={f.id} f={f} who="coordinator" />)}</div>{onHold(myFiles).length > 0 && <HoldGroup files={onHold(myFiles)} who="coordinator" />}</>}
           </>
         )}
       </section>}
