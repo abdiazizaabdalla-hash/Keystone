@@ -2,6 +2,7 @@
 import { keyDateFact } from '@/lib/managed/tileFacts';
 import WhatsNew from './WhatsNew';
 import SetupChecklist from './SetupChecklist';
+import CoordinatorWelcome from './CoordinatorWelcome';
 import CapacityControl from './CapacityControl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -329,10 +330,11 @@ export default function ManagedHome() {
     <div className="max-w-6xl mx-auto p-4 sm:p-8 space-y-8">
       <header>
         <h1 className="text-2xl font-bold text-slate-100">RelayManaged</h1>
-        <p className="text-sm text-slate-400">Every file you hand off or work, from request to payout, in one place.</p>
+        <p className="text-sm text-slate-400">{me?.role === 'coordinator' ? 'Every file you work, from offer to payout, in one place.' : 'Every file you hand off or work, from request to payout, in one place.'}</p>
       </header>
       {msg && <p role="status" className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-4 py-3 text-sm text-blue-200">{msg}</p>}
       <WhatsNew files={files.map((f) => ({ id: f.id, label: f.address || `${f.city}, ${f.state}`, role: f.role === 'coordinator' ? 'coordinator' as const : 'client' as const, journey: jf(f), href: hasFile(f) ? fileHref(f) : '/dashboard/managed' }))} />
+      {me?.role === 'coordinator' && coord && isCoordinator && myFiles.length === 0 && offers.length === 0 && <CoordinatorWelcome name={me.name} available={coord.available} capacity={coord.capacity} />}
       {me?.role === 'client' && <SetupChecklist kind="agent" hasFiles={clientFiles.length > 0} approved />}
       {me?.role === 'coordinator' && coord && <SetupChecklist kind="coordinator" hasFiles={myFiles.length > 0} approved={isCoordinator} />}
 
