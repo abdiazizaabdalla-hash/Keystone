@@ -24,3 +24,6 @@ Kept honest: BUILT means it is in the code and tested locally. PLANNED means it 
 7. Vercel Pro (Hobby is non-commercial) before charging anyone.
 8. Run the full local test pass with all four roles and fix anything found.
 9. Security: 2FA for brokers/admins, enforce CSP (currently report-only), brokerage security overview one-pager.
+
+## BACKLOG (kept for later, not built)
+- Team applications: let a team or company apply and be given transactions as a group (several coordinators under one account, one capacity and payout). Today every coordinator is an individual. The Careers form already asks for monthly volume up to 10,000 so teams can describe themselves.
