@@ -17,6 +17,7 @@
     "seed:managed-dev": "node scripts/seed-managed-dev.mjs",
     "seed:managed-demo": "node scripts/seed-managed-demo.mjs",
     "automation:tick": "node scripts/automation-tick.mjs",
+    "check:managed-sql": "node scripts/check-managed-sql.mjs",
     "validate:managed": "node scripts/validate-managed-flows.mjs"
   },
   "dependencies": {
