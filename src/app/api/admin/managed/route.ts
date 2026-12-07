@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { assertManagedOn, fail } from '@/lib/managed/http';
 import { getUserFromRequest } from '@/lib/auth';
-import { assignManually, cancelRequest, monthLoads, offerRound, setCoordinatorStatus, setFlags, setPayerPricing, setPricing, settleIfReady } from '@/lib/managed/service';
+import { inviteCoordinatorFromLead, assignManually, cancelRequest, monthLoads, offerRound, setCoordinatorStatus, setFlags, setPayerPricing, setPricing, settleIfReady } from '@/lib/managed/service';
 import { stripeRails } from '@/lib/managed/rails';
 import { buildReport } from '@/lib/managed/report';
 import { supabaseServer as db } from '@/lib/supabase';
@@ -63,6 +63,7 @@ export async function POST(request: NextRequest) {
       case 'pricing': await setPricing(who, String(b.requestId), { feeCents: cents(b.feeCents), payoutCents: cents(b.payoutCents), retentionCents: cents(b.retentionCents ?? 0) }); break;
       case 'payer_pricing': await setPayerPricing(who, await payerId(b), { feeCents: cents(b.feeCents), payoutCents: cents(b.payoutCents), retentionCents: cents(b.retentionCents ?? 0) }, typeof b.note === 'string' ? b.note : null); break;
       case 'lead_status': { if (!['new', 'contacted', 'invited', 'closed'].includes(String(b.status))) throw new AuthError('Unknown status', 422); await db.from('managed_leads').update({ status: b.status }).eq('id', String(b.leadId)); break; }
+      case 'lead_invite': return NextResponse.json({ ok: true, ...(await inviteCoordinatorFromLead(who, String(b.leadId))) });
       case 'flags': await setFlags(who, String(b.requestId), { disputed: typeof b.disputed === 'boolean' ? b.disputed : undefined, paused: typeof b.paused === 'boolean' ? b.paused : undefined }); break;
       case 'cancel': await cancelRequest(who, String(b.requestId)); break;
       case 'settle': return NextResponse.json(await settleIfReady(String(b.requestId), stripeRails));

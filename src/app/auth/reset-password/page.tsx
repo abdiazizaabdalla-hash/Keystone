@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabaseBrowser as supabase } from '@/lib/supabaseClient';
 import { saveSession } from '@/lib/authClient';
+import { isManagedBrand } from '@/lib/brand';
 
 type LinkStatus = 'checking' | 'ready' | 'invalid';
 
@@ -28,9 +29,11 @@ function ResetPasswordContent() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
   const [done, setDone] = useState(false);
+  const [welcome, setWelcome] = useState(false);
 
   useEffect(() => {
     const establishRecoverySession = async () => {
+      setWelcome(new URLSearchParams(window.location.search).get('welcome') === '1');
       // Supabase's recovery link redirects here with the tokens in the
       // URL hash (same implicit-flow shape /auth/confirm already parses),
       // or an error description if the link was invalid, expired, or
@@ -110,7 +113,7 @@ function ResetPasswordContent() {
       }
 
       setDone(true);
-      setTimeout(() => router.push('/dashboard'), 1500);
+      setTimeout(() => router.push(isManagedBrand ? (welcome ? '/dashboard/managed?welcome=1' : '/dashboard/managed') : '/dashboard'), 1500);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Failed to update password. Please try again.');
     } finally {
@@ -122,7 +125,7 @@ function ResetPasswordContent() {
     <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <img src="/relay-icon.png" alt="Relay TC" className="w-16 h-16 object-contain inline-block mb-2" />
+          <img src="/relay-icon.png" alt={isManagedBrand ? 'RelayManaged' : 'Relay TC'} className="w-16 h-16 object-contain inline-block mb-2" />
         </div>
 
         <div className="bg-slate-800 border border-slate-700 rounded-xl p-8 shadow-xl min-h-[26rem] flex flex-col justify-center">
@@ -150,8 +153,8 @@ function ResetPasswordContent() {
 
           {linkStatus === 'ready' && !done && (
             <>
-              <h2 className="text-2xl font-display font-semibold text-slate-100 mb-1">Set a new password</h2>
-              <p className="text-slate-400 text-sm mb-6">Choose a new password for your account.</p>
+              <h2 className="text-2xl font-display font-semibold text-slate-100 mb-1">{welcome ? 'Welcome to RelayManaged' : 'Set a new password'}</h2>
+              <p className="text-slate-400 text-sm mb-6">{welcome ? 'You are approved. Create a password to finish setting up your account.' : 'Choose a new password for your account.'}</p>
 
               {formError && (
                 <div className="mb-6 p-4 bg-red-900/30 border border-red-700 rounded-lg text-red-200 text-sm">

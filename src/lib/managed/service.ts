@@ -8,6 +8,9 @@ import { effectiveConfirmations, settlementPlan } from './settlement';
 import { runSettlement, type PaymentRails } from './payouts';
 import { notifyManaged } from './notify';
 import { activeAgentIds } from '../oversight';
+import { leadToApplication } from './inviteRules';
+import { sendCoordinatorInvite } from './inviteEmail';
+import { hasAgentRole } from '../privileged';
 import { isPaymentOption, splitFee, upfrontPercent, type PaymentOption } from './upfront';
 
 const CENTS = (c: number) => `$${Math.round(c / 100).toLocaleString('en-US')}`;
@@ -429,6 +432,41 @@ export async function applyAsCoordinator(user: Person, a: { states: string[]; de
   await audit(user.email || user.id, 'coordinator.applied', user.id);
 }
 
+/**
+ * Admin approves a Careers lead: creates the coordinator's account (or reuses an existing one), approves them into the network but NOT yet
+ * taking files (they switch that on after setup), and emails them a link to set their password. Safe to run again: it re-sends the link.
+ */
+export async function inviteCoordinatorFromLead(adminLabel: string, leadId: string): Promise<{ email: string; emailSent: boolean; link: string | null; newAccount: boolean }> {
+  const { data: lead } = await db.from('managed_leads').select('*').eq('id', leadId).maybeSingle();
+  if (!lead || lead.kind !== 'coordinator') throw new AuthError('That application was not found.', 404);
+  const email = String(lead.email).trim().toLowerCase();
+  const app = leadToApplication((lead.data || {}) as Record<string, string>);
+  if (!app.states.length) throw new AuthError('This application has no valid states. Ask the applicant to confirm them.', 422);
+  const { data: list } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  let user = list?.users.find((u) => (u.email || '').toLowerCase() === email) ?? null;
+  let newAccount = false;
+  if (user && hasAgentRole(user)) throw new AuthError('That email already has an agent or brokerage account.', 409);
+  if (!user) {
+    const { data: created, error } = await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: lead.name, phone: lead.phone || '' }, app_metadata: { managed_invited: true } });
+    if (error || !created.user) throw new AuthError(error?.message || 'Could not create the account.', 500);
+    user = created.user; newAccount = true;
+  }
+  const { data: existing } = await db.from('managed_coordinators').select('user_id, status').eq('user_id', user.id).maybeSingle();
+  if (!existing) {
+    const { error } = await db.from('managed_coordinators').insert({ user_id: user.id, status: 'active', available: false, activated_at: iso(new Date()), states: app.states, deal_types: app.dealTypes, monthly_capacity: app.capacity, years_experience: app.years, website: app.website.slice(0, 300), business_name: app.business, bio: app.bio });
+    if (error) throw error;
+  } else if (existing.status === 'applied' || existing.status === 'waitlist') {
+    await db.from('managed_coordinators').update({ status: 'active', available: false, activated_at: iso(new Date()) }).eq('user_id', user.id);
+  }
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://relaymanaged.com').replace(/\/$/, '');
+  const { data: gen, error: genErr } = await db.auth.admin.generateLink({ type: 'recovery', email, options: { redirectTo: `${appUrl}/auth/reset-password?welcome=1` } });
+  const link = gen?.properties?.action_link ?? null;
+  if (genErr || !link) throw new AuthError('The account is ready, but the sign-in link could not be created. Try again.', 500);
+  const emailSent = await sendCoordinatorInvite({ to: email, name: String(lead.name || ''), link, appUrl });
+  await db.from('managed_leads').update({ status: 'invited' }).eq('id', leadId);
+  await audit(adminLabel, 'coordinator.invited', email, emailSent ? 'emailed' : 'email failed');
+  return { email, emailSent, link: emailSent ? null : link, newAccount };
+}
 
 /** Sends payouts that were waiting because the coordinator had not connected Stripe yet. Safe to call any number of times: each payout
  *  uses its original idempotency key, so Stripe returns the first transfer instead of paying twice. `tcUserId` omitted = every coordinator (admin). */

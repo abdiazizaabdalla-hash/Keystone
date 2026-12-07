@@ -60,6 +60,14 @@ export default function ManagedAdmin() {
   const name = (id: string | null) => { const c = d.coordinators.find((x) => x.user_id === id); return c ? c.name || c.email || id : '—'; };
   const open = d.requests.filter((r) => !['closed', 'cancelled'].includes(r.status));
   const reqs = d.requests.filter((r) => filter === 'all' ? true : filter === 'attention' ? r.status === 'unfilled' || r.disputed || r.paused : filter === 'open' ? open.includes(r) : !open.includes(r));
+  const invite = async (leadId: string) => {
+    setMsg('Sending invite…');
+    const r = await post('/api/admin/managed', { action: 'lead_invite', leadId });
+    if (!r.ok) setMsg(String(r.data.error || 'Could not send the invite.'));
+    else if (r.data.emailSent) setMsg(`Approved. An email with a link to set up their account was sent to ${String(r.data.email)}.`);
+    else setMsg(`Approved and the account is ready, but the email did not send. Send them this link yourself: ${String(r.data.link)}`);
+    await load();
+  };
   const newLeads = d.leads.filter((l) => l.status === 'new').length;
   const newApps = d.coordinators.filter((c) => c.status === 'applied').length;
   const owed = d.ledger.filter((l) => l.kind === 'payout' && l.status === 'waiting').reduce((n, l) => n + l.amount_cents, 0);
@@ -148,7 +156,7 @@ export default function ManagedAdmin() {
                       ))}
                       <div><dt className="text-xs text-slate-400">Submitted</dt><dd className="text-slate-200">{new Date(l.created_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</dd></div>
                     </dl>
-                    <div className="flex gap-2 mt-4"><a className={btnCls} href={`mailto:${l.email}`}>Reply by email</a>{l.phone && <a className={btnLine} href={`tel:${l.phone}`}>Call</a>}</div>
+                    <div className="flex flex-wrap gap-2 mt-4">{l.kind === 'coordinator' && <button type="button" className={btnCls} onClick={() => invite(l.id)}>{l.status === 'invited' ? 'Resend invite email' : 'Approve and send invite'}</button>}<a className={btnLine} href={`mailto:${l.email}`}>Reply by email</a>{l.phone && <a className={btnLine} href={`tel:${l.phone}`}>Call</a>}</div>
                   </div>
                 )}
               </div>
