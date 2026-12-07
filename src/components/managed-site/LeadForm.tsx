@@ -8,6 +8,7 @@ const input = 'w-full rounded-lg border border-slate-700 bg-white px-3 py-2.5 te
 function StatePicker({ name, id }: { name: string; id: string }) {
   const [sel, setSel] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const away = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
@@ -16,11 +17,13 @@ function StatePicker({ name, id }: { name: string; id: string }) {
     return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
   }, []);
   const toggle = (c: string) => setSel((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c]));
+  const needle = q.trim().toLowerCase();
+  const shown = needle ? US_STATES.filter((s) => s.name.toLowerCase().includes(needle) || s.code.toLowerCase() === needle || s.code.toLowerCase().startsWith(needle)) : US_STATES;
   const ordered = US_STATES.map((s) => s.code).filter((c) => sel.includes(c));
   return (
     <div ref={box} className="relative">
       <input type="hidden" name={name} value={ordered.join(', ')} />
-      <button type="button" id={id} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={`${input} text-left flex items-center justify-between gap-2 min-h-[2.75rem]`}>
+      <button type="button" id={id} aria-haspopup="listbox" aria-expanded={open} onClick={() => { setOpen((o) => !o); setQ(''); }} className={`${input} text-left flex items-center justify-between gap-2 min-h-[2.75rem]`}>
         <span className={`flex flex-wrap gap-1 ${ordered.length ? '' : 'text-slate-500'}`}>
           {ordered.length ? ordered.map((c) => <span key={c} className="rounded-md bg-blue-500/20 text-blue-200 px-1.5 py-0.5 text-xs font-semibold">{c}</span>) : 'Select states'}
         </span>
@@ -33,8 +36,10 @@ function StatePicker({ name, id }: { name: string; id: string }) {
             <span className="text-slate-400">{ordered.length} selected</span>
             <button type="button" className="text-blue-300 hover:underline" onClick={() => setSel([])}>Clear</button>
           </div>
+          <div className="p-2 border-b border-slate-700"><input type="text" autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} placeholder="Search states" aria-label="Search states" className="w-full rounded-md border border-slate-600 bg-slate-800 px-2.5 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-400" /></div>
           <ul role="listbox" aria-multiselectable="true" className="max-h-64 overflow-y-auto p-1">
-            {US_STATES.map((s) => (
+            {shown.length === 0 && <li className="px-2 py-3 text-sm text-slate-400">No state matches “{q}”.</li>}
+            {shown.map((s) => (
               <li key={s.code} role="option" aria-selected={sel.includes(s.code)}>
                 <label className="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-slate-200 hover:bg-white/5 cursor-pointer">
                   <input type="checkbox" checked={sel.includes(s.code)} onChange={() => toggle(s.code)} className="accent-blue-500" />{s.name} <span className="text-slate-500">{s.code}</span>
