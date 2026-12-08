@@ -271,6 +271,8 @@ export default function ManagedHome() {
   const [applying, setApplying] = useState(false);
   const [showClosed, setShowClosed] = useState(false);
   const [signFor, setSignFor] = useState<string | null>(null);
+  const [needSign, setNeedSign] = useState(false);
+  const [signOpen, setSignOpen] = useState(false);
   const [me, setMe] = useState<{ role: string; name: string | null; email: string | null; relayPlan: string | null; isBrokerOwner?: boolean } | null>(null);
   const [a, setA] = useState({ states: '', capacity: '3', years: '', website: '', business: '', bio: '', dealTypes: ['Resale'] as string[] });
 
@@ -282,6 +284,11 @@ export default function ManagedHome() {
     setReady(true);
   }, []);
   useEffect(() => { const first = setTimeout(load, 0); const t = setInterval(load, 30000); return () => { clearTimeout(first); clearInterval(t); }; }, [load]);
+  const coordStatus = coord?.status;
+  useEffect(() => {
+    if (me?.role !== 'coordinator' || (coordStatus !== 'active' && coordStatus !== 'paused')) return;
+    authFetch('/api/managed/agreement').then((r) => r.json()).then((d) => setNeedSign(!d.error && !d.current)).catch(() => {});
+  }, [me?.role, coordStatus]);
 
   const run = async (fn: () => Promise<{ ok: boolean; data: Record<string, unknown> }>, success?: string) => { setMsg(null); const r = await fn(); setMsg(r.ok ? success ?? null : String(r.data.error)); await load(); return r; };
   // Accepting takes the coordinator straight into the file, with a prompt to review it and put its dates on their calendar.
@@ -352,6 +359,13 @@ export default function ManagedHome() {
       {me?.role === 'coordinator' && coord && isCoordinator && <GuidedTour steps={COORD_TOUR} autoStart={myFiles.length === 0 && offers.length === 0} openSignal={tourSignal} />}
       {signFor && <AgreementModal onClose={() => setSignFor(null)} onSigned={() => { const id = signFor; setSignFor(null); if (id) accept(id); }} />}
       {me?.role === 'client' && <SetupChecklist kind="agent" hasFiles={clientFiles.length > 0} approved />}
+      {needSign && me?.role === 'coordinator' && isCoordinator && (
+        <section aria-label="Sign your agreement" className={`${cardCls} border-l-4 !border-l-[#2563eb] flex flex-wrap items-center justify-between gap-3`}>
+          <div><h2 className="text-base font-semibold text-slate-100">Sign your coordinator agreement</h2><p className="text-xs text-slate-400">Review the terms and sign with your full name. You need to sign before you can receive or accept files.</p></div>
+          <button type="button" className={btnCls} onClick={() => setSignOpen(true)}>Review and sign</button>
+        </section>
+      )}
+      {signOpen && <AgreementModal onClose={() => setSignOpen(false)} onSigned={() => { setSignOpen(false); setNeedSign(false); load(); }} />}
       {me?.role === 'coordinator' && coord && <SetupChecklist kind="coordinator" hasFiles={myFiles.length > 0} approved={isCoordinator} />}
 
       <section aria-label="Summary" data-tour="summary" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
