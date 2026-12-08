@@ -403,14 +403,14 @@ export async function assignManually(adminLabel: string, requestId: string, tcUs
 export async function setPricing(adminLabel: string, requestId: string, p: ManagedPricing) {
   if (p.payoutCents > p.feeCents) throw new AuthError('The payout cannot be more than the fee.', 422);
   const { data: kindRow } = await db.from('managed_requests').select('kind').eq('id', requestId).maybeSingle();
-  if (kindRow?.kind !== 'listing' && p.payoutCents < MIN_PAYOUT_CENTS) throw new AuthError('The coordinator payout for a transaction cannot be below $150.', 422);
+  if (kindRow?.kind !== 'listing' && p.payoutCents < MIN_PAYOUT_CENTS) throw new AuthError('The coordinator payout for a transaction cannot be below $190.', 422);
   const { data: r } = await db.from('managed_requests').update({ fee_cents: p.feeCents, payout_cents: p.payoutCents, retention_cents: p.retentionCents }).eq('id', requestId).select('number').single();
   await db.from('managed_offers').update({ payout_cents: p.payoutCents }).eq('request_id', requestId).eq('status', 'offered');
   await audit(adminLabel, 'request.pricing', r?.number ?? requestId, `${p.feeCents}/${p.payoutCents}`);
 }
 export async function setPayerPricing(adminLabel: string, payerUserId: string, p: ManagedPricing, note: string | null) {
   if (p.payoutCents > p.feeCents) throw new AuthError('The payout cannot be more than the fee.', 422);
-  if (p.payoutCents < MIN_PAYOUT_CENTS) throw new AuthError('The coordinator payout for a transaction cannot be below $150.', 422);
+  if (p.payoutCents < MIN_PAYOUT_CENTS) throw new AuthError('The coordinator payout for a transaction cannot be below $190.', 422);
   await db.from('managed_pricing').upsert({ payer_user_id: payerUserId, fee_cents: p.feeCents, payout_cents: p.payoutCents, retention_cents: p.retentionCents, note, updated_at: iso(new Date()) });
   await audit(adminLabel, 'pricing.payer', payerUserId, `${p.feeCents}/${p.payoutCents}`);
 }

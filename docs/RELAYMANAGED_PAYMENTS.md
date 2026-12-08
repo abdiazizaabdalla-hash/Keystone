@@ -13,7 +13,7 @@
 No new keys are needed to go live. A separate platform later would add `MANAGED_STRIPE_SECRET_KEY` and its own webhook; that is a planned change, not built.
 
 ## The money flow
-1. A file is handed off; the payer's pricing is fixed on the request ($500 fee, $150 payout by default; per-customer overrides in Operations).
+1. A file is handed off; the payer's pricing is fixed on the request ($500 fee, $190 payout by default; per-customer overrides in Operations).
 2. Both sides confirm the closing (the client side confirms automatically after 5 business days unless disputed or paused).
 3. Settlement runs once (unique idempotency keys): the payer gets a Stripe Invoice (net 14 days); the coordinator gets a Stripe Transfer from the platform balance.
 4. A payout never fails the file. It WAITS when the coordinator has not connected Stripe or the platform balance is short. Waiting payouts are sent automatically when the coordinator opens Payments after connecting, or by an administrator with "Release waiting payouts" (Operations, Reports).

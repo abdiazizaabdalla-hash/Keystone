@@ -7,7 +7,7 @@ Kept honest: BUILT means it is in the code and tested locally. PLANNED means it 
 - Managed-only signed-in app: own home, menu and role tour; Relay's setup, plans and tours never appear.
 - Six-stage journey (Requested, Matched, Set up, In progress, Closing, Paid) on the home screen and at the top of every file; next-step queue.
 - File screens (documents, e-sign, checklist, messages) are Relay's own, with the Managed panel and closing confirmation.
-- Matching, offers, atomic accept, closing confirmation from both sides, settlement ($500 fee / $150 payout defaults), admin tools.
+- Matching, offers, atomic accept, closing confirmation from both sides, settlement ($500 fee / $190 payout defaults), admin tools.
 - Separate dev database and demo data (`seed:managed-dev`, `seed:managed-demo`).
 
 - Relay customers use their same login: access is decided by role (visitor, applied coordinator, active coordinator, client, admin); you approve coordinators by hand and see their Relay history.

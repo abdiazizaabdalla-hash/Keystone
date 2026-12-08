@@ -45,10 +45,10 @@ export interface ManagedPricing {
 }
 
 // The coordinator agreement promises at least this payout per closed transaction. Admin pricing may not go below it.
-export const MIN_PAYOUT_CENTS = 15000;
-// A listing file pays the coordinator this much (it is lighter work than a transaction). It has no $150 floor.
+export const MIN_PAYOUT_CENTS = 19000;
+// A listing file pays the coordinator this much (it is lighter work than a transaction). It has no $190 floor.
 export const LISTING_PAYOUT_CENTS = 9000;
-export const DEFAULT_PRICING: ManagedPricing = { feeCents: 50000, payoutCents: 15000, retentionCents: 0 };
+export const DEFAULT_PRICING: ManagedPricing = { feeCents: 50000, payoutCents: 19000, retentionCents: 0 };
 export const OFFER_HOURS = 24;
 export const OFFERS_PER_ROUND = 3;
 export const AUTO_CONFIRM_BUSINESS_DAYS = 5;

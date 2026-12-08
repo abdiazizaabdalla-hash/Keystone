@@ -28,9 +28,9 @@ describe('closing confirmation', () => {
 
 describe('settlement plan', () => {
   const p = (o: Partial<Parameters<typeof settlementPlan>[0]> = {}) => settlementPlan({ requestId: 'r1', payer: 'brokerage', pricing: DEFAULT_PRICING, confirmations: [coord(), client()], ...o });
-  it('is ready only when both sides confirmed, with $150 out and $500 invoiced', () => {
+  it('is ready only when both sides confirmed, with $190 out and $500 invoiced', () => {
     const plan = p();
-    expect(plan).toMatchObject({ ready: true, payoutCents: 15000, invoiceCents: 50000, payer: 'brokerage' });
+    expect(plan).toMatchObject({ ready: true, payoutCents: 19000, invoiceCents: 50000, payer: 'brokerage' });
     expect(p({ confirmations: [coord()] })).toMatchObject({ ready: false, reason: 'awaiting_client' });
     expect(p({ confirmations: [client()] })).toMatchObject({ ready: false, reason: 'awaiting_coordinator' });
     expect(p({ disputed: true })).toMatchObject({ ready: false, reason: 'disputed' });
@@ -38,7 +38,7 @@ describe('settlement plan', () => {
   });
   it('never pays a coordinator more than the fee, and retention reduces the payout', () => {
     expect(p({ pricing: { feeCents: 10000, payoutCents: 15000, retentionCents: 0 } })).toMatchObject({ ready: false, reason: 'payout_exceeds_fee' });
-    expect(p({ pricing: { ...DEFAULT_PRICING, retentionCents: 1000 } }).payoutCents).toBe(14000);
+    expect(p({ pricing: { ...DEFAULT_PRICING, retentionCents: 1000 } }).payoutCents).toBe(18000);
   });
   it('uses stable idempotency keys so a retry cannot double pay', () => {
     expect(p().idempotency).toEqual(p().idempotency);
@@ -62,7 +62,7 @@ describe('running the money step', () => {
   it('invoices the payer then pays the coordinator', async () => {
     const { rails, calls } = fake();
     expect(await runSettlement(rails, plan, ctx)).toEqual({ status: 'settled', transferId: 'tr_1', invoiceId: 'in_1' });
-    expect(calls).toEqual(['invoice:50000', 'pay:15000']);
+    expect(calls).toEqual(['invoice:50000', 'pay:19000']);
   });
   it('keeps the payout waiting, not failed, when the coordinator has not finished Stripe onboarding', async () => {
     const { rails } = fake({ async payCoordinator() { return { ok: false, reason: 'tc_not_onboarded', message: 'Finish Stripe setup' }; } });

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 const FACTS = [
-  ['$150 minimum per transaction', 'Every transaction file pays at least $150, and it can be higher. Listing files pay $90. Each offer shows the exact payout and whether it is a transaction or a listing before you accept.'],
+  ['$190 minimum per transaction', 'Every transaction file pays at least $190, and it can be higher. Listing files pay $90. Each offer shows the exact payout and whether it is a transaction or a listing before you accept.'],
   ['Paid on closing', 'You are paid when the file closes, for transactions and listings alike. There are no partial payments, and nothing is owed on a file that cancels or expires before closing.'],
   ['Within 24 hours', 'Once closing is confirmed by you and the client, your payout is released within 24 hours through Stripe.'],
   ['Locked when you accept', 'The payout on an offer is fixed the moment you accept it. We give 30 days written notice before changing the base for new offers.'],
@@ -33,7 +33,7 @@ export default function CoordinatorTerms() {
           <Check>Your payout is released within 24 hours. A disputed or paused file holds its payout until it is resolved.</Check>
         </div>
         <div className="rounded-2xl border border-blue-500/40 bg-blue-500/5 p-5 mt-8">
-          <p className="text-sm text-slate-300"><b className="text-slate-100">The math at the minimum.</b> 5 closed transactions is $750. 10 is $1,500. 20 is $3,000. Many payouts will be higher than $150, and the exact amount is on each offer. Closed listings pay $90 each. This is arithmetic, not a promise of volume. You choose how many files you take, and the number we offer depends on demand in your states.</p>
+          <p className="text-sm text-slate-300"><b className="text-slate-100">The math at the minimum.</b> 5 closed transactions is $950. 10 is $1,900. 20 is $3,800. Many payouts will be higher than $190, and the exact amount is on each offer. Closed listings pay $90 each. This is arithmetic, not a promise of volume. You choose how many files you take, and the number we offer depends on demand in your states.</p>
         </div>
         <h3 className="font-display text-xl text-slate-100 mt-10 mb-3">What we ask in return</h3>
         <div className="space-y-3">

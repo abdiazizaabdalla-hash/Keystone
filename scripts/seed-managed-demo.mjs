@@ -124,7 +124,7 @@ if (listing) {
 }
 
 console.log('Creating RelayManaged requests...');
-const base = { fee_cents: 50000, payout_cents: 15000, retention_cents: 0 };
+const base = { fee_cents: 50000, payout_cents: 19000, retention_cents: 0 };
 const bro = { payer_type: 'brokerage', payer_user_id: U.broker.id, brokerage_owner_id: U.broker.id };
 const reqs = [
   { t: t1, requested_by: U.agent.id, ...bro, city: 'Austin', state: 'TX', deal_type: 'Resale', side: 'Buyer', key_date: day(21), status: 'in_progress', tc_user_id: U.tc1.id, assigned_at: ago(300), setup_approved_at: ago(290), setup_approved_by: U.agent.id },

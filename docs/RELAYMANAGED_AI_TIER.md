@@ -5,8 +5,8 @@ Two ways to buy the same platform. Both are paid 30% when the file starts (`MANA
 | | RelayManaged AI | RelayManaged Plus |
 |---|---|---|
 | Who works the file | AI engine; agent or brokerage approves flagged items | AI engine plus an assigned human coordinator |
-| Price per closing (proposed) | $300 | $500 (today's default; coordinator payout $150) |
-| Coordinator payout | none | $150 now; test lower once the AI does the routine work |
+| Price per closing (proposed) | $300 | $500 (today's default; coordinator payout $190) |
+| Coordinator payout | none | $190 now; test lower once the AI does the routine work |
 
 Prices are hypotheses to test, not validated.
 

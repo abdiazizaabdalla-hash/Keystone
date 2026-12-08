@@ -8,7 +8,7 @@ Everything is behind the `managed` feature flag (`RELAY_FEATURES` / `NEXT_PUBLIC
 - **Admin**: `/dashboard/admin/managed` (Files, Coordinators, Money, Audit). Assign/reassign, fresh offer rounds, pricing per file, dispute/pause, cancel, approvals.
 
 ## Lifecycle
-1. **Hand-off** -> `managed_requests` row (`submitted`), fee and payout copied from `managed_pricing` for that payer (default $500 / $150).
+1. **Hand-off** -> `managed_requests` row (`submitted`), fee and payout copied from `managed_pricing` for that payer (default $500 / $190).
 2. **Offers**: best-fit 3 active coordinators (state, deal type, capacity, availability; ranked by load, time since last file, experience). 24h to accept. Offer shows city, deal type, side, key date, payout only.
 3. **Accept**: database function `managed_accept_offer` locks the request; first wins, others see "gone". Expired or declined offers roll to the next 3. Nobody left = `unfilled` (admin alerted in the Files tab).
 4. **Work**: in the standard Relay file screen. Client may ask for a different coordinator until the first checklist task is completed.

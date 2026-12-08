@@ -28,8 +28,8 @@ describe('invite email', () => {
 
 import { DEFAULT_PRICING, MIN_PAYOUT_CENTS } from '@/lib/managed/types';
 describe('coordinator payout floor', () => {
-  it('default payout meets the $150 contractual minimum', () => {
-    expect(MIN_PAYOUT_CENTS).toBe(15000);
+  it('default payout meets the $190 contractual minimum', () => {
+    expect(MIN_PAYOUT_CENTS).toBe(19000);
     expect(DEFAULT_PRICING.payoutCents).toBeGreaterThanOrEqual(MIN_PAYOUT_CENTS);
   });
 });

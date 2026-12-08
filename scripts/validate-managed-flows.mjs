@@ -129,7 +129,7 @@ ok('coordinator cannot read the invoice', (await api(winner, 'GET', `/api/manage
 ok('another agent cannot read the invoice', (await api('agent', 'GET', `/api/managed/invoices/${reqId}`)).status === 404);
 const pay = await api(winner, 'GET', '/api/managed/payments');
 const row = (pay.data.coordinator?.rows || []).find((r) => r.requestId === reqId);
-ok('coordinator has exactly one payout row, $150', Boolean(row) && row.amountCents === 15000 && (pay.data.coordinator.rows.filter((r) => r.requestId === reqId).length === 1), JSON.stringify(row));
+ok('coordinator has exactly one payout row, $190', Boolean(row) && row.amountCents === 19000 && (pay.data.coordinator.rows.filter((r) => r.requestId === reqId).length === 1), JSON.stringify(row));
 ok('payout waits while Stripe is off (or is sent in test mode)', row && ['waiting', 'settled'].includes(row.status), row?.status);
 const apay = await api('agent2', 'GET', '/api/managed/payments');
 ok('agent sees the invoice in Payments, one row', (apay.data.client?.rows || []).filter((r) => r.requestId === reqId).length === 1);
