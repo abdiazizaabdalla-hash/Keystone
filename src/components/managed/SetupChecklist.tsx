@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import { authFetch } from '@/lib/authClient';
 import { btnCls, cardCls, post } from './shared';
 import { setupSteps, type Prof } from '@/lib/managed/setupSteps';
+import AgreementModal from './AgreementModal';
 
 export default function SetupChecklist({ kind, hasFiles, approved }: { kind: 'agent' | 'coordinator'; hasFiles: boolean; approved: boolean }) {
   const [p, setP] = useState<Prof | null>(null);
   const [cap, setCap] = useState<{ available: boolean; capacity: number } | null>(null);
   const [welcome] = useState(() => { try { return new URLSearchParams(window.location.search).get('welcome') === '1'; } catch { return false; } });
   const [busy, setBusy] = useState(false);
+  const [signing, setSigning] = useState(false);
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(`mg-setup-${kind}`) === '1'; } catch { return false; } });
   useEffect(() => {
     let live = true;
@@ -26,6 +28,7 @@ export default function SetupChecklist({ kind, hasFiles, approved }: { kind: 'ag
     setBusy(true);
     const r = await post('/api/managed/capacity', { available: true });
     if (r.ok) setCap((c) => ({ available: true, capacity: c?.capacity ?? 5 }));
+    else if (r.data.code === 'agreement') setSigning(true);
     setBusy(false);
   };
   if (!p || hidden) return null;
@@ -58,6 +61,7 @@ export default function SetupChecklist({ kind, hasFiles, approved }: { kind: 'ag
           </li>
         ))}
       </ol>
+      {signing && <AgreementModal onClose={() => setSigning(false)} onSigned={() => { setSigning(false); takeFiles(); }} />}
     </section>
   );
 }

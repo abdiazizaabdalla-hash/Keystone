@@ -19,5 +19,5 @@ export function timeLeft(iso: string, now = Date.now()) {
 export async function post(url: string, body: unknown): Promise<{ ok: boolean; data: Record<string, unknown> }> {
   const res = await authFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, data: res.ok ? data : { error: data.error || 'Something went wrong.' } };
+  return { ok: res.ok, data: res.ok ? data : { error: data.error || 'Something went wrong.', ...(data.code ? { code: data.code } : {}) } };
 }

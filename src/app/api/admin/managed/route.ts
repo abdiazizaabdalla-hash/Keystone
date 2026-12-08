@@ -36,8 +36,8 @@ export async function GET(request: NextRequest) {
       db.from('managed_pricing').select('*').order('updated_at', { ascending: false }),
     ]);
     const ids = [...new Set((coordinators.data || []).map((c) => c.user_id as string))];
-    const names: Record<string, { email: string | null; name: string | null }> = {};
-    for (const id of ids) { const { data } = await db.auth.admin.getUserById(id); names[id] = { email: data.user?.email ?? null, name: (data.user?.user_metadata?.full_name as string | undefined) ?? null }; }
+    const names: Record<string, { email: string | null; name: string | null; agreement: { name: string; at: string; version: string } | null }> = {};
+    for (const id of ids) { const { data } = await db.auth.admin.getUserById(id); const sg = (data.user?.app_metadata as Record<string, unknown> | undefined)?.managed_agreement as { name?: string; at?: string; version?: string } | undefined; names[id] = { email: data.user?.email ?? null, name: (data.user?.user_metadata?.full_name as string | undefined) ?? null, agreement: sg?.name ? { name: sg.name, at: String(sg.at), version: String(sg.version) } : null }; }
     const history: Record<string, Awaited<ReturnType<typeof relayHistory>>> = {};
     for (const id of ids) history[id] = await relayHistory(id);
     const allLedger = await db.from('managed_ledger').select('kind, status, amount_cents').limit(5000);

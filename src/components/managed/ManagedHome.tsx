@@ -5,6 +5,7 @@ import SetupChecklist from './SetupChecklist';
 import CoordinatorWelcome from './CoordinatorWelcome';
 import GuidedTour, { type TourStep } from './GuidedTour';
 import CapacityControl from './CapacityControl';
+import AgreementModal from './AgreementModal';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -269,6 +270,7 @@ export default function ManagedHome() {
   const [ready, setReady] = useState(false);
   const [applying, setApplying] = useState(false);
   const [showClosed, setShowClosed] = useState(false);
+  const [signFor, setSignFor] = useState<string | null>(null);
   const [me, setMe] = useState<{ role: string; name: string | null; email: string | null; relayPlan: string | null; isBrokerOwner?: boolean } | null>(null);
   const [a, setA] = useState({ states: '', capacity: '3', years: '', website: '', business: '', bio: '', dealTypes: ['Resale'] as string[] });
 
@@ -285,6 +287,7 @@ export default function ManagedHome() {
   // Accepting takes the coordinator straight into the file, with a prompt to review it and put its dates on their calendar.
   const accept = async (offerId: string) => {
     const r = await run(() => post(`/api/managed/offers/${offerId}`, { action: 'accept' }), 'Accepted. The file is now in your account.');
+    if (!r.ok && r.data.code === 'agreement') { setSignFor(offerId); return; }
     if (!r.ok || typeof r.data.requestId !== 'string') return;
     const mine = await authFetch('/api/managed/mine').then((x) => x.json()).catch(() => null);
     const hit = (mine?.files as FileRow[] | undefined)?.find((x) => x.id === r.data.requestId);
@@ -347,6 +350,7 @@ export default function ManagedHome() {
       <WhatsNew files={files.map((f) => ({ id: f.id, label: f.address || `${f.city}, ${f.state}`, role: f.role === 'coordinator' ? 'coordinator' as const : 'client' as const, journey: jf(f), href: hasFile(f) ? fileHref(f) : '/dashboard/managed' }))} />
       {me?.role === 'coordinator' && coord && isCoordinator && myFiles.length === 0 && offers.length === 0 && <CoordinatorWelcome name={me.name} available={coord.available} capacity={coord.capacity} onTour={() => setTourSignal((n) => n + 1)} />}
       {me?.role === 'coordinator' && coord && isCoordinator && <GuidedTour steps={COORD_TOUR} autoStart={myFiles.length === 0 && offers.length === 0} openSignal={tourSignal} />}
+      {signFor && <AgreementModal onClose={() => setSignFor(null)} onSigned={() => { const id = signFor; setSignFor(null); if (id) accept(id); }} />}
       {me?.role === 'client' && <SetupChecklist kind="agent" hasFiles={clientFiles.length > 0} approved />}
       {me?.role === 'coordinator' && coord && <SetupChecklist kind="coordinator" hasFiles={myFiles.length > 0} approved={isCoordinator} />}
 

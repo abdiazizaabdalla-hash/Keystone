@@ -4,6 +4,7 @@ import { getUserFromRequest } from '@/lib/auth';
 import { supabaseServer as db } from '@/lib/supabase';
 import { cleanCapacity } from '@/lib/managed/avatar';
 import { monthLoads } from '@/lib/managed/service';
+import { hasCurrentSignature } from '@/lib/managed/agreementStore';
 
 // An approved coordinator sets how many files a month they take and whether they are taking new ones. Keyed on the caller id.
 export async function GET(request: NextRequest) {
@@ -30,7 +31,10 @@ export async function POST(request: NextRequest) {
       if (n === null) return NextResponse.json({ error: 'Choose a whole number from 1 to 30.' }, { status: 422 });
       upd.monthly_capacity = n;
     }
-    if (typeof b.available === 'boolean') upd.available = b.available;
+    if (typeof b.available === 'boolean') {
+      if (b.available && !(await hasCurrentSignature(user.id))) return NextResponse.json({ error: 'Sign the coordinator agreement first.', code: 'agreement' }, { status: 403 });
+      upd.available = b.available;
+    }
     if (!Object.keys(upd).length) return NextResponse.json({ error: 'Nothing to change.' }, { status: 422 });
     const { error } = await db.from('managed_coordinators').update(upd).eq('user_id', user.id);
     if (error) throw error;

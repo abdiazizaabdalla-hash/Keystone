@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import { isManagedBrand } from '@/lib/brand';
+
+const BRAND_NAME = isManagedBrand ? 'RelayManaged' : 'Relay TC';
 
 // Shared shell for the Terms and Privacy pages: same dark public-site
 // header/footer feel, with a readable single-column document body.
@@ -17,9 +20,9 @@ export default function LegalPage({
         <div className="max-w-3xl mx-auto px-4 md:px-6 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
             <span className="w-8 h-8 bg-white rounded-lg flex items-center justify-center p-1">
-              <img src="/relay-icon.png" alt="Relay TC" className="w-full h-full object-contain" />
+              <img src="/relay-icon.png" alt={BRAND_NAME} className="w-full h-full object-contain" />
             </span>
-            <span className="font-brand font-extrabold text-slate-100">Relay TC</span>
+            <span className="font-brand font-extrabold text-slate-100">{BRAND_NAME}</span>
           </Link>
           <Link href="/auth" className="text-sm text-slate-300 hover:text-slate-100 transition">
             Sign in

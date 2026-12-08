@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 import LegalPage from '@/components/LegalPage';
 import { SUPPORT_EMAIL } from '@/lib/site';
+import { isManagedBrand } from '@/lib/brand';
+import { ManagedPrivacy } from '@/components/managed/ManagedLegal';
 
-export const metadata: Metadata = { title: 'Privacy Policy | Relay TC' };
+export const metadata: Metadata = { title: `Privacy Policy | ${isManagedBrand ? 'RelayManaged' : 'Relay TC'}` };
 
 export default function PrivacyPage() {
+  if (isManagedBrand) return <ManagedPrivacy />;
   return (
     <LegalPage title="Privacy Policy" updated="October 19, 2026">
       <section>

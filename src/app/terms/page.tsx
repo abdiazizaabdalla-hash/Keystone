@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 import LegalPage from '@/components/LegalPage';
 import { SUPPORT_EMAIL } from '@/lib/site';
+import { isManagedBrand } from '@/lib/brand';
+import { ManagedTerms } from '@/components/managed/ManagedLegal';
 
-export const metadata: Metadata = { title: 'Terms of Service | Relay TC' };
+export const metadata: Metadata = { title: `Terms of Service | ${isManagedBrand ? 'RelayManaged' : 'Relay TC'}` };
 
 export default function TermsPage() {
+  if (isManagedBrand) return <ManagedTerms />;
   return (
     <LegalPage title="Terms of Service" updated="October 7, 2026">
       <section>

@@ -1,11 +1,12 @@
 import Link from 'next/link';
+import { isManagedBrand } from '@/lib/brand';
 
 export default function NotFound() {
   return (
     <div className="min-h-screen bg-slate-900 px-6 py-12 flex items-center justify-center">
       <div className="max-w-md text-center">
         <span className="w-14 h-14 bg-white rounded-xl flex items-center justify-center p-2.5 shadow-sm mx-auto mb-8">
-          <img src="/relay-icon.png" alt="Relay TC" className="w-full h-full object-contain" />
+          <img src="/relay-icon.png" alt={isManagedBrand ? 'RelayManaged' : 'Relay TC'} className="w-full h-full object-contain" />
         </span>
         <h1 className="text-3xl font-display font-semibold text-slate-100 mb-3">Page not found</h1>
         <p className="text-slate-400 mb-8">
