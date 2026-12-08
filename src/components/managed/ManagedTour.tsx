@@ -40,7 +40,7 @@ const STEPS: Record<TourRole, Step[]> = {
     { title: 'Welcome, admin', body: 'You approve coordinators, watch every managed file and handle anything that needs attention.' },
     { title: 'Managed admin', body: 'Review applications, approve or waitlist coordinators and see capacity by state.', href: '/dashboard/admin/managed', cta: 'Open Managed admin' },
     { title: 'Files that need attention', body: 'Unfilled, disputed and paused files are listed first. Reassign or contact the parties from here.', href: '/dashboard/admin/managed', cta: 'See files' },
-    { title: 'Pricing and payouts', body: 'The default is a $500 fee and a $150 payout. A customer can have its own pricing. Payouts and ledger entries are listed per file.', href: '/dashboard/admin/managed', cta: 'See pricing' },
+    { title: 'Pricing and payouts', body: 'The default is a $500 fee and a $150 payout per transaction. Listings pay the coordinator $90. A customer can have its own pricing. Payouts and ledger entries are listed per file.', href: '/dashboard/admin/managed', cta: 'See pricing' },
     { title: 'Home', body: 'Home shows the same view your customers see, so you can check what they are looking at. You can restart this tour any time from the Guided tour button.', href: '/dashboard/managed', cta: 'Open Home' },
   ],
 };

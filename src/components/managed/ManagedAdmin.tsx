@@ -24,7 +24,7 @@ function CustomerPricing({ rows, onSave }: { rows: PricingRow[]; onSave: (v: { p
   const c = (x: string) => Math.round(Number(x) * 100);
   return (
     <div className="space-y-3">
-      <p className="text-sm text-slate-400">Default is $500 fee and $150 payout. Set a different fee, payout and retention (held back for later) for one agent or brokerage. It applies to new files from them; files already requested keep their price.</p>
+      <p className="text-sm text-slate-400">Default is a $500 fee and a $150 payout per transaction (listings pay the coordinator $90). Set a different fee, payout and retention (held back for later) for one agent or brokerage. It applies to new files from them; files already requested keep their price.</p>
       <form className={`${cardCls} grid sm:grid-cols-6 gap-3`} onSubmit={(e) => { e.preventDefault(); onSave({ payerEmail: v.email, feeCents: c(v.fee), payoutCents: c(v.payout), retentionCents: c(v.retention), note: v.note }); }}>
         <label className="text-xs text-slate-400 sm:col-span-2">Customer email<input required type="email" className={inputCls} value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></label>
         <label className="text-xs text-slate-400">Fee<MoneyInput required className={inputCls} value={v.fee} onValueChange={(x) => setV({ ...v, fee: x })} /></label>

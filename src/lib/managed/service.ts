@@ -2,7 +2,7 @@ import { parseStates } from './states';
 import { supabaseServer as db } from '../supabase';
 import { AuthError } from '../auth';
 import { addInvitingAgentForCoordinator, addInvitingAgentForListing } from '../coordinatorOnboarding';
-import { DEFAULT_PRICING, MIN_PAYOUT_CENTS, MANAGED_DEAL_TYPES, type Confirmation, type ConfirmParty, type ManagedCoordinator, type ManagedDealType, type ManagedKind, type ManagedOffer, type ManagedPricing, type PayerType } from './types';
+import { DEFAULT_PRICING, LISTING_PAYOUT_CENTS, MIN_PAYOUT_CENTS, MANAGED_DEAL_TYPES, type Confirmation, type ConfirmParty, type ManagedCoordinator, type ManagedDealType, type ManagedKind, type ManagedOffer, type ManagedPricing, type PayerType } from './types';
 import { planRound, checkAccept, canRequestDifferent } from './offers';
 import { effectiveConfirmations, settlementPlan } from './settlement';
 import { runSettlement, type PaymentRails } from './payouts';
@@ -39,9 +39,11 @@ export async function getCoordinator(userId: string) {
 }
 
 // ---------- pricing and payer ----------
-export async function pricingFor(payerUserId: string): Promise<ManagedPricing> {
+export async function pricingFor(payerUserId: string, kind: string = 'transaction'): Promise<ManagedPricing> {
   const { data } = await db.from('managed_pricing').select('fee_cents, payout_cents, retention_cents').eq('payer_user_id', payerUserId).maybeSingle();
-  return data ? { feeCents: data.fee_cents, payoutCents: data.payout_cents, retentionCents: data.retention_cents } : DEFAULT_PRICING;
+  const base: ManagedPricing = data ? { feeCents: data.fee_cents, payoutCents: data.payout_cents, retentionCents: data.retention_cents } : DEFAULT_PRICING;
+  // A listing pays the coordinator the listing rate, never more than the fee. An admin can still set one file's price by hand.
+  return kind === 'listing' ? { ...base, payoutCents: Math.min(LISTING_PAYOUT_CENTS, base.feeCents), retentionCents: Math.min(base.retentionCents, Math.min(LISTING_PAYOUT_CENTS, base.feeCents)) } : base;
 }
 /** A brokerage agent is billed through their brokerage owner; everyone else pays for their own files. */
 export async function payerFor(user: Person): Promise<{ payerType: PayerType; payerUserId: string; brokerageOwnerId: string | null }> {
@@ -91,7 +93,7 @@ export async function createRequest(user: Person, input: HandOffInput, now = new
   }
   // A brokerage owner handing off an agent's file is the payer; the agent stays the file's owner so the coordinator is added to the agent's file.
   const payer = path === 'brokerage' ? { payerType: 'brokerage' as const, payerUserId: user.id, brokerageOwnerId: user.id } : await payerFor(user);
-  const pricing = await pricingFor(payer.payerUserId);
+  const pricing = await pricingFor(payer.payerUserId, input.kind);
   // How this file is paid: the hand-off's choice, else the payer's saved preference, else a split deposit.
   const { data: payerUser } = await db.auth.admin.getUserById(payer.payerUserId);
   const saved = payerUser.user?.user_metadata?.managed_payment_option;
@@ -400,14 +402,15 @@ export async function assignManually(adminLabel: string, requestId: string, tcUs
 }
 export async function setPricing(adminLabel: string, requestId: string, p: ManagedPricing) {
   if (p.payoutCents > p.feeCents) throw new AuthError('The payout cannot be more than the fee.', 422);
-  if (p.payoutCents < MIN_PAYOUT_CENTS) throw new AuthError('The coordinator payout cannot be below $150 per file.', 422);
+  const { data: kindRow } = await db.from('managed_requests').select('kind').eq('id', requestId).maybeSingle();
+  if (kindRow?.kind !== 'listing' && p.payoutCents < MIN_PAYOUT_CENTS) throw new AuthError('The coordinator payout for a transaction cannot be below $150.', 422);
   const { data: r } = await db.from('managed_requests').update({ fee_cents: p.feeCents, payout_cents: p.payoutCents, retention_cents: p.retentionCents }).eq('id', requestId).select('number').single();
   await db.from('managed_offers').update({ payout_cents: p.payoutCents }).eq('request_id', requestId).eq('status', 'offered');
   await audit(adminLabel, 'request.pricing', r?.number ?? requestId, `${p.feeCents}/${p.payoutCents}`);
 }
 export async function setPayerPricing(adminLabel: string, payerUserId: string, p: ManagedPricing, note: string | null) {
   if (p.payoutCents > p.feeCents) throw new AuthError('The payout cannot be more than the fee.', 422);
-  if (p.payoutCents < MIN_PAYOUT_CENTS) throw new AuthError('The coordinator payout cannot be below $150 per file.', 422);
+  if (p.payoutCents < MIN_PAYOUT_CENTS) throw new AuthError('The coordinator payout for a transaction cannot be below $150.', 422);
   await db.from('managed_pricing').upsert({ payer_user_id: payerUserId, fee_cents: p.feeCents, payout_cents: p.payoutCents, retention_cents: p.retentionCents, note, updated_at: iso(new Date()) });
   await audit(adminLabel, 'pricing.payer', payerUserId, `${p.feeCents}/${p.payoutCents}`);
 }

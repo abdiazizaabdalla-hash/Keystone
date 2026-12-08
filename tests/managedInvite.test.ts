@@ -33,3 +33,12 @@ describe('coordinator payout floor', () => {
     expect(DEFAULT_PRICING.payoutCents).toBeGreaterThanOrEqual(MIN_PAYOUT_CENTS);
   });
 });
+
+import { LISTING_PAYOUT_CENTS } from '@/lib/managed/types';
+describe('listing payout', () => {
+  it('is $90 and lower than the transaction floor, so the floor must not apply to listings', () => {
+    expect(LISTING_PAYOUT_CENTS).toBe(9000);
+    expect(LISTING_PAYOUT_CENTS).toBeLessThan(MIN_PAYOUT_CENTS);
+    expect(LISTING_PAYOUT_CENTS).toBeLessThanOrEqual(DEFAULT_PRICING.feeCents);
+  });
+});

@@ -205,20 +205,21 @@ function OfferCard({ o, coord, onAccept, onPass }: { o: Offer; coord: Coord | nu
   const full = Boolean(coord && coord.load >= coord.capacity);
   const off = Boolean(coord && !coord.available);
   const blocked = !coord || full || off;
+  const isListing = o.kind === 'listing';
   return (
-    <li className="rounded-2xl border-2 border-[#2563eb] bg-white p-4 shadow-sm">
+    <li className={`rounded-2xl border-2 ${isListing ? 'border-violet-500' : 'border-[#2563eb]'} bg-white p-4 shadow-sm`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-bold tracking-wide uppercase text-[#2563eb]">New offer</span>
+        <span className="flex items-center gap-2"><span className={`text-[11px] font-bold tracking-wide uppercase rounded-full px-2.5 py-1 ${isListing ? 'bg-violet-100 text-violet-700' : 'bg-blue-100 text-[#2563eb]'}`}>{isListing ? 'Listing' : 'Transaction'}</span><span className="text-[11px] font-bold tracking-wide uppercase text-slate-500">New offer</span></span>
         <span className="text-xs font-semibold text-amber-700 bg-amber-100 rounded-full px-2.5 py-1">{timeLeft(o.expiresAt)}</span>
       </div>
       <p className="text-lg font-bold text-slate-100 mt-2">{o.city}, {o.state}</p>
-      <div className="flex flex-wrap gap-1.5 mt-2">{[o.dealType, o.side ? `${o.side} side` : null, `Key date ${prettyDate(o.keyDate)}`].filter(Boolean).map((c) => <span key={String(c)} className="text-xs text-slate-600 bg-slate-100 rounded-full px-2.5 py-1">{c}</span>)}</div>
+      <div className="flex flex-wrap gap-1.5 mt-2">{[o.dealType, o.side ? `${o.side} side` : null, `${isListing ? 'List date' : 'Closing date'} ${prettyDate(o.keyDate)}`].filter(Boolean).map((c) => <span key={String(c)} className="text-xs text-slate-600 bg-slate-100 rounded-full px-2.5 py-1">{c}</span>)}</div>
       <div className="flex items-end justify-between mt-4">
         <div><p className="text-xs text-slate-400">Your payout</p><p className="text-2xl font-bold text-slate-100">{money(o.payoutCents)}</p></div>
         <p className="text-xs text-slate-400 text-right">In your states and deal types<br />{coord ? `Uses 1 of ${coord.capacity - coord.load} open slots` : ''}</p>
       </div>
       <div className="grid grid-cols-[1fr_auto] gap-2 mt-4">
-        <button className={`${btnCls} w-full`} disabled={blocked} onClick={onAccept}>Accept this file</button>
+        <button className={`${btnCls} w-full`} disabled={blocked} onClick={onAccept}>{isListing ? 'Accept this listing' : 'Accept this file'}</button>
         <button className={btnLine} onClick={onPass}>Pass</button>
       </div>
       {blocked && <p className="text-xs text-slate-500 mt-2">{full ? 'You are at your monthly capacity.' : off ? 'Turn on availability to accept files.' : ''}</p>}
@@ -252,10 +253,10 @@ function NextSteps({ offers, todo, coord, onAccept, onPass }: { offers: Offer[];
 
 const COORD_TOUR: TourStep[] = [
   { target: 'summary', title: 'Your numbers', body: 'Active files, what needs your action, files closing soon and your payout. They are all zero now and fill in as you work files.' },
-  { target: 'offers', title: 'New offers land here', body: 'When a file matches your states and deal types, an offer appears in this panel and in your email. It shows the address, deal type and your payout, which is at least $150 and can be higher. Accept within 24 hours or it moves to the next coordinator.' },
+  { target: 'offers', title: 'New offers land here', body: 'When a file matches your states and deal types, an offer appears in this panel and in your email. Each one is marked as a transaction or a listing and shows the address, deal type and your payout before you accept. Accept within 24 hours or it moves to the next coordinator.' },
   { target: 'capacity', title: 'Your on and off switch', body: 'Turn Start receiving files on and set how many files you can take each month. Switch it off any time you are full or away.' },
   { target: 'files', title: 'Accepted files live here', body: 'Each file you accept becomes a card in this section, with its checklist, documents and messages. Open it to work the file from offer to closing.' },
-  { target: 'payout', title: 'Where you get paid', body: 'The payout for a file shows here once it is in progress. You are paid only on closing, within 24 hours after closing is confirmed. Paid files move to the paid total.' },
+  { target: 'payout', title: 'Where you get paid', body: 'The payout for a file shows here once it is in progress. Transactions pay at least $150 and listings pay the amount on the offer. You are paid only on closing, within 24 hours after closing is confirmed. Paid files move to the paid total.' },
 ];
 
 export default function ManagedHome() {
