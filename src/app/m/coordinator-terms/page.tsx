@@ -32,6 +32,16 @@ export default function CoordinatorTerms() {
           <Check>You confirm closing. The client confirms too, or the file is treated as confirmed 5 business days later.</Check>
           <Check>Your payout is released within 24 hours. A disputed or paused file holds its payout until it is resolved.</Check>
         </div>
+        <div className="rounded-2xl border border-blue-500/40 bg-blue-500/5 p-5 mt-8">
+          <p className="text-sm text-slate-300"><b className="text-slate-100">The math at the minimum.</b> 5 closed files is $750. 10 closed files is $1,500. 20 is $3,000. Many payouts will be higher than $150, and the exact amount is on each offer. This is arithmetic, not a promise of volume. You choose how many files you take, and the number we offer depends on demand in your states.</p>
+        </div>
+        <h3 className="font-display text-xl text-slate-100 mt-10 mb-3">What we ask in return</h3>
+        <div className="space-y-3">
+          <Check>Keep every client&rsquo;s information confidential and use it only for the file.</Check>
+          <Check>Work files in the portal, so documents and messages stay on the file.</Check>
+          <Check>For 24 months after your last file with a client we introduced to you, do not take that client&rsquo;s work outside RelayManaged. Clients you already had are never covered.</Check>
+          <Check>Insurance: E&amp;O coverage is not required today. We will ask whether you have it, and may require it later with notice.</Check>
+        </div>
         <p className="text-sm text-slate-400 mt-8">You are an independent contractor. You set your own hours, can decline any offer, and handle your own taxes. We send a Form 1099.</p>
         <div className="mt-8"><Link href="/careers" className={btnPrimary}>Apply to join</Link></div>
       </section>

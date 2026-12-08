@@ -10,19 +10,28 @@ const PERKS = [
   [Icons.hand, 'Work comes to you', 'Transactions and listings from brokerages and agents are offered to you, so you spend less time finding clients.'],
   [Icons.team, 'You stay independent', 'Choose your availability and accept or decline each offer. Keep your own clients alongside.'],
   [Icons.work, 'One place to work', 'Checklists, documents, deadlines and messages live on the file in Relay.'],
-  [Icons.tag, 'Know the terms first', 'Each offer shows the file details before you accept, and pay terms are set out before you start.'],
+  [Icons.tag, 'Clear pay, on closing', 'Each offer shows your payout before you accept. You are paid when the file closes, automatically, with no invoices to chase.'],
 ];
 
 export default function Coordinators() {
   return (
     <Page active="/for-coordinators">
-      <Hero eyebrowText="For coordinators" title="A steady flow of transactions and listings," accent="without chasing clients." body="Join the RelayManaged network to assist agents with the transactions and listings they hand off. You do the coordination. We bring the work.">
+      <Hero eyebrowText="For coordinators" title="Add paid files to your week," accent="without chasing clients." body="Join the RelayManaged network. We bring you vetted transaction and listing files from agents and brokerages. You work them in one place and get paid for each one that closes.">
         <Link href="/careers" className={btnPrimary}>Apply as a coordinator</Link>
-        <a href="#scope" className={btnGhost}>See the full role</a>
+        <Link href="/coordinator-terms" className={btnGhost}>See exactly how pay works</Link>
       </Hero>
-      <p className="text-center text-xs text-slate-500 -mt-6 mb-10 px-6">Volume depends on demand, location and your availability. It is not guaranteed.</p>
+      <p className="text-center text-xs text-slate-500 -mt-6 mb-10 px-6">Now onboarding Texas coordinators. Volume depends on demand, location and your availability. It is not guaranteed.</p>
 
       <section className="max-w-6xl mx-auto px-6 pb-16"><CoordinatorMockup /></section>
+
+      <section className="max-w-5xl mx-auto px-6 pb-12">
+        <div className="text-center mb-8"><p className={eyebrow}>Getting started</p><h2 className={h2}>From application to your first file</h2></div>
+        <ol className="grid md:grid-cols-4 gap-4">
+          {[['Apply', 'A few minutes. Tell us your states, experience and capacity.'], ['We review', 'We read every application and contact you if it is a fit.'], ['Set up', 'Accept the invite, build your profile and review the coordinator agreement.'], ['Take files', 'Switch on files. Offers arrive by email and in your portal.']].map(([t, b], i) => (
+            <li key={t} className={card}><span className="w-8 h-8 rounded-full bg-blue-500 text-white text-sm font-semibold flex items-center justify-center mb-3">{i + 1}</span><p className="font-semibold text-slate-100">{t}</p><p className="text-sm text-slate-400 mt-1">{b}</p></li>
+          ))}
+        </ol>
+      </section>
 
       <section className="max-w-6xl mx-auto px-6 py-6">
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -65,7 +74,7 @@ export default function Coordinators() {
         <div className={`${card} mt-8`}><p className="text-sm text-slate-300"><b className="text-slate-100">What to expect.</b> This is an independent contractor position. Opportunities depend on demand, location, qualifications and availability. RelayManaged does not guarantee income or transaction volume, and not every applicant is accepted. We review each application and your business website before anything else.</p></div>
       </section>
 
-      <FinalCta title="Ready to take on more files?" body="Fill out the transaction coordinator application. It takes a few minutes." href="/careers" label="Apply as a coordinator" />
+      <FinalCta title="Ready to take on more files?" body="Fill out the application. It takes a few minutes, and you can read how pay works before you apply." href="/careers" label="Apply as a coordinator" />
     </Page>
   );
 }

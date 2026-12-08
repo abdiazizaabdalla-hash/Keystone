@@ -12,10 +12,18 @@ const TRUST = [
   [Icons.key, 'Built on Relay', 'The same software your agents may already use.'],
 ];
 
+const WHY = [
+  [Icons.hand, 'Cover the overflow', 'Busy season, a vacation, a new agent\'s first deals. Hand off the files you cannot get to and keep every closing on schedule.'],
+  [Icons.team, 'Grow without hiring', 'Add coordination capacity file by file. No salary, no training, and nothing to carry in a slow month.'],
+  [Icons.eye, 'Keep full visibility', 'Every milestone, deadline and document sits on the file, so you and your agents always know where it stands.'],
+  [Icons.tag, 'Know the price first', 'You see the quote before a coordinator is assigned, and you decide whether to go ahead.'],
+];
+
 const FAQ = [
   ['Who are the coordinators?', 'Experienced independent transaction coordinators who apply to the network and are vetted by us. They work your files in the RelayManaged portal.'],
   ['What does it cost?', 'We quote per transaction, or by brokerage volume, after a consultation. You see the price before a file is assigned.'],
   ['Can you guarantee a coordinator for every file?', 'Availability depends on location, deal type and demand. We match to available, qualified coordinators and tell you right away if we cannot.'],
+  ['How do you vet coordinators?', 'Each coordinator applies, and we review their experience, states served and business before they join. We start with Texas, and we only offer a file to a coordinator who handles that state and deal type.'],
   ['Can we use both options?', 'Yes. A brokerage can have some agents manage their own files in Relay and hand others to a coordinator, file by file.'],
   ['Does this replace our compliance responsibilities?', 'No. Your brokerage keeps its compliance responsibilities. RelayManaged gives you visibility to support them.'],
 ];
@@ -52,14 +60,14 @@ export default function Home() {
 
       <section className="max-w-6xl mx-auto px-6 pt-16 pb-16 grid lg:grid-cols-[1.05fr_1fr] gap-12 items-center">
         <div>
-          <p className={`${eyebrow} rise`}>For brokerages and agents</p>
-          <h1 className="font-display text-4xl sm:text-6xl text-slate-100 mb-5 rise-2">Transactions done right, <span className="text-blue-500">however you choose.</span></h1>
-          <p className="text-lg text-slate-400 mb-8 max-w-xl rise-3">Run files yourself with Relay, or get matched with an experienced transaction coordinator who works them for you. Follow every step in one oversight portal.</p>
+          <p className={`${eyebrow} rise`}>For brokerages and agents &middot; Now onboarding in Texas</p>
+          <h1 className="font-display text-4xl sm:text-6xl text-slate-100 mb-5 rise-2">Handle more transactions, <span className="text-blue-500">without adding staff.</span></h1>
+          <p className="text-lg text-slate-400 mb-8 max-w-xl rise-3">Hand a file to a vetted, independent transaction coordinator who works it from contract to closing. See the quote before anyone is assigned, and follow every deadline and document in one portal.</p>
           <div className="flex flex-wrap gap-4 rise-3">
             <Link href="/contact?role=brokerage" className={btnPrimary}>Book a Consultation</Link>
             <a href="#options" className={btnGhost}>Compare your options</a>
           </div>
-          <p className="text-sm text-slate-500 mt-5">Start with a conversation. Choose later. No pricing until we understand your volume.</p>
+          <p className="text-sm text-slate-500 mt-5">Start with a conversation. We quote per file or by volume, and you see the price before a coordinator is assigned.</p>
         </div>
         <HandoffVisual />
       </section>
@@ -71,6 +79,13 @@ export default function Home() {
           ))}
         </div>
       </div>
+
+      <section className="max-w-6xl mx-auto px-6 pt-20">
+        <div className="text-center mb-10"><p className={eyebrow}>Why teams use it</p><h2 className={h2}>More capacity the moment you need it</h2><p className="text-slate-400 max-w-2xl mx-auto">Coordinators are independent professionals we vet. They work your file in your portal, so nothing disappears into someone else&rsquo;s inbox.</p></div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {WHY.map(([icon, t, b], i) => (<div key={i} className="rounded-2xl border border-slate-700 bg-white p-6 shadow-sm"><div className="w-11 h-11 rounded-xl bg-blue-500/10 flex items-center justify-center mb-4">{icon}</div><h3 className="font-semibold text-slate-100 mb-1.5">{t as string}</h3><p className="text-sm text-slate-400">{b as string}</p></div>))}
+        </div>
+      </section>
 
       <section id="options" className="max-w-6xl mx-auto px-6 py-20 scroll-mt-20">
         <div className="text-center mb-12"><p className={eyebrow}>Choose your option</p><h2 className={h2}>Two ways to get transactions done right</h2><p className="text-slate-400 max-w-2xl mx-auto">Use one, or mix them file by file. Everything runs in your RelayManaged portal.</p></div>
@@ -124,7 +139,7 @@ export default function Home() {
 
       <section className="max-w-4xl mx-auto px-6 py-16">
         <div className="rounded-3xl border border-slate-700 bg-white shadow-sm p-8 flex flex-col sm:flex-row items-start sm:items-center gap-5 justify-between">
-          <div><h3 className="font-display text-xl text-slate-100 mb-1">Are you an experienced transaction coordinator?</h3><p className="text-sm text-slate-400 max-w-lg">Take on a steady flow of transactions and listings to assist agents, without having to find every client yourself.</p></div>
+          <div><h3 className="font-display text-xl text-slate-100 mb-1">Are you an experienced transaction coordinator?</h3><p className="text-sm text-slate-400 max-w-lg">Add paid files on top of your own clients. We bring the work, you do the coordination, and you are paid for every file that closes.</p></div>
           <Link href="/for-coordinators" className={btnGhost}>Learn about the role</Link>
         </div>
       </section>
