@@ -20,7 +20,7 @@ No new keys are needed to go live. A separate platform later would add `MANAGED_
 5. `invoice.paid` marks the invoice paid; Payments shows Paid and the invoice link.
 
 ## Why the balance matters
-A transfer uses money already in the platform's Stripe balance. Payers are invoiced at closing and pay later, so keep enough available balance for upcoming payouts (about $150 per closing file) until invoices catch up.
+A transfer uses money already in the platform's Stripe balance. Payers are invoiced at closing and pay later, so keep enough available balance for upcoming payouts (about $190 per closing transaction and $90 per closing listing) until invoices catch up.
 
 ## Before going live (needs you)
 Test-mode run with real test keys: connect a test coordinator, close a file, pay the test invoice, release a waiting payout. Then set `MANAGED_STRIPE_LIVE=1` with live keys on the relaymanaged Vercel project, only when you decide.
