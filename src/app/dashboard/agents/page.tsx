@@ -345,11 +345,11 @@ function ClientAgentsPage({ hideTitle = false, embedded = false }: { hideTitle?:
           <div>
             <h1 className="text-2xl md:text-3xl font-display font-semibold text-slate-100 mb-1">Agents</h1>
             <p className="text-slate-400">
-              {agents.length === 0 ? 'Manage your real estate agents' : `${agents.length} agent${agents.length === 1 ? '' : 's'}`}
+              {agents.length === 0 ? (isManagedBrand ? 'Agents appear here when you take their files' : 'Manage your real estate agents') : `${agents.length} agent${agents.length === 1 ? '' : 's'}`}
             </p>
           </div>
         )}
-        {!showForm && (
+        {!showForm && !isManagedBrand && (
           <button
             onClick={() => setShowForm(true)}
             data-tour="add-agent-btn"

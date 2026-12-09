@@ -52,6 +52,8 @@ function servicesColumn(value: unknown): { services?: AgentService[] } {
 
 export async function POST(request: NextRequest) {
   try {
+    // On RelayManaged agents come from the files they hand off, never from a coordinator typing them in.
+    if (process.env.NEXT_PUBLIC_BRAND === 'managed') return NextResponse.json({ error: 'Agents are added when they hand you a file.' }, { status: 403 });
     const { user } = await getUserFromRequest(request);
     await assertTrialActive(user);
     const body = await request.json();
