@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   title: { default: 'RelayManaged: transaction management, handled your way', template: '%s | RelayManaged' },
   description: 'Hand your transactions and listings to an experienced, vetted transaction coordinator, and follow every file to closing.',
   icons: { icon: '/relay-icon.png' },
+  openGraph: { type: 'website', siteName: 'RelayManaged', title: 'RelayManaged: transaction management, handled your way', description: 'Hand your transactions and listings to an experienced, vetted transaction coordinator, and follow every file to closing.', images: [{ url: '/relay-logo.png' }] },
+  twitter: { card: 'summary', title: 'RelayManaged', description: 'Vetted transaction coordinators for your files, from contract to close.' },
 };
 
 export default function ManagedSiteLayout({ children }: { children: React.ReactNode }) {

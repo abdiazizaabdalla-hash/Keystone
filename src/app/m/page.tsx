@@ -60,7 +60,7 @@ export default function Home() {
 
       <section className="max-w-6xl mx-auto px-6 pt-16 pb-16 grid lg:grid-cols-[1.05fr_1fr] gap-12 items-center">
         <div>
-          <p className={`${eyebrow} rise`}>For brokerages and agents &middot; Now onboarding in Texas</p>
+          <p className={`${eyebrow} rise`}>For brokerages and agents &middot; Now onboarding in Texas and New York</p>
           <h1 className="font-display text-4xl sm:text-6xl text-slate-100 mb-5 rise-2">Handle more transactions, <span className="text-blue-500">without adding staff.</span></h1>
           <p className="text-lg text-slate-400 mb-8 max-w-xl rise-3">Hand a file to a vetted, independent transaction coordinator who works it from contract to closing. See the quote before anyone is assigned, and follow every deadline and document in one portal.</p>
           <div className="flex flex-wrap gap-4 rise-3">
