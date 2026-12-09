@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { assertManagedOn, fail } from '@/lib/managed/http';
 import { getUserFromRequest } from '@/lib/auth';
 import { supabaseServer as db } from '@/lib/supabase';
-import { AGREEMENT_TITLE, AGREEMENT_VERSION, KEY_TERMS, SECTIONS, cleanSignedName, isCurrentSignature } from '@/lib/managed/agreement';
+import { AGREEMENT_TITLE, AGREEMENT_VERSION, KEY_TERMS, SECTIONS, cleanSignedName, cleanLicense, isCurrentSignature } from '@/lib/managed/agreement';
 import { readSignature, recordSignature } from '@/lib/managed/agreementStore';
 
 const ip = (r: NextRequest) => (r.headers.get('x-forwarded-for') || '').split(',')[0].trim() || r.headers.get('x-real-ip') || 'unknown';
@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
     assertManagedOn();
     const { user } = await getUserFromRequest(request);
     const signed = await readSignature(user.id);
-    return NextResponse.json({ title: AGREEMENT_TITLE, version: AGREEMENT_VERSION, keyTerms: KEY_TERMS, sections: SECTIONS, signed: signed ? { name: signed.name, at: signed.at, version: signed.version } : null, current: isCurrentSignature(signed) });
+    return NextResponse.json({ title: AGREEMENT_TITLE, version: AGREEMENT_VERSION, keyTerms: KEY_TERMS, sections: SECTIONS, signed: signed ? { name: signed.name, at: signed.at, version: signed.version, license: signed.license ?? null } : null, current: isCurrentSignature(signed) });
   } catch (e) { return fail(e, 'agreement'); }
 }
 export async function POST(request: NextRequest) {
@@ -26,7 +26,9 @@ export async function POST(request: NextRequest) {
     if (b.agree !== true) return NextResponse.json({ error: 'Tick the box to accept.' }, { status: 422 });
     const name = cleanSignedName(b.name);
     if (!name) return NextResponse.json({ error: 'Type your full name (first and last).' }, { status: 422 });
-    const s = await recordSignature(user.id, user.email, name, ip(request));
+    const license = cleanLicense(b.license);
+    if (!license) return NextResponse.json({ error: 'Enter your licence state, licence number and sponsoring broker. This agreement is for licensed professionals only.' }, { status: 422 });
+    const s = await recordSignature(user.id, user.email, name, ip(request), license);
     return NextResponse.json({ ok: true, signed: { name: s.name, at: s.at, version: s.version } });
   } catch (e) { return fail(e, 'agreement sign'); }
 }
