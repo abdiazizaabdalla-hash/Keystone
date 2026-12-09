@@ -1,14 +1,30 @@
 'use client';
+import { useEffect, useState } from 'react';
 import { OFFER_HOURS } from '@/lib/managed/types';
+import { authFetch } from '@/lib/authClient';
+import { setupSteps, type Prof } from '@/lib/managed/setupSteps';
+import ProfileSetupModal from './ProfileSetupModal';
 import { cardCls } from './shared';
 
 // The top of a new coordinator's home while they have no files yet: a thank-you, where they stand, and what happens next.
 export default function CoordinatorWelcome({ name, available, capacity, onTour }: { name: string | null; available: boolean; capacity: number; onTour?: () => void }) {
   const first = (name || '').trim().split(/\s+/)[0];
+  const [p, setP] = useState<Prof | null>(null);
+  const [open, setOpen] = useState(false);
+  // The profile step ticks itself: re-read the profile when a photo or profile is saved, and when the person comes back to this tab.
+  useEffect(() => {
+    let live = true;
+    const load = () => { authFetch('/api/managed/profile').then((r) => r.json()).then((d) => { if (live && !d.error) setP(d); }).catch(() => {}); };
+    load();
+    window.addEventListener('managed-avatar-changed', load);
+    window.addEventListener('focus', load);
+    return () => { live = false; window.removeEventListener('managed-avatar-changed', load); window.removeEventListener('focus', load); };
+  }, []);
+  const profileDone = p ? setupSteps('coordinator', p, { hasFiles: false, approved: true }).slice(0, 2).every((s) => s.done) : false;
   const steps = [
-    { title: 'Approved', note: 'You are in the network', done: true },
-    { title: 'Set up your profile', note: 'Name, photo and short bio', done: false, soft: true },
-    { title: 'Receiving files', note: available ? `Up to ${capacity} a month` : 'Switch on when you are ready', done: available },
+    { title: 'Approved', note: 'You are in the network', done: true, action: false },
+    { title: 'Set up your profile', note: profileDone ? 'Photo, name and bio added' : 'Name, photo and short bio', done: profileDone, action: true },
+    { title: 'Receiving files', note: available ? `Up to ${capacity} a month` : 'Switch on when you are ready', done: available, action: false },
   ];
   return (
     <section aria-label="Welcome" className={`${cardCls} !p-6 sm:!p-7 border-l-4 !border-l-[#2563eb]`}>
@@ -23,7 +39,12 @@ export default function CoordinatorWelcome({ name, available, capacity, onTour }
         {steps.map((s, i) => (
           <li key={s.title} className="flex items-start gap-3 rounded-xl bg-[#eef2f8] px-3 py-2.5">
             <span aria-hidden className={`mt-0.5 w-6 h-6 shrink-0 rounded-full grid place-items-center text-xs font-bold ${s.done ? 'bg-emerald-600 text-white' : 'border border-[#94a3b8] text-slate-500'}`}>{s.done ? '✓' : i + 1}</span>
-            <span><span className="block text-sm font-semibold text-slate-100">{s.title}</span><span className="block text-xs text-slate-400">{s.note}</span></span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-slate-100">{s.title}</span>
+              <span className="block text-xs text-slate-400">{s.note}</span>
+              {s.action && !s.done && <button type="button" onClick={() => setOpen(true)} className="mt-2 rounded-lg bg-blue-500 hover:bg-blue-400 px-3 py-1.5 text-xs font-semibold text-white transition">Set up profile</button>}
+              {s.action && s.done && <button type="button" onClick={() => setOpen(true)} className="mt-1 text-xs text-[#2563eb] hover:underline">Edit</button>}
+            </span>
           </li>
         ))}
       </ol>
@@ -31,6 +52,7 @@ export default function CoordinatorWelcome({ name, available, capacity, onTour }
         {onTour && <button type="button" onClick={onTour} className="rounded-lg border border-[#2563eb] px-3 py-2 text-sm font-semibold text-[#2563eb] hover:bg-blue-50">Take the tour</button>}
         <p className="text-xs text-slate-400">No files yet. The first one will appear on this page as soon as it is offered to you.</p>
       </div>
+      {open && <ProfileSetupModal onClose={() => setOpen(false)} />}
     </section>
   );
 }

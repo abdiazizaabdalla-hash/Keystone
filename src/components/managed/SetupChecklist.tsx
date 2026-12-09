@@ -5,6 +5,7 @@ import { authFetch } from '@/lib/authClient';
 import { btnCls, cardCls, post } from './shared';
 import { setupSteps, type Prof } from '@/lib/managed/setupSteps';
 import AgreementModal from './AgreementModal';
+import ProfileSetupModal from './ProfileSetupModal';
 
 export default function SetupChecklist({ kind, hasFiles, approved }: { kind: 'agent' | 'coordinator'; hasFiles: boolean; approved: boolean }) {
   const [p, setP] = useState<Prof | null>(null);
@@ -12,6 +13,7 @@ export default function SetupChecklist({ kind, hasFiles, approved }: { kind: 'ag
   const [welcome] = useState(() => { try { return new URLSearchParams(window.location.search).get('welcome') === '1'; } catch { return false; } });
   const [busy, setBusy] = useState(false);
   const [signing, setSigning] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(`mg-setup-${kind}`) === '1'; } catch { return false; } });
   useEffect(() => {
     let live = true;
@@ -52,6 +54,11 @@ export default function SetupChecklist({ kind, hasFiles, approved }: { kind: 'ag
                 <span><span className="block text-sm font-medium text-slate-100">{s.title}</span><span className="block text-xs text-slate-400">{s.hint}</span></span>
                 <button type="button" disabled={busy} onClick={takeFiles} className={btnCls}>{busy ? 'Saving…' : 'Start receiving files'}</button>
               </div>
+            ) : kind === 'coordinator' && (s.id === 'profile' || s.id === 'photo') && !s.done ? (
+              <div className="flex items-start justify-between gap-3 rounded-lg px-2 py-1.5">
+                <span className="flex items-start gap-3"><span aria-hidden className="mt-0.5 w-5 h-5 shrink-0 rounded-full border border-[#94a3b8] text-transparent grid place-items-center text-[11px] font-bold">✓</span><span><span className="block text-sm font-medium text-slate-100">{s.title}</span><span className="block text-xs text-slate-400">{s.hint}</span></span></span>
+                <button type="button" onClick={() => setProfileOpen(true)} className={btnCls}>Set up</button>
+              </div>
             ) : (
             <Link href={s.href} className="flex items-start gap-3 rounded-lg px-2 py-1.5 hover:bg-[#eef2f8]">
               <span aria-hidden className={`mt-0.5 w-5 h-5 shrink-0 rounded-full border grid place-items-center text-[11px] font-bold ${s.done ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-[#94a3b8] text-transparent'}`}>✓</span>
@@ -61,6 +68,7 @@ export default function SetupChecklist({ kind, hasFiles, approved }: { kind: 'ag
           </li>
         ))}
       </ol>
+      {profileOpen && <ProfileSetupModal onClose={() => setProfileOpen(false)} />}
       {signing && <AgreementModal onClose={() => setSigning(false)} onSigned={() => { setSigning(false); takeFiles(); }} />}
     </section>
   );
