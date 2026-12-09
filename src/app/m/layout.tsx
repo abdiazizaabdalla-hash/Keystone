@@ -6,9 +6,9 @@ import { notFound } from 'next/navigation';
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://relaymanaged.com'),
   title: { default: 'RelayManaged: transaction management, handled your way', template: '%s | RelayManaged' },
-  description: 'Hand your transactions and listings to an experienced, vetted transaction coordinator, and follow every file to closing.',
+  description: 'RelayManaged connects brokerages and agents with experienced, independent transaction coordinators, from contract to closing.',
   icons: { icon: '/relay-icon.png' },
-  openGraph: { type: 'website', siteName: 'RelayManaged', title: 'RelayManaged: transaction management, handled your way', description: 'Hand your transactions and listings to an experienced, vetted transaction coordinator, and follow every file to closing.', images: [{ url: '/relay-logo.png' }] },
+  openGraph: { type: 'website', siteName: 'RelayManaged', title: 'RelayManaged: transaction management, handled your way', description: 'RelayManaged connects brokerages and agents with experienced, independent transaction coordinators, from contract to closing.', images: [{ url: '/relay-logo.png' }] },
   twitter: { card: 'summary', title: 'RelayManaged', description: 'Vetted transaction coordinators for your files, from contract to close.' },
 };
 

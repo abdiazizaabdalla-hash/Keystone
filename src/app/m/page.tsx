@@ -61,13 +61,14 @@ export default function Home() {
       <section className="max-w-6xl mx-auto px-6 pt-16 pb-16 grid lg:grid-cols-[1.05fr_1fr] gap-12 items-center">
         <div>
           <p className={`${eyebrow} rise`}>For brokerages and agents</p>
-          <h1 className="font-display text-4xl sm:text-6xl text-slate-100 mb-5 rise-2">Handle more transactions, <span className="text-blue-500">without adding staff.</span></h1>
-          <p className="text-lg text-slate-400 mb-8 max-w-xl rise-3">Hand a file to a vetted, independent transaction coordinator who works it from contract to closing. See the quote before anyone is assigned, and follow every deadline and document in one portal.</p>
+          <h1 className="font-display text-4xl sm:text-6xl text-slate-100 mb-5 rise-2">Every file, <span className="text-blue-500">expertly coordinated.</span></h1>
+          <p className="text-lg text-slate-400 mb-8 max-w-xl rise-3">Hand a transaction or listing to an experienced, independent transaction coordinator who works it from contract to closing. Follow every deadline and document in one portal.</p>
           <div className="flex flex-wrap gap-4 rise-3">
             <Link href="/contact?role=brokerage" className={btnPrimary}>Book a Consultation</Link>
             <a href="#options" className={btnGhost}>Compare your options</a>
           </div>
-          <p className="text-sm text-slate-500 mt-5">Start with a conversation. We quote per file or by volume, and you see the price before a coordinator is assigned.</p>
+          <p className="text-sm text-slate-500 mt-5">Start with a conversation about your files. We will match you with the right coordinator.</p>
+          <p className="text-sm text-slate-500 mt-2">Are you a coordinator? <Link href="/for-coordinators" className="text-blue-500 font-semibold underline">Join the network</Link>.</p>
         </div>
         <HandoffVisual />
       </section>
