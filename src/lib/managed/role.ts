@@ -12,9 +12,12 @@ import { decideRole, type ManagedRole } from './roleRules';
 
 type U = Parameters<typeof getEntitlements>[0] & { id: string };
 
-export async function loadManagedRole(user: U): Promise<{ role: ManagedRole; coordinatorStatus: string | null; relayPlan: string | null; isBrokerOwner: boolean }> {
+export async function loadManagedRole(user: U): Promise<{ role: ManagedRole; coordinatorStatus: string | null; relayPlan: string | null; relayLink: { email: string; plan: string | null; at: string } | null; isBrokerOwner: boolean }> {
   const ent = getEntitlements(user);
-  const plan = getUserPlan(user) ?? null;
+  const linked = (user as { app_metadata?: Record<string, unknown> }).app_metadata?.relay_link as { email?: string; plan?: string | null; at?: string } | undefined;
+  const relayLink = linked?.email ? { email: linked.email, plan: linked.plan ?? null, at: linked.at || '' } : null;
+  // The plan comes from the person's own account, or from the Relay account they linked (relaytc.com is a separate site with its own accounts).
+  const plan = getUserPlan(user) ?? relayLink?.plan ?? null;
   const [{ data: coord }, { data: link }, { data: req }] = await Promise.all([
     db.from('managed_coordinators').select('status').eq('user_id', user.id).maybeSingle(),
     db.from('brokerage_links').select('id').eq('owner_user_id', user.id).limit(1),
@@ -23,7 +26,7 @@ export async function loadManagedRole(user: U): Promise<{ role: ManagedRole; coo
   // A brokerage that signed up on RelayManaged is tagged server-side (app_metadata), so it cannot be self-assigned.
   const isBrokerOwner = Boolean(link?.length) || plan === 'brokerage' || (user as { app_metadata?: Record<string, unknown> }).app_metadata?.managed_account === 'brokerage';
   const role = decideRole({ isAdmin: ent.isAdmin, hasCoordinatorRow: Boolean(coord), isWorkspaceAgent: ent.kind === 'agent_workspace', isBrokerOwner, hasRequests: Boolean(req?.length) });
-  return { role, coordinatorStatus: (coord?.status as string | undefined) ?? null, relayPlan: plan, isBrokerOwner };
+  return { role, coordinatorStatus: (coord?.status as string | undefined) ?? null, relayPlan: plan, relayLink, isBrokerOwner };
 }
 
 /** What you want to know about an applicant who already uses Relay: how long, what plan, how many deals. */
