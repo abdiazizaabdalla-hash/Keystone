@@ -1,3 +1,4 @@
+import { queueRelaySync } from '@/lib/managed/relaySync';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase';
 import { getUserFromRequest, AuthError } from '@/lib/auth';
@@ -111,6 +112,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { data, error } = await supabaseServer.from('transaction_key_dates').insert(rows).select('*');
     if (error) throw error;
     queueCalendarSync(transactionId);
+    queueRelaySync(transactionId);
     return NextResponse.json(data, { status: 201 });
   } catch (error) {
     if (error instanceof AuthError) {

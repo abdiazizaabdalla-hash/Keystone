@@ -1,3 +1,4 @@
+import { queueRelaySync } from '@/lib/managed/relaySync';
 import { notifyDealClosed } from '@/lib/dealClosed';
 import { announceDealClosed } from '@/lib/dealClosedAnnounce';
 import { NextRequest, NextResponse } from 'next/server';
@@ -195,6 +196,7 @@ export async function PATCH(request: NextRequest) {
     // Status or date changes can add, move, or remove calendar events
     // (no-op if nobody on the deal has connected a calendar).
     queueCalendarSync(transactionId);
+    queueRelaySync(transactionId);
 
     return NextResponse.json({ ...transaction, tasks: responseTasks ?? undefined });
   } catch (error) {

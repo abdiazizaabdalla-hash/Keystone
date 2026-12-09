@@ -53,3 +53,45 @@ export async function postSigned(url: string, payload: Record<string, unknown>, 
 }
 
 export interface RelayLink { relayUserId: string; email: string; plan: string | null; at: string }
+
+// ---------- plan and file snapshot (shared by both sites) ----------
+/** A Relay plan that includes running your own deals. Free, trial, expired and cancelled accounts do not. */
+export function relayPlanIsPaid(plan: string | null | undefined): boolean {
+  const p = (plan || '').trim().toLowerCase();
+  return p !== '' && !['free', 'none', 'trial', 'expired', 'canceled', 'cancelled'].includes(p);
+}
+
+export interface SnapshotTask { name: string; completed: boolean; sortOrder: number; dueDate: string | null }
+export interface FileSnapshot {
+  managedUserId: string; relayUserId: string; number: string; kind: 'transaction' | 'listing';
+  address: string; status: string; acceptanceDate: string | null; closingDate: string | null; purchasePrice: number | null;
+  agent: { name: string; email: string; phone: string; brokerage: string };
+  tasks: SnapshotTask[];
+}
+
+const text = (v: unknown, max: number) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
+const isoDate = (v: unknown): string | null => { const s = String(v ?? '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null; };
+
+/** Checks and trims a snapshot that arrived over the wire. Returns null when it is not usable. */
+export function cleanSnapshot(raw: unknown): FileSnapshot | null {
+  const b = (raw && typeof raw === 'object' ? raw : null) as Record<string, unknown> | null;
+  if (!b) return null;
+  const managedUserId = text(b.managedUserId, 80), relayUserId = text(b.relayUserId, 80), number = text(b.number, 40);
+  if (!managedUserId || !relayUserId || !number) return null;
+  const a = (b.agent && typeof b.agent === 'object' ? b.agent : {}) as Record<string, unknown>;
+  const name = text(a.name, 160) || text(a.email, 160);
+  if (!name) return null;
+  const price = Number(b.purchasePrice);
+  const tasks = (Array.isArray(b.tasks) ? b.tasks : []).slice(0, 60).map((t, i): SnapshotTask | null => {
+    const o = (t && typeof t === 'object' ? t : {}) as Record<string, unknown>;
+    const n = text(o.name, 200);
+    return n ? { name: n, completed: o.completed === true, sortOrder: Number.isFinite(Number(o.sortOrder)) ? Number(o.sortOrder) : i, dueDate: isoDate(o.dueDate) } : null;
+  }).filter((t): t is SnapshotTask => t !== null);
+  return {
+    managedUserId, relayUserId, number, kind: b.kind === 'listing' ? 'listing' : 'transaction',
+    address: text(b.address, 300), status: text(b.status, 120) || 'Contract Pending',
+    acceptanceDate: isoDate(b.acceptanceDate), closingDate: isoDate(b.closingDate), purchasePrice: Number.isFinite(price) && price > 0 ? price : null,
+    agent: { name, email: text(a.email, 200).toLowerCase(), phone: text(a.phone, 40), brokerage: text(a.brokerage, 160) },
+    tasks,
+  };
+}

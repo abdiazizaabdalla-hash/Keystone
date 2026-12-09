@@ -1,3 +1,4 @@
+import { queueRelaySyncForRequest } from '@/lib/managed/relaySync';
 import { parseStates } from './states';
 import { supabaseServer as db } from '../supabase';
 import { AuthError } from '../auth';
@@ -229,6 +230,7 @@ export async function attachCoordinator(requestId: string, tc: Person) {
   } else if (owner.user) {
     await ensureAgentProfile(tc, owner.user);
   }
+  queueRelaySyncForRequest(requestId);
 }
 
 /** Before the file exists, the coordinator still gets the agent on their Agents list so direct messages work from the start. Never duplicates. */

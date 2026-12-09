@@ -1,3 +1,4 @@
+import { queueRelaySync } from '@/lib/managed/relaySync';
 import { NextRequest, NextResponse } from 'next/server';
 import { isDealLocked, LOCKED_MESSAGE, writeAutoStatus } from '@/lib/closedLock';
 import { supabaseServer } from '@/lib/supabase';
@@ -182,6 +183,7 @@ export async function PATCH(request: NextRequest) {
     // A toggled task changes whether it should still have a calendar event.
     // Best-effort and after the response (no-op if nobody connected a calendar).
     queueCalendarSync(task.transaction_id as string);
+    queueRelaySync(task.transaction_id as string);
 
     // Return the up-to-date task list too, so the frontend can update its
     // local state directly instead of re-fetching everything after a toggle.

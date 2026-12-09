@@ -3,7 +3,8 @@ import { assertManagedOn, fail } from '@/lib/managed/http';
 import { getUserFromRequest, AuthError } from '@/lib/auth';
 import { supabaseServer as db } from '@/lib/supabase';
 import { checkRateLimit } from '@/lib/rateLimit';
-import { linkSecret, postSigned, relaySiteUrl, type RelayLink } from '@/lib/managed/relayLink';
+import { syncAllForCoordinator } from '@/lib/managed/relaySync';
+import { relayPlanIsPaid, linkSecret, postSigned, relaySiteUrl, type RelayLink } from '@/lib/managed/relayLink';
 
 // RelayManaged: re-reads the linked Relay account's plan (for example after they subscribe), asking relaytc.com directly.
 export async function POST(request: NextRequest) {
@@ -18,6 +19,8 @@ export async function POST(request: NextRequest) {
     const plan = typeof r.data.plan === 'string' && r.data.plan ? r.data.plan : null;
     const updated: RelayLink = { ...link, plan };
     await db.auth.admin.updateUserById(user.id, { app_metadata: { ...(user.app_metadata || {}), relay_link: updated } });
-    return NextResponse.json({ ok: true, plan, email: link.email });
+    // Once the account is paid, bring the coordinator's current managed files across so Relay is populated straight away.
+    const synced = relayPlanIsPaid(plan) ? await syncAllForCoordinator(user.id).catch(() => null) : null;
+    return NextResponse.json({ ok: true, plan, email: link.email, sent: synced?.sent ?? 0 });
   } catch (e) { return fail(e, 'relay link refresh'); }
 }
