@@ -108,7 +108,7 @@ export default function LeadForm({ kind, defaultRole }: { kind: LeadKind; defaul
     return (
       <div className="rounded-2xl border border-blue-500/30 bg-blue-500/10 p-8 text-center" role="status">
         <h3 className="font-display text-xl font-semibold text-slate-100 mb-2">{kind === 'coordinator' ? 'Application received' : 'Request received'}</h3>
-        <p className="text-slate-300 text-sm max-w-md mx-auto">{kind === 'coordinator' ? 'Thanks for applying. We review every application and will be in touch if there is a fit.' : 'Thanks. We will reach out to set up a consultation.'}</p>
+        <p className="text-slate-300 text-sm max-w-md mx-auto">{kind === 'coordinator' ? 'Thanks for applying. We review every application and will be in touch soon.' : 'Thanks. We will reach out to set up a consultation.'}</p>
       </div>
     );
   }
