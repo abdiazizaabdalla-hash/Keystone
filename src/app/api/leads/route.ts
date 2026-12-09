@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase';
 import { checkRateLimit } from '@/lib/rateLimit';
-import { notifyNewLead } from '@/lib/leadNotification';
+import { notifyNewLead, confirmLeadToApplicant } from '@/lib/leadNotification';
 import { formatPhoneNumber } from '@/lib/formatPhone';
 import { validate, type LeadKind } from '@/lib/managed-site/leads';
 
@@ -31,6 +31,7 @@ export async function POST(request: NextRequest) {
     const { error } = await supabaseServer.from('managed_leads').insert({ kind, name: String(data.name).trim().slice(0, 200), email, phone: clean.phone || null, role: typeof data.role === 'string' ? data.role.slice(0, 40) : null, data: clean });
     if (error) throw error;
     await notifyNewLead({ kind, name: String(data.name).trim().slice(0, 200), email, fields: clean });
+    await confirmLeadToApplicant({ kind, name: String(data.name).trim().slice(0, 200), email });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('Lead form failed:', error);
