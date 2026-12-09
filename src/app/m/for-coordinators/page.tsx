@@ -7,7 +7,7 @@ import { OpportunityFlow, RoleLifecycle, MonthLoad, Boundaries } from '@/compone
 export const metadata: Metadata = { title: 'Coordinators', description: 'What it is like to coordinate transactions and listings for agents through RelayManaged, and how work reaches you.' };
 
 const PERKS = [
-  [Icons.hand, 'Work comes to you', 'Transactions and listings from brokerages and agents are offered to you, so you spend less time finding clients.'],
+  [Icons.hand, 'Work comes to you', 'Transactions and listings from brokerages and agents are offered to you, so you spend less time finding clients. We are working to bring many transactions and listings each month.'],
   [Icons.team, 'You stay independent', 'Choose your availability and accept or decline each offer. Keep your own clients alongside.'],
   [Icons.work, 'One place to work', 'Checklists, documents, deadlines and messages live on the file in Relay.'],
   [Icons.tag, 'Clear pay, on closing', 'Each offer shows your payout before you accept. You are paid when the file closes, automatically, with no invoices to chase.'],
