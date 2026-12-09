@@ -23,7 +23,7 @@ const FAQ = [
   ['Who are the coordinators?', 'Experienced independent transaction coordinators who apply to the network and are vetted by us. They work your files in the RelayManaged portal.'],
   ['What does it cost?', 'We quote per transaction, or by brokerage volume, after a consultation. You see the price before a file is assigned.'],
   ['Can you guarantee a coordinator for every file?', 'Availability depends on location, deal type and demand. We match to available, qualified coordinators and tell you right away if we cannot.'],
-  ['How do you vet coordinators?', 'Each coordinator applies, and we review their experience, states served and business before they join. We start with Texas, and we only offer a file to a coordinator who handles that state and deal type.'],
+  ['How do you vet coordinators?', 'Each coordinator applies, and we review their experience, states served and business before they join. We only offer a file to a coordinator who handles that state and deal type.'],
   ['Can we use both options?', 'Yes. A brokerage can have some agents manage their own files in Relay and hand others to a coordinator, file by file.'],
   ['Does this replace our compliance responsibilities?', 'No. Your brokerage keeps its compliance responsibilities. RelayManaged gives you visibility to support them.'],
 ];
@@ -60,7 +60,7 @@ export default function Home() {
 
       <section className="max-w-6xl mx-auto px-6 pt-16 pb-16 grid lg:grid-cols-[1.05fr_1fr] gap-12 items-center">
         <div>
-          <p className={`${eyebrow} rise`}>For brokerages and agents &middot; Now onboarding in Texas and New York</p>
+          <p className={`${eyebrow} rise`}>For brokerages and agents</p>
           <h1 className="font-display text-4xl sm:text-6xl text-slate-100 mb-5 rise-2">Handle more transactions, <span className="text-blue-500">without adding staff.</span></h1>
           <p className="text-lg text-slate-400 mb-8 max-w-xl rise-3">Hand a file to a vetted, independent transaction coordinator who works it from contract to closing. See the quote before anyone is assigned, and follow every deadline and document in one portal.</p>
           <div className="flex flex-wrap gap-4 rise-3">
@@ -112,7 +112,7 @@ export default function Home() {
             <div className="flex items-center gap-4 mb-5"><span className="w-14 h-14 rounded-full bg-blue-500/15 text-blue-300 text-lg font-semibold flex items-center justify-center">TO</span><div><p className="font-display text-lg text-slate-100">You&rsquo;ve been matched with T. Okafor</p><p className="text-sm text-slate-400">Independent transaction coordinator</p></div></div>
             <dl className="grid grid-cols-2 gap-4 text-sm border-t border-slate-700 pt-5">
               <div><dt className="text-xs text-slate-500">Specializes in</dt><dd className="text-slate-100">Resale, New build</dd></div>
-              <div><dt className="text-xs text-slate-500">States</dt><dd className="text-slate-100">TX, OK</dd></div>
+              <div><dt className="text-xs text-slate-500">States</dt><dd className="text-slate-100">OH, PA</dd></div>
               <div><dt className="text-xs text-slate-500">File</dt><dd className="text-slate-100">412 Maple Ave</dd></div>
               <div><dt className="text-xs text-slate-500">Quote</dt><dd className="text-slate-100">Confirmed before start</dd></div>
             </dl>

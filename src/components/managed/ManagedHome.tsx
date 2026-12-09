@@ -27,7 +27,7 @@ function HandOffPicker({ onDone }: { onDone: (m: string) => void }) {
   const [pick, setPick] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [f, setF] = useState({ city: '', state: 'TX', dealType: 'Resale', keyDate: '' });
+  const [f, setF] = useState({ city: '', state: 'NY', dealType: 'Resale', keyDate: '' });
   useEffect(() => {
     if (!open) return;
     const t = setTimeout(async () => {
@@ -319,7 +319,7 @@ export default function ManagedHome() {
 
   const applyForm = (
     <form className={`${cardCls} grid sm:grid-cols-2 gap-3`} onSubmit={(e) => { e.preventDefault(); run(() => post('/api/managed/apply', { ...a, capacity: Number(a.capacity), years: Number(a.years) }), 'Application received. We will review it and place you on the waitlist.'); }}>
-                <label className="text-xs text-slate-400">States you serve<input required className={inputCls} placeholder="TX, OK, or ALL for every state" value={a.states} onChange={(e) => setA({ ...a, states: e.target.value })} /></label>
+                <label className="text-xs text-slate-400">States you serve<input required className={inputCls} placeholder="NY, PA, or ALL for every state" value={a.states} onChange={(e) => setA({ ...a, states: e.target.value })} /></label>
                 <label className="text-xs text-slate-400">Years of experience<input required type="number" min={0} className={inputCls} value={a.years} onChange={(e) => setA({ ...a, years: e.target.value })} /></label>
                 <label className="text-xs text-slate-400">Business website<input required type="url" className={inputCls} placeholder="https://yourbusiness.com" value={a.website} onChange={(e) => setA({ ...a, website: e.target.value })} /></label>
                 <label className="text-xs text-slate-400">Files per month you can take<input required type="number" min={1} max={30} className={inputCls} value={a.capacity} onChange={(e) => setA({ ...a, capacity: e.target.value })} /></label>

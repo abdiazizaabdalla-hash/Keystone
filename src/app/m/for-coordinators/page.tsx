@@ -20,7 +20,7 @@ export default function Coordinators() {
         <Link href="/careers" className={btnPrimary}>Apply as a coordinator</Link>
         <Link href="/coordinator-terms" className={btnGhost}>See exactly how pay works</Link>
       </Hero>
-      <p className="text-center text-xs text-slate-500 -mt-6 mb-10 px-6">Now onboarding Texas coordinators. Volume depends on demand, location and your availability. It is not guaranteed.</p>
+      <p className="text-center text-xs text-slate-500 -mt-6 mb-10 px-6">Volume depends on demand, location and your availability. It is not guaranteed.</p>
 
       <section className="max-w-6xl mx-auto px-6 pb-16"><CoordinatorMockup /></section>
 

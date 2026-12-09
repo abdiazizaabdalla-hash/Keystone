@@ -60,7 +60,7 @@ export function BrokerageMockup() {
 
 export function CoordinatorMockup() {
   const assigned = [['412 Maple Ave', 'Inspection response due Dec 9', 'In progress'], ['15 Willow Ct', 'Closing Dec 14', 'Closing soon'], ['77 Birch Way', 'Title ordered', 'Assigned']];
-  const open = [['Austin, TX · Buyer-side · Resale', 'Closes in ~30 days'], ['Round Rock, TX · Listing · New build', 'Closes in ~45 days']];
+  const open = [['Columbus, OH · Buyer-side · Resale', 'Closes in ~30 days'], ['Dayton, OH · Listing · New build', 'Closes in ~45 days']];
   return (
     <div className={frame}>
       <Chrome title="Coordinator dashboard" />
@@ -107,13 +107,13 @@ export function HandoffVisual() {
         <div className="p-5 space-y-4">
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
             <p className="text-[11px] text-slate-500 mb-1">New file · J. Rivera</p>
-            <p className="text-slate-100 font-medium">412 Maple Ave, Austin TX</p>
+            <p className="text-slate-100 font-medium">412 Maple Ave, Columbus OH</p>
             <p className="text-xs text-slate-400 mt-1">Buyer-side · Resale · Closes Jan 16</p>
           </div>
           <div className="flex items-center gap-3 text-xs text-slate-500"><span className="flex-1 h-px bg-slate-800" />Matched on state, deal type and availability<span className="flex-1 h-px bg-slate-800" /></div>
           <div className="rounded-xl border border-blue-500/40 bg-blue-500/10 p-4 flex items-center gap-3">
             <span className={AVATAR}>TO</span>
-            <div className="flex-1 min-w-0"><p className="text-sm text-slate-100">You’ve been matched with T. Okafor</p><p className="text-xs text-slate-400">Independent TC · TX, OK · Resale, New build</p></div>
+            <div className="flex-1 min-w-0"><p className="text-sm text-slate-100">You’ve been matched with T. Okafor</p><p className="text-xs text-slate-400">Independent TC · OH, PA · Resale, New build</p></div>
             <Pill s="Assigned" />
           </div>
           <div className="grid grid-cols-4 gap-2">
@@ -128,8 +128,8 @@ export function HandoffVisual() {
 /** "Your bench": coordinators who are vetted and ready. Sample profiles. */
 export function BenchVisual() {
   const tcs = [
-    ['TO', 'T. Okafor', 'TX, OK', 'Resale · New build', 'Available'],
-    ['DA', 'D. Alvarez', 'TX, NM', 'Resale · Listings', 'Available'],
+    ['TO', 'T. Okafor', 'OH, PA', 'Resale · New build', 'Available'],
+    ['DA', 'D. Alvarez', 'OH, IN', 'Resale · Listings', 'Available'],
     ['KB', 'K. Bennett', 'FL, GA', 'Resale · Commercial', 'Limited'],
   ];
   return (

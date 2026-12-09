@@ -19,7 +19,7 @@ export function OpportunityFlow() {
       <div className={`${box} p-5`}>
         <p className="text-xs text-slate-500 mb-3">3. Your open offers</p>
         <ul className="space-y-2.5">
-          {[['Transaction', 'Austin, TX · Buyer-side · Resale', 'Closes in ~30 days'], ['Listing', 'Round Rock, TX · Listing prep', 'Goes live in ~10 days'], ['Transaction', 'Cedar Park, TX · Seller-side · New build', 'Closes in ~45 days']].map(([k, a, d]) => (
+          {[['Transaction', 'Columbus, OH · Buyer-side · Resale', 'Closes in ~30 days'], ['Listing', 'Dayton, OH · Listing prep', 'Goes live in ~10 days'], ['Transaction', 'Toledo, OH · Seller-side · New build', 'Closes in ~45 days']].map(([k, a, d]) => (
             <li key={a} className="rounded-xl border border-slate-700 p-3 flex items-center justify-between gap-3">
               <div><div className="flex items-center gap-2 mb-1">{tag(k)}</div><p className="text-xs text-slate-100">{a}</p><p className="text-[11px] text-slate-500">{d}</p></div>
               <div className="flex gap-1.5"><span className="text-[11px] px-2.5 py-1 rounded-full bg-blue-500 text-white">Accept</span><span className="text-[11px] px-2.5 py-1 rounded-full border border-slate-600 text-slate-300">Decline</span></div>

@@ -25,7 +25,7 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
   const [hadAny, setHadAny] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(() => { try { return new URLSearchParams(window.location.search).get('review') === '1'; } catch { return false; } });
   const triedAuto = useRef(false);
-  const [f, setF] = useState(() => { const cs = cityStateFrom(address); return { city: cs.city, state: cs.state || 'TX', dealType: 'Resale', side: '', keyDate: defaultKeyDate || '' }; });
+  const [f, setF] = useState(() => { const cs = cityStateFrom(address); return { city: cs.city, state: cs.state || 'NY', dealType: 'Resale', side: '', keyDate: defaultKeyDate || '' }; });
 
   const load = useCallback(async () => {
     try {
