@@ -36,6 +36,7 @@ import AutomationTab from '@/components/AutomationTab';
 import AutomationBanners, { useAutomationAlerts } from '@/components/AutomationAlerts';
 import ListingFeeInvoiceCard from '@/components/ListingFeeInvoiceCard';
 import ManagedFileCard from '@/components/managed/ManagedFileCard';
+import HandOffToManaged from '@/components/managed/HandOffToManaged';
 import ListingSignModal, { type ListingSigningRequest } from '@/components/ListingSignModal';
 import { computeReadiness } from '@/lib/listingReadiness';
 import { useWorkspaceAgent } from '@/lib/useWorkspaceAgent';
@@ -1201,6 +1202,7 @@ export default function ListingDetail({ id, ownerView = false }: { id: string; o
       {!automationHidden && <AutomationBanners alerts={autoAlerts.alerts} scope={{ listingId: id }} onChanged={() => void autoAlerts.reload()} onOpenTracker={() => selectTab('automation')} />}
 
       {/* Tabs: one focused section at a time. Panels stay mounted (just hidden) so nothing is lost on switch. */}
+      {!ownerView && <HandOffToManaged kind="listing" fileId={id} />}
       <div className="mb-6"><ManagedFileCard kind="listing" fileId={id} canHandOff={(isWorkspaceAgent && !ownerView) || Boolean(ownerView)} defaultKeyDate={listing.planned_list_date ?? null} address={listing.property_address ?? null} /></div>
       <div role="tablist" aria-label="Listing sections" className="flex gap-1 overflow-x-auto mb-8 p-1 bg-white/5 border border-white/10 rounded-2xl">
         {tabs.map((t) => (

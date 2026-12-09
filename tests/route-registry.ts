@@ -12,6 +12,9 @@ export interface RouteEntry {
 }
 
 export const ROUTES: Record<string, RouteEntry> = {
+  '/api/managed/link/start': { kind: 'session', methods: ['POST'], why: 'relaytc.com only: signs a hand-off link for a file the caller owns (checked on tc_user_id); 404 on RelayManaged or when no link secret is set.', collaboratorWrites: 'The file must have tc_user_id equal to the caller, so a free agent portal login (who owns no files) gets 404; it only signs a link and writes nothing.' },
+  '/api/managed/link/verify': { kind: 'public', methods: ['POST'], why: 'RelayManaged only: checks the signature and expiry of a hand-off link and echoes its contents; rate limited by IP; reads no database.' },
+  '/api/managed/link/claim': { kind: 'session', methods: ['POST'], why: 'RelayManaged only: the signed-in agent whose email matches the link creates the hand-off; same checks as /api/managed/handoff; repeat clicks return the existing request.', collaboratorWrites: 'requireWorkspaceOwner refuses a free agent portal login (403).' },
   '/api/integrations/api-keys': { kind: 'session', methods: ['GET', 'POST'], why: 'A Pro or Team owner manages their own keys; every query is keyed on the caller id; the key is shown once and only a hash is stored.', collaboratorWrites: 'Refuses free agent portal logins (requireSlackOwner calls assertNotCollaborator).' },
   '/api/integrations/api-keys/[id]': { kind: 'session', methods: ['DELETE'], why: 'Revokes one of the caller\'s own keys; matched on owner_user_id.', collaboratorWrites: 'Refuses free agent portal logins (requireSlackOwner calls assertNotCollaborator).' },
   '/api/integrations/webhooks': { kind: 'session', methods: ['GET', 'POST'], why: 'A Pro or Team owner manages their own webhook endpoints; https only, never internal addresses; secret shown once.', collaboratorWrites: 'Refuses free agent portal logins (requireSlackOwner calls assertNotCollaborator).' },

@@ -16,6 +16,7 @@ import DealStateDocs from '@/components/DealStateDocs';
 import LibraryPicker from '@/components/LibraryPicker';
 import DealInvoicesCard from '@/components/DealInvoicesCard';
 import ManagedFileCard from '@/components/managed/ManagedFileCard';
+import HandOffToManaged from '@/components/managed/HandOffToManaged';
 import { isManagedBrand } from '@/lib/brand';
 import CommissionBox from '@/components/CommissionBox';
 import CommissionAndInvoices from '@/components/CommissionAndInvoices';
@@ -3274,6 +3275,7 @@ export default function TransactionDetail({ id, ownerView = false }: { id: strin
         {/* The brokerage owner sees the commission up top, where they act on it, on every tab. */}
         {!isManagedBrand && ownerView && isFeatureOnClient('brokerage') && transaction?.id && <CommissionBox transactionId={transaction.id} banner />}
 
+        {transaction?.id && !ownerView && !transaction.shared && <HandOffToManaged kind="transaction" fileId={transaction.id} />}
         {transaction?.id && (
           <div className="mb-6"><ManagedFileCard kind="transaction" fileId={transaction.id} canHandOff={(isAgentAcct && !ownerView && !transaction.shared) || Boolean(ownerView)} defaultKeyDate={transaction.closing_date ?? null} address={transaction.property_address ?? null} /></div>
         )}

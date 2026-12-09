@@ -134,7 +134,7 @@ export default function LeadForm({ kind, defaultRole }: { kind: LeadKind; defaul
       <button type="submit" disabled={state === 'sending'} className="mt-6 w-full sm:w-auto px-6 py-3 bg-blue-500 hover:bg-blue-400 text-white font-semibold rounded-lg">
         {state === 'sending' ? 'Sending…' : kind === 'coordinator' ? 'Submit Application' : 'Request a Consultation'}
       </button>
-      <p className="text-xs text-slate-500 mt-3">{kind === 'coordinator' ? 'Opportunities depend on demand, location, qualifications and availability. Not every applicant is accepted.' : 'No pricing is shown on this site. We quote after a consultation.'}</p>
+      <p className="text-xs text-slate-500 mt-3">{kind === 'coordinator' ? 'We review every application and will be in touch.' : 'No pricing is shown on this site. We quote after a consultation.'}</p>
     </form>
   );
 }

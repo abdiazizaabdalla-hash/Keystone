@@ -63,7 +63,7 @@ function ConfirmContent() {
         // Clear the sensitive tokens out of the URL bar before navigating on.
         window.history.replaceState(null, '', window.location.pathname);
 
-        router.replace(isManagedBrand ? '/dashboard/managed?welcome=1' : plan ? `/onboarding?plan=${plan}` : '/onboarding');
+        router.replace(isManagedBrand ? (localStorage.getItem('rm-link-token') ? '/link' : '/dashboard/managed?welcome=1') : plan ? `/onboarding?plan=${plan}` : '/onboarding');
       } catch (err) {
         console.error('Error finishing email confirmation:', err);
         setStatus('error');

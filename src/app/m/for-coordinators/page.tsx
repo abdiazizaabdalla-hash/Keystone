@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import Page, { Hero, btnPrimary, btnGhost, card, eyebrow, h2, FinalCta, Check } from '@/components/managed-site/Page';
+import Page, { Hero, btnPrimary, card, eyebrow, h2, FinalCta, Check } from '@/components/managed-site/Page';
 import { CoordinatorMockup, Icons } from '@/components/managed-site/Mockups';
 import { OpportunityFlow, RoleLifecycle, MonthLoad, Boundaries } from '@/components/managed-site/CoordinatorVisuals';
 
@@ -18,9 +18,7 @@ export default function Coordinators() {
     <Page active="/for-coordinators">
       <Hero eyebrowText="For coordinators" title="Add paid files to your week," accent="without chasing clients." body="Join the RelayManaged network. We bring you vetted transaction and listing files from agents and brokerages. You work them in one place and get paid for each one that closes.">
         <Link href="/careers" className={btnPrimary}>Apply as a coordinator</Link>
-        <Link href="/coordinator-terms" className={btnGhost}>See exactly how pay works</Link>
       </Hero>
-      <p className="text-center text-xs text-slate-500 -mt-6 mb-10 px-6">Volume depends on demand, location and your availability. It is not guaranteed.</p>
 
       <section className="max-w-6xl mx-auto px-6 pb-16"><CoordinatorMockup /></section>
 
@@ -71,10 +69,9 @@ export default function Coordinators() {
           <div className={card}><p className="text-3xl font-display text-blue-500 mb-1">Local</p><p className="text-sm text-slate-400">knowledge of the states and deal types you serve, and any requirements those states set.</p></div>
           <div className={card}><p className="text-3xl font-display text-blue-500 mb-1">Responsive</p><p className="text-sm text-slate-400">with agents, clients and other parties, and comfortable working in software.</p></div>
         </div>
-        <div className={`${card} mt-8`}><p className="text-sm text-slate-300"><b className="text-slate-100">What to expect.</b> This is an independent contractor position. Opportunities depend on demand, location, qualifications and availability. RelayManaged does not guarantee income or transaction volume, and not every applicant is accepted. We review each application and your business website before anything else.</p></div>
       </section>
 
-      <FinalCta title="Ready to take on more files?" body="Fill out the application. It takes a few minutes, and you can read how pay works before you apply." href="/careers" label="Apply as a coordinator" />
+      <FinalCta title="Ready to take on more files?" body="Fill out the application. It takes a few minutes." href="/careers" label="Apply as a coordinator" />
     </Page>
   );
 }

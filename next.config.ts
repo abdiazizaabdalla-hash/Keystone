@@ -67,7 +67,6 @@ const nextConfig: NextConfig = {
         { source: '/how-it-works', destination: '/m/how-it-works' },
         { source: '/for-coordinators', destination: '/m/for-coordinators' },
         { source: '/careers', destination: '/m/careers' },
-        { source: '/coordinator-terms', destination: '/m/coordinator-terms' },
         { source: '/contact', destination: '/m/contact' },
       ],
       afterFiles: [],

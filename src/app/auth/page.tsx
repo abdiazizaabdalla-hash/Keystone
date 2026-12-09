@@ -81,9 +81,9 @@ function AuthContent() {
           // get set up, carrying along whatever plan they arrived with from
           // the pricing page.
           track('signup_completed', { plan: plan || 'none' });
-          router.push(isManagedBrand ? '/dashboard/managed?welcome=1' : plan ? `/onboarding?plan=${plan}` : '/onboarding');
+          router.push(isManagedBrand ? managedLanding('/dashboard/managed?welcome=1') : plan ? `/onboarding?plan=${plan}` : '/onboarding');
         } else {
-          router.push(isManagedBrand ? '/dashboard/managed' : '/dashboard');
+          router.push(isManagedBrand ? managedLanding('/dashboard/managed') : '/dashboard');
         }
       } else if (isSignUp) {
         // Signup succeeded but Supabase requires email confirmation before
@@ -121,7 +121,7 @@ function AuthContent() {
       localStorage.setItem('auth_token', data.session.access_token);
       if (data.session.refresh_token) localStorage.setItem('refresh_token', data.session.refresh_token);
       if (data.session.user?.id) localStorage.setItem('user_id', data.session.user.id);
-      router.push(isManagedBrand ? '/dashboard/managed' : '/dashboard');
+      router.push(isManagedBrand ? managedLanding('/dashboard/managed') : '/dashboard');
     } catch {
       setError('An error occurred. Please try again.');
     } finally {
@@ -350,6 +350,9 @@ function AuthContent() {
     </div>
   );
 }
+
+// A hand-off that started on relaytc.com waits in this browser; after signing in, carry on with it.
+const managedLanding = (dflt: string) => { try { return localStorage.getItem('rm-link-token') ? '/link' : dflt; } catch { return dflt; } };
 
 export default function AuthPage() {
   return (
