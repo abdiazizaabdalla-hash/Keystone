@@ -255,7 +255,7 @@ function NextSteps({ offers, todo, coord, onAccept, onPass }: { offers: Offer[];
 const COORD_TOUR: TourStep[] = [
   { target: 'summary', title: 'Your numbers', body: 'Active files, what needs your action, files closing soon and your payout. They are all zero now and fill in as you work files.' },
   { target: 'offers', title: 'New offers land here', body: 'When a file matches your states and deal types, an offer appears in this panel and in your email. Each one is marked as a transaction or a listing and shows the address, deal type and your payout before you accept. Accept within 24 hours or it moves to the next coordinator.' },
-  { target: 'capacity', title: 'Your on and off switch', body: 'Turn Start receiving files on and set how many files you can take each month. Switch it off any time you are full or away.' },
+  { target: 'capacity', title: 'Your pause switch', body: 'Files are offered to you automatically once you have signed. Use this to set how many files you can take each month. Switch it off any time you are full or away.' },
   { target: 'files', title: 'Accepted files live here', body: 'Each file you accept becomes a card in this section, with its checklist, documents and messages. Open it to work the file from offer to closing.' },
   { target: 'payout', title: 'Where you get paid', body: 'The payout for a file shows here once it is in progress. Transactions pay at least $190 and listings pay the amount on the offer. You are paid only on closing, within 24 hours after closing is confirmed. Paid files move to the paid total.' },
 ];

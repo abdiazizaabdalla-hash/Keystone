@@ -48,7 +48,7 @@ export function ManagedTerms() {
         <h2>4. For coordinators</h2>
         <ul>
           <li>You work as an independent contractor, not as an employee of RelayManaged or of the agent or brokerage. You are responsible for your own taxes, insurance, and equipment.</li>
-          <li>Pay for each file is shown on the offer and is locked when you accept it. It is a fixed fee, paid once the administrative work is confirmed complete, through Stripe. It does not depend on the sale closing.</li>
+          <li>Pay for each file is shown on the offer and is locked when you accept it. It is a fixed fee, paid through Stripe in the biweekly payout run after Clear to Close is confirmed by both sides. It does not depend on the sale closing.</li>
           <li>Your coordinator agreement, which you accept before receiving files, adds terms on confidentiality, conduct, and working with the people we introduce you to. If it conflicts with these terms, the coordinator agreement controls for coordinator work.</li>
           <li>Keep every file&rsquo;s information confidential. Use it only to do the work on that file.</li>
         </ul>

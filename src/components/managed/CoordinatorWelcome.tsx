@@ -24,7 +24,7 @@ export default function CoordinatorWelcome({ name, available, capacity, onTour }
   const steps = [
     { title: 'Approved', note: 'You are in the network', done: true, action: false },
     { title: 'Set up your profile', note: profileDone ? 'Photo, name and bio added' : 'Name, photo and short bio', done: profileDone, action: true },
-    { title: 'Receiving files', note: available ? `Up to ${capacity} a month` : 'Switch on when you are ready', done: available, action: false },
+    { title: 'Receiving files', note: available ? `Up to ${capacity} a month` : 'Paused. Switch back on any time', done: available, action: false },
   ];
   return (
     <section aria-label="Welcome" className={`${cardCls} !p-6 sm:!p-7 border-l-4 !border-l-[#2563eb]`}>
@@ -33,7 +33,7 @@ export default function CoordinatorWelcome({ name, available, capacity, onTour }
       <p className="text-sm text-slate-300 mt-2 max-w-2xl">
         {available
           ? `You are live. When an agent or brokerage hands off a file in your states, you will get an offer here and by email. Accept within ${OFFER_HOURS} hours, or it moves to the next coordinator.`
-          : 'You are approved. Finish setting up below, then switch on Start receiving files. We offer files by state and deal type, and you are paid per file after closing.'}
+          : 'You are approved. Finish setting up and sign the agreement below. We then offer you files automatically by state and deal type, and you are paid every other week for files marked Clear to Close.'}
       </p>
       <ol className="grid sm:grid-cols-3 gap-3 mt-5">
         {steps.map((s, i) => (

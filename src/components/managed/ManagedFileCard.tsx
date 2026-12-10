@@ -150,9 +150,9 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
       {['assigned', 'in_progress', 'awaiting_confirmation'].includes(detail.status) && (
         <div className="mt-4 rounded-xl border border-white/10 p-4">
           <ol className="text-sm text-slate-300 space-y-1 mb-3">
-            <li>{detail.closing.confirmations.some((c) => c.party === 'coordinator') ? '✓' : '○'} Coordinator confirms the file is complete</li>
-            <li>{detail.closing.confirmations.some((c) => c.party === 'client') ? '✓' : '○'} Agent or brokerage confirms the file is complete{detail.closing.confirmations.find((c) => c.party === 'client')?.auto ? ' (automatic)' : ''}</li>
-            <li>○ Coordinator is paid and the fee is invoiced</li>
+            <li>{detail.closing.confirmations.some((c) => c.party === 'coordinator') ? '✓' : '○'} Coordinator marks Clear to Close</li>
+            <li>{detail.closing.confirmations.some((c) => c.party === 'client') ? '✓' : '○'} Agent or brokerage confirms Clear to Close{detail.closing.confirmations.find((c) => c.party === 'client')?.auto ? ' (automatic)' : ''}</li>
+            <li>○ Fee is invoiced and the coordinator is paid in the next biweekly payout</li>
           </ol>
           {canConfirm ? (
             <><p className="text-xs text-slate-400 mb-2 max-w-xl">{CONFIRM_COPY[mine].help}</p><button disabled={busy} className={btnCls} onClick={() => confirmClosing(detail.id, mine)}>{CONFIRM_COPY[mine].button}</button></>

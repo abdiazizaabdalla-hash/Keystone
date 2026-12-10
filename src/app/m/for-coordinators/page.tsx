@@ -10,7 +10,7 @@ const PERKS = [
   [Icons.hand, 'Work comes to you', 'Transactions and listings from brokerages and agents are offered to you, so you spend less time finding clients. We are working to bring many transactions and listings each month.'],
   [Icons.team, 'You stay independent', 'Choose your availability and accept or decline each offer. Keep your own clients alongside.'],
   [Icons.work, 'One place to work', 'Checklists, documents, deadlines and messages live on the file in Relay.'],
-  [Icons.tag, 'Clear, fixed pay', 'Each offer shows your fixed fee before you accept. You are paid when your administrative work on the file is complete, automatically, with no invoices to chase.'],
+  [Icons.tag, 'Clear, fixed pay', 'Each offer shows your fixed fee before you accept. You are paid every other week for files marked Clear to Close and confirmed by the agent, automatically, with no invoices to chase.'],
 ];
 
 export default function Coordinators() {

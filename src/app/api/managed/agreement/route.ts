@@ -31,6 +31,8 @@ export async function POST(request: NextRequest) {
     if (licensed && !license) return NextResponse.json({ error: 'Enter your licence state, licence number and sponsoring brokerage (type independent if you have none).' }, { status: 422 });
     if (b.licensed !== true && b.licensed !== false) return NextResponse.json({ error: 'Tell us whether you hold a real estate licence.' }, { status: 422 });
     const s = await recordSignature(user.id, user.email, name, ip(request), licensed, license);
+    // Taking files is standard once the agreement is signed: nothing for the coordinator to switch on.
+    await db.from('managed_coordinators').update({ available: true }).eq('user_id', user.id).eq('status', 'active');
     return NextResponse.json({ ok: true, signed: { name: s.name, at: s.at, version: s.version } });
   } catch (e) { return fail(e, 'agreement sign'); }
 }

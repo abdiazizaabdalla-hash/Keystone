@@ -35,16 +35,16 @@ describe('setup checklist differs by account type', () => {
     const a = setupSteps('agent', blank, { hasFiles: false, approved: true }).map((s) => s.id);
     const c = setupSteps('coordinator', blank, { hasFiles: false, approved: false }).map((s) => s.id);
     expect(a).toContain('file'); expect(a).not.toContain('capacity');
-    expect(c).toContain('ready'); expect(c).not.toContain('calendar'); expect(c).not.toContain('file');
+    expect(c).toContain('agreement'); expect(c).not.toContain('ready'); expect(c).not.toContain('calendar'); expect(c).not.toContain('file');
   });
   it('marks steps done from the profile', () => {
     const steps = setupSteps('agent', { avatarUrl: 'x', fullName: 'A', businessName: 'B', phone: '1', coordinator: null }, { hasFiles: true, approved: true });
     expect(steps.every((s) => s.done)).toBe(true);
   });
-  it('a coordinator is not ready until they switch on receiving files', () => {
+  it('a coordinator is ready once they have signed, with nothing to switch on', () => {
     const prof = { avatarUrl: 'x', fullName: 'A', businessName: 'B', phone: '1', coordinator: { bio: 'b', years: 2 } };
-    const off = setupSteps('coordinator', prof, { hasFiles: false, approved: true, available: false, capacity: 8 });
-    expect(off.find((s) => s.id === 'ready')).toMatchObject({ done: false, action: 'take-files' });
-    expect(setupSteps('coordinator', prof, { hasFiles: false, approved: true, available: true }).every((s) => s.done)).toBe(true);
+    const off = setupSteps('coordinator', prof, { hasFiles: false, approved: true, signed: false, capacity: 8 });
+    expect(off.find((s) => s.id === 'agreement')).toMatchObject({ done: false, action: 'sign' });
+    expect(setupSteps('coordinator', prof, { hasFiles: false, approved: true, signed: true }).every((s) => s.done)).toBe(true);
   });
 });

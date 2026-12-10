@@ -63,7 +63,8 @@ export async function POST(request: NextRequest) {
     if (body.action !== 'release') return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
     const allowed = railsAllowed();
     if (!allowed.ok) return NextResponse.json({ error: allowed.message }, { status: 409 });
-    const result = await releaseWaitingPayouts(stripeRails, body.all === true && isPlatformAdmin(user) ? undefined : user.id);
+    const admin = body.all === true && isPlatformAdmin(user);
+    const result = await releaseWaitingPayouts(stripeRails, admin ? undefined : user.id, { force: admin });
     return NextResponse.json(result);
   } catch (e) { return fail(e, 'payments release'); }
 }

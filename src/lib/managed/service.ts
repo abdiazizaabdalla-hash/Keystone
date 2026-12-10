@@ -7,6 +7,7 @@ import { DEFAULT_PRICING, LISTING_PAYOUT_CENTS, MIN_PAYOUT_CENTS, MANAGED_DEAL_T
 import { planRound, checkAccept, canRequestDifferent } from './offers';
 import { effectiveConfirmations, settlementPlan } from './settlement';
 import { runSettlement, type PaymentRails } from './payouts';
+import { isPayoutDay, nextPayoutDay } from './payoutSchedule';
 import { notifyManaged } from './notify';
 import { activeAgentIds } from '../oversight';
 import { leadToApplication } from './inviteRules';
@@ -336,7 +337,7 @@ export async function settleIfReady(requestId: string, rails: PaymentRails, now 
     { request_id: requestId, kind: 'payout', idempotency_key: plan.idempotency.payout, amount_cents: plan.payoutCents },
   ]);
   if (claim.error) return { settled: false, reason: 'already_in_progress' };
-  const outcome = await runSettlement(rails, plan, { requestId, tcUserId: r.tc_user_id, payerUserId: r.payer_user_id, address: await addressOf(r) });
+  const outcome = await runSettlement(rails, plan, { payNow: isPayoutDay(now), requestId, tcUserId: r.tc_user_id, payerUserId: r.payer_user_id, address: await addressOf(r) });
   if (outcome.status === 'failed') {
     await db.from('managed_ledger').update({ status: 'failed', message: outcome.message }).eq('request_id', requestId);
     await db.from('managed_ledger').delete().eq('request_id', requestId).eq('status', 'failed'); // free the keys so a later retry can run; the audit row keeps the history
@@ -349,8 +350,8 @@ export async function settleIfReady(requestId: string, rails: PaymentRails, now 
   else await db.from('managed_ledger').update({ status: 'waiting', message: outcome.reason }).eq('request_id', requestId).eq('kind', 'payout');
   await db.from('managed_requests').update({ status: 'closed', closed_at: settledAt }).eq('id', requestId);
   await audit('system', 'settlement.done', r.number, outcome.status);
-  await notifyManaged(r.payer_user_id, null, 'invoice', `${r.number}: closed. ${CENTS(r.fee_cents)} invoiced for this file.`, '/dashboard/managed');
-  await notifyManaged(r.tc_user_id, null, 'invoice', outcome.status === 'settled' ? `${r.number}: closed. ${CENTS(r.payout_cents - r.retention_cents)} is on its way to your Stripe account.` : `${r.number}: closed. Connect Stripe to receive your ${CENTS(r.payout_cents - r.retention_cents)} payout.`, '/dashboard/managed');
+  await notifyManaged(r.payer_user_id, null, 'invoice', `${r.number}: complete. ${CENTS(r.fee_cents)} invoiced for this file.`, '/dashboard/managed');
+  await notifyManaged(r.tc_user_id, null, 'invoice', outcome.status === 'settled' ? `${r.number}: complete. ${CENTS(r.payout_cents - r.retention_cents)} is on its way to your Stripe account.` : outcome.reason === 'scheduled' ? `${r.number}: complete. Your ${CENTS(r.payout_cents - r.retention_cents)} payout goes out in the payout run on ${nextPayoutDay(now)}.` : `${r.number}: complete. Connect Stripe to receive your ${CENTS(r.payout_cents - r.retention_cents)} payout.`, '/dashboard/managed');
   return { settled: true, payoutWaiting: outcome.status === 'payout_waiting' };
 }
 async function addressOf(r: { transaction_id: string | null; listing_id: string | null; city: string }) {
@@ -360,7 +361,8 @@ async function addressOf(r: { transaction_id: string | null; listing_id: string 
 }
 
 /** Payouts that waited for a coordinator to finish Stripe setup. Called from the cron job. */
-export async function retryWaitingPayouts(rails: PaymentRails) {
+export async function retryWaitingPayouts(rails: PaymentRails, now = new Date()) {
+  if (!isPayoutDay(now)) return 0; // payouts go out every other week
   const { data: waiting } = await db.from('managed_ledger').select('id, request_id, amount_cents, idempotency_key').eq('kind', 'payout').eq('status', 'waiting');
   let paid = 0;
   for (const w of waiting || []) {
@@ -460,10 +462,10 @@ export async function inviteCoordinatorFromLead(adminLabel: string, leadId: stri
   }
   const { data: existing } = await db.from('managed_coordinators').select('user_id, status').eq('user_id', user.id).maybeSingle();
   if (!existing) {
-    const { error } = await db.from('managed_coordinators').insert({ user_id: user.id, status: 'active', available: false, activated_at: iso(new Date()), states: app.states, deal_types: app.dealTypes, monthly_capacity: app.capacity, years_experience: app.years, website: app.website.slice(0, 300), business_name: app.business, bio: app.bio });
+    const { error } = await db.from('managed_coordinators').insert({ user_id: user.id, status: 'active', available: true, activated_at: iso(new Date()), states: app.states, deal_types: app.dealTypes, monthly_capacity: app.capacity, years_experience: app.years, website: app.website.slice(0, 300), business_name: app.business, bio: app.bio });
     if (error) throw error;
   } else if (existing.status === 'applied' || existing.status === 'waitlist') {
-    await db.from('managed_coordinators').update({ status: 'active', available: false, activated_at: iso(new Date()) }).eq('user_id', user.id);
+    await db.from('managed_coordinators').update({ status: 'active', available: true, activated_at: iso(new Date()) }).eq('user_id', user.id);
   }
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://relaymanaged.com').replace(/\/$/, '');
   const { data: gen, error: genErr } = await db.auth.admin.generateLink({ type: 'recovery', email, options: { redirectTo: `${appUrl}/auth/reset-password?welcome=1` } });
@@ -477,7 +479,9 @@ export async function inviteCoordinatorFromLead(adminLabel: string, leadId: stri
 
 /** Sends payouts that were waiting because the coordinator had not connected Stripe yet. Safe to call any number of times: each payout
  *  uses its original idempotency key, so Stripe returns the first transfer instead of paying twice. `tcUserId` omitted = every coordinator (admin). */
-export async function releaseWaitingPayouts(rails: PaymentRails, tcUserId?: string): Promise<{ released: number; stillWaiting: number; failed: number }> {
+export async function releaseWaitingPayouts(rails: PaymentRails, tcUserId?: string, opts: { force?: boolean; now?: Date } = {}): Promise<{ released: number; stillWaiting: number; failed: number }> {
+  // Payouts go out every other week. Only an admin can release outside a payout day.
+  if (!opts.force && !isPayoutDay(opts.now ?? new Date())) return { released: 0, stillWaiting: 0, failed: 0 };
   let q = db.from('managed_requests').select('id, number, tc_user_id').eq('status', 'closed');
   if (tcUserId) q = q.eq('tc_user_id', tcUserId);
   const { data: reqs } = await q;

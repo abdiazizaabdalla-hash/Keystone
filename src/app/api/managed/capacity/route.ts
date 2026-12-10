@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
     const { data: c } = await db.from('managed_coordinators').select('status, available, monthly_capacity').eq('user_id', user.id).maybeSingle();
     if (!c) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     const loads = await monthLoads(new Date());
-    return NextResponse.json({ status: c.status, available: c.available, capacity: c.monthly_capacity, used: loads[user.id] ?? 0 });
+    return NextResponse.json({ status: c.status, available: c.available, capacity: c.monthly_capacity, used: loads[user.id] ?? 0, signed: await hasCurrentSignature(user.id) });
   } catch (e) { return fail(e, 'capacity'); }
 }
 export async function POST(request: NextRequest) {

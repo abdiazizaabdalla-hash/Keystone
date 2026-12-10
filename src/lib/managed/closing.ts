@@ -1,9 +1,10 @@
-// What happens after a file closes, in words both sides can follow. Pure so it is tested.
-export const PAYOUT_WINDOW_HOURS = 24;
-export function payoutReleaseBy(closedAt: string | null | undefined, hours = PAYOUT_WINDOW_HOURS): string | null {
+// What happens after a file is complete, in words both sides can follow. Pure so it is tested.
+import { nextPayoutDay } from './payoutSchedule';
+/** The payout day (YYYY-MM-DD) on which a file confirmed complete at this time is paid. Payouts run every other week. */
+export function payoutReleaseBy(closedAt: string | null | undefined): string | null {
   if (!closedAt) return null;
   const t = new Date(closedAt).getTime();
-  return Number.isNaN(t) ? null : new Date(t + hours * 3_600_000).toISOString();
+  return Number.isNaN(t) ? null : nextPayoutDay(new Date(t));
 }
 export type PayoutPhase = 'sent' | 'connect' | 'queued';
 /** sent = already transferred; connect = the coordinator must finish Stripe first; queued = released within the window. */

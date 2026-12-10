@@ -1,8 +1,8 @@
 import { addBusinessDays } from '../businessDays';
 import { AUTO_CONFIRM_BUSINESS_DAYS, type Confirmation, type ManagedPricing, type PayerType } from './types';
 
-// Closing and payment. A managed file is paid out only after BOTH sides confirm the administrative work is complete (typically at Clear to Close, not the closing itself):
-//   coordinator: "file complete"      client (agent or brokerage): "file complete"
+// Closing and payment. A managed file is paid out only after BOTH sides confirm the administrative work is complete (Clear to Close, not the closing itself):
+//   coordinator: "Clear to Close"      client (agent or brokerage): "Clear to Close confirmed"
 // If the client does not answer within AUTO_CONFIRM_BUSINESS_DAYS of the coordinator confirming, the client side is
 // confirmed automatically (marked auto) unless the client opened a dispute or an admin paused it.
 // When both sides are confirmed: the file is closed and marked paid, the coordinator payout is released, and the payer is invoiced.
@@ -53,6 +53,6 @@ export function settlementPlan(params: { requestId: string; payer: PayerType; pr
 
 /** Wording for each side so nobody has to guess what pressing the button means. */
 export const CONFIRM_COPY = {
-  coordinator: { button: 'Confirm file complete', help: 'You are saying every administrative task and document on this file is complete (typically at Clear to Close). The fee does not depend on the sale closing. Payment is released after the agent or brokerage also confirms.' },
-  client: { button: 'Confirm file complete', help: 'You are saying the coordinator has completed the administrative work on this file (typically at Clear to Close). This releases the coordinator’s payment and bills the fee for this file.' },
+  coordinator: { button: 'Mark Clear to Close', help: 'You are saying every administrative task and document on this file is complete and it is Clear to Close. The fee does not depend on the sale closing. You are paid in the next biweekly payout run after the agent or brokerage also confirms. Payment is released after the agent or brokerage also confirms.' },
+  client: { button: 'Confirm Clear to Close', help: 'You are saying the file is Clear to Close and the coordinator has completed the administrative work. This releases the coordinator’s payment and bills the fee for this file.' },
 } as const;

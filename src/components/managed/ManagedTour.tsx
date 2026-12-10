@@ -15,7 +15,7 @@ const STEPS: Record<TourRole, Step[]> = {
     { title: 'Approve the setup', body: 'Once your coordinator is on the file, check that the parties, dates and checklist are right and approve it with one click. You can change anything later.', href: '/dashboard/transactions', cta: 'See your files' },
     { title: 'Work in one shared file', body: 'Documents, signatures, the checklist and messages all live in the file. You, your client and your coordinator see the same thing.', href: '/dashboard/transactions', cta: 'Open a file' },
     { title: 'Message in one place', body: 'Use Messages to reach your coordinator and clients. Replies stay with the file, so nothing gets lost in email.', href: '/dashboard/messages', cta: 'Open Messages' },
-    { title: 'Confirm the work is done', body: 'When the coordinator finishes the administrative work (usually at Clear to Close), you confirm it. Your coordinator is paid after both sides confirm.' },
+    { title: 'Confirm the work is done', body: 'When the file is Clear to Close, the coordinator marks it and you confirm it. Your coordinator is paid in the next biweekly payout after both sides confirm.' },
     { title: 'Payments', body: 'Payments shows each fee, whether it is paid, and a link to every invoice. You can restart this tour any time from the Guided tour button.', href: '/dashboard/managed/payments', cta: 'Open Payments' },
   ],
   broker: [

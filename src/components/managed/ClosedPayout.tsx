@@ -26,16 +26,16 @@ export default function ClosedPayout({ id }: { id: string }) {
   if (!d) return <p className="p-6 text-sm text-slate-400">Loading…</p>;
   const phase = payoutPhase(d.payoutStatus, connected);
   const by = payoutReleaseBy(d.closedAt);
-  const byText = by ? new Date(by).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'within 24 hours';
-  const steps: [string, boolean][] = [['Both sides confirmed the work is complete', true], ['File complete', d.status === 'closed'], [phase === 'sent' ? 'Payout sent' : `Payout released by ${byText}`, phase === 'sent']];
+  const byText = by ? new Date(`${by}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) : 'the next payout run';
+  const steps: [string, boolean][] = [['Both sides confirmed the work is complete', true], ['File complete', d.status === 'closed'], [phase === 'sent' ? 'Payout sent' : `Paid in the payout run on ${byText}`, phase === 'sent']];
   const when = d.closedAt ? new Date(d.closedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '';
   const sent = phase === 'sent';
-  const rows: [string, string][] = [['File', d.number], ...(d.place ? [['Property', d.place] as [string, string]] : []), ...(d.client?.name ? [['Agent', d.client.name] as [string, string]] : []), ...(when ? [['Closed', when] as [string, string]] : []), ['Payout status', sent ? 'Sent to your Stripe account' : phase === 'connect' ? 'Waiting for Stripe setup' : `Releases by ${byText}`]];
+  const rows: [string, string][] = [['File', d.number], ...(d.place ? [['Property', d.place] as [string, string]] : []), ...(d.client?.name ? [['Agent', d.client.name] as [string, string]] : []), ...(when ? [['Completed', when] as [string, string]] : []), ['Payout status', sent ? 'Sent to your Stripe account' : phase === 'connect' ? 'Waiting for Stripe setup' : `Releases by ${byText}`]];
   return (
     <div className="max-w-2xl space-y-4">
       <header>
         <p className="text-xs font-semibold tracking-wide uppercase text-slate-500">Payout statement</p>
-        <h1 className="text-2xl font-bold text-slate-100">{d.number} is closed</h1>
+        <h1 className="text-2xl font-bold text-slate-100">{d.number} is complete</h1>
       </header>
       <section className={`${cardCls} !p-0 overflow-hidden`}>
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#d5dde9] px-6 py-5">

@@ -21,10 +21,12 @@ export type SettlementOutcome =
 
 /** Runs the money step. Invoice first (it is the revenue and safe to retry); then the payout. A coordinator who has not finished
  *  Stripe onboarding is not an error: the payout waits as due and the file still closes. */
-export async function runSettlement(rails: PaymentRails, plan: { payoutCents: number; invoiceCents: number; idempotency: { payout: string; invoice: string } }, ctx: { requestId: string; tcUserId: string; payerUserId: string; address: string }): Promise<SettlementOutcome> {
+export async function runSettlement(rails: PaymentRails, plan: { payoutCents: number; invoiceCents: number; idempotency: { payout: string; invoice: string } }, ctx: { payNow?: boolean; requestId: string; tcUserId: string; payerUserId: string; address: string }): Promise<SettlementOutcome> {
   // A fee paid in full up front leaves nothing to invoice at closing.
   const inv = plan.invoiceCents === 0 ? ({ ok: true, invoiceId: `none:${ctx.requestId}` } as const) : await rails.invoicePayer({ requestId: ctx.requestId, payerUserId: ctx.payerUserId, description: `RelayManaged coordination: ${ctx.address}`, amountCents: plan.invoiceCents, idempotencyKey: plan.idempotency.invoice });
   if (!inv.ok) return { status: 'failed', message: inv.message };
+  // Payouts go out every other week: between payout days the money waits as due and is released on the next one.
+  if (ctx.payNow === false) return { status: 'payout_waiting', reason: 'scheduled', invoiceId: inv.invoiceId };
   const pay = await rails.payCoordinator({ requestId: ctx.requestId, tcUserId: ctx.tcUserId, amountCents: plan.payoutCents, idempotencyKey: plan.idempotency.payout });
   if (pay.ok) return { status: 'settled', transferId: pay.transferId, invoiceId: inv.invoiceId };
   // Not an error: the payout waits (coordinator has not connected Stripe, or the platform balance has not been funded yet) and the file still closes.

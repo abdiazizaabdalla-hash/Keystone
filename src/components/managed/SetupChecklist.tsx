@@ -9,7 +9,7 @@ import ProfileSetupModal from './ProfileSetupModal';
 
 export default function SetupChecklist({ kind, hasFiles, approved }: { kind: 'agent' | 'coordinator'; hasFiles: boolean; approved: boolean }) {
   const [p, setP] = useState<Prof | null>(null);
-  const [cap, setCap] = useState<{ available: boolean; capacity: number } | null>(null);
+  const [cap, setCap] = useState<{ signed: boolean; capacity: number } | null>(null);
   const [welcome] = useState(() => { try { return new URLSearchParams(window.location.search).get('welcome') === '1'; } catch { return false; } });
   const [busy, setBusy] = useState(false);
   const [signing, setSigning] = useState(false);
@@ -19,22 +19,15 @@ export default function SetupChecklist({ kind, hasFiles, approved }: { kind: 'ag
     let live = true;
     const load = () => {
       authFetch('/api/managed/profile').then((r) => r.json()).then((d) => { if (live && !d.error) setP(d); }).catch(() => {});
-      if (kind === 'coordinator') authFetch('/api/managed/capacity').then((r) => r.json()).then((d) => { if (live && !d.error) setCap({ available: Boolean(d.available), capacity: Number(d.capacity) || 5 }); }).catch(() => {});
+      if (kind === 'coordinator') authFetch('/api/managed/capacity').then((r) => r.json()).then((d) => { if (live && !d.error) setCap({ signed: Boolean(d.signed), capacity: Number(d.capacity) || 5 }); }).catch(() => {});
     };
     load();
     window.addEventListener('managed-avatar-changed', load);
     window.addEventListener('focus', load);
     return () => { live = false; window.removeEventListener('managed-avatar-changed', load); window.removeEventListener('focus', load); };
   }, [kind]);
-  const takeFiles = async () => {
-    setBusy(true);
-    const r = await post('/api/managed/capacity', { available: true });
-    if (r.ok) setCap((c) => ({ available: true, capacity: c?.capacity ?? 5 }));
-    else if (r.data.code === 'agreement') setSigning(true);
-    setBusy(false);
-  };
   if (!p || hidden) return null;
-  const steps = setupSteps(kind, p, { hasFiles, approved, available: cap?.available, capacity: cap?.capacity });
+  const steps = setupSteps(kind, p, { hasFiles, approved, signed: cap?.signed, capacity: cap?.capacity });
   if (steps.every((s) => s.done)) return null;
   const done = steps.filter((s) => s.done).length;
   return (
@@ -49,10 +42,10 @@ export default function SetupChecklist({ kind, hasFiles, approved }: { kind: 'ag
       <ol className="space-y-2">
         {steps.map((s) => (
           <li key={s.id}>
-            {s.action === 'take-files' && !s.done ? (
+            {s.action === 'sign' && !s.done ? (
               <div className="flex items-start justify-between gap-3 rounded-lg px-2 py-1.5">
                 <span><span className="block text-sm font-medium text-slate-100">{s.title}</span><span className="block text-xs text-slate-400">{s.hint}</span></span>
-                <button type="button" disabled={busy} onClick={takeFiles} className={btnCls}>{busy ? 'Saving…' : 'Start receiving files'}</button>
+                <button type="button" disabled={busy} onClick={() => setSigning(true)} className={btnCls}>Read and sign</button>
               </div>
             ) : kind === 'coordinator' && (s.id === 'profile' || s.id === 'photo') && !s.done ? (
               <div className="flex items-start justify-between gap-3 rounded-lg px-2 py-1.5">
@@ -69,7 +62,7 @@ export default function SetupChecklist({ kind, hasFiles, approved }: { kind: 'ag
         ))}
       </ol>
       {profileOpen && <ProfileSetupModal onClose={() => setProfileOpen(false)} />}
-      {signing && <AgreementModal onClose={() => setSigning(false)} onSigned={() => { setSigning(false); takeFiles(); }} />}
+      {signing && <AgreementModal onClose={() => setSigning(false)} onSigned={() => { setSigning(false); setCap((c) => ({ signed: true, capacity: c?.capacity ?? 5 })); }} />}
     </section>
   );
 }
