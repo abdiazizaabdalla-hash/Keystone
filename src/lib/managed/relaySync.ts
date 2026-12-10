@@ -44,7 +44,7 @@ export async function syncRequestToRelay(requestId: string): Promise<SyncResult>
     if (res.data.skipped) return { ok: true, skipped: String(res.data.skipped) };
     return { ok: true, created: res.data.created === true };
   }
-  const error = res.status === 402 ? 'Your Relay account needs a paid plan to bring managed files into Relay.' : res.status === 404 ? 'The Relay account is no longer linked.' : 'Could not reach Relay just now.';
+  const error = res.status === 402 ? 'Your Relay account needs a free trial or paid plan to bring managed files into Relay.' : res.status === 404 ? 'The Relay account is no longer linked.' : 'Could not reach Relay just now.';
   return { ok: false, error };
 }
 

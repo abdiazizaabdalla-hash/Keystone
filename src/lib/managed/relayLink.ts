@@ -55,6 +55,11 @@ export async function postSigned(url: string, payload: Record<string, unknown>, 
 export interface RelayLink { relayUserId: string; email: string; plan: string | null; at: string }
 
 // ---------- plan and file snapshot (shared by both sites) ----------
+/** A Relay account that may receive managed files: a paid plan, or a Relay free trial that has not ended. */
+export function relayCanReceiveFiles(plan: string | null | undefined): boolean {
+  return relayPlanIsPaid(plan) || (plan || '').trim().toLowerCase() === 'trial';
+}
+
 /** A Relay plan that includes running your own deals. Free, trial, expired and cancelled accounts do not. */
 export function relayPlanIsPaid(plan: string | null | undefined): boolean {
   const p = (plan || '').trim().toLowerCase();

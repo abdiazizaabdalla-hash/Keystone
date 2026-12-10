@@ -60,7 +60,7 @@ export default function RunOnRelay() {
             : <p className="text-sm text-slate-300 mt-1">Starting your own deals is part of a Relay subscription. Managed files cost you nothing to receive. Subscribe on relaytc.com to run your own clients alongside them.</p>}
           <div className="flex flex-wrap items-center gap-3 mt-3">
             {!paid && <a href={RELAY_URL} target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-sm font-semibold">See plans on relaytc.com</a>}
-            {paid && <button type="button" disabled={busy} onClick={syncNow} className="px-5 py-2.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-sm font-semibold disabled:opacity-50">Send my managed files to Relay</button>}
+            {(paid || plan === 'trial') && <button type="button" disabled={busy} onClick={syncNow} className="px-5 py-2.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-sm font-semibold disabled:opacity-50">Send my managed files to Relay</button>}
             <button type="button" disabled={busy} onClick={refresh} className="px-4 py-2 rounded-lg border border-[#94a3b8] text-sm font-semibold text-slate-200 disabled:opacity-50">{busy ? 'Checking…' : 'Check my status'}</button>
             {msg && <span role="status" className={`text-sm ${msg.ok ? 'text-emerald-600' : 'text-red-600'}`}>{msg.text}</span>}
           </div>
