@@ -27,7 +27,7 @@ export default function ClosedPayout({ id }: { id: string }) {
   const phase = payoutPhase(d.payoutStatus, connected);
   const by = payoutReleaseBy(d.closedAt);
   const byText = by ? new Date(by).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'within 24 hours';
-  const steps: [string, boolean][] = [['Both sides confirmed closing', true], ['File closed', d.status === 'closed'], [phase === 'sent' ? 'Payout sent' : `Payout released by ${byText}`, phase === 'sent']];
+  const steps: [string, boolean][] = [['Both sides confirmed the work is complete', true], ['File complete', d.status === 'closed'], [phase === 'sent' ? 'Payout sent' : `Payout released by ${byText}`, phase === 'sent']];
   const when = d.closedAt ? new Date(d.closedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '';
   const sent = phase === 'sent';
   const rows: [string, string][] = [['File', d.number], ...(d.place ? [['Property', d.place] as [string, string]] : []), ...(d.client?.name ? [['Agent', d.client.name] as [string, string]] : []), ...(when ? [['Closed', when] as [string, string]] : []), ['Payout status', sent ? 'Sent to your Stripe account' : phase === 'connect' ? 'Waiting for Stripe setup' : `Releases by ${byText}`]];

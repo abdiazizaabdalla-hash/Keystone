@@ -70,7 +70,7 @@ export default function ManagedPayments() {
           <div className={`${cardCls} flex flex-wrap items-center gap-3`}>
             <div className="flex-1 min-w-56">
               <p className="text-sm font-semibold text-slate-100">{d?.stripe.connected ? '✓ Stripe is connected' : d?.stripe.status === 'pending' ? 'Finish connecting Stripe' : 'Connect Stripe to get paid'}</p>
-              <p className="text-xs text-slate-400">{d?.stripe.connected ? 'Payouts go straight to your bank through Stripe, after each file closes.' : 'You are paid per file through Stripe after the closing is confirmed. Setup takes a few minutes.'}</p>
+              <p className="text-xs text-slate-400">{d?.stripe.connected ? 'Payouts go straight to your bank through Stripe, after each file is confirmed complete.' : 'You are paid per file through Stripe after the closing is confirmed. Setup takes a few minutes.'}</p>
             </div>
             {!d?.stripe.connected && <button className={btnCls} disabled={busy} onClick={connect}>{d?.stripe.status === 'pending' ? 'Finish setup' : 'Connect Stripe'}</button>}
             {d?.stripe.connected && c.summary.waitingCents > 0 && <button className={btnCls} disabled={busy} onClick={release}>Send waiting payouts</button>}

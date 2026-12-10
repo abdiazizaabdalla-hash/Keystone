@@ -10,6 +10,7 @@ export default function AgreementModal({ onClose, onSigned }: { onClose: () => v
   const [doc, setDoc] = useState<Doc | null>(null);
   const [name, setName] = useState('');
   const [agree, setAgree] = useState(false);
+  const [licensed, setLicensed] = useState<boolean | null>(null);
   const [lic, setLic] = useState({ state: '', number: '', broker: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -21,7 +22,7 @@ export default function AgreementModal({ onClose, onSigned }: { onClose: () => v
   }, [onClose]);
   const sign = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setErr('');
-    const r = await post('/api/managed/agreement', { name, agree, license: lic });
+    const r = await post('/api/managed/agreement', { name, agree, licensed, license: licensed ? lic : undefined });
     setBusy(false);
     if (!r.ok) { setErr(String(r.data.error || 'Could not save your signature.')); return; }
     onSigned();
@@ -44,19 +45,26 @@ export default function AgreementModal({ onClose, onSigned }: { onClose: () => v
           </>)}
         </div>
         <form onSubmit={sign} className="px-6 py-4 border-t border-[#e2e8f0] space-y-3">
+          <fieldset className="text-sm text-slate-700">
+            <legend className="text-xs font-medium text-slate-600 mb-1">Do you hold a real estate licence? A licence is not required.</legend>
+            <label className="mr-4"><input type="radio" name="licensed" className="mr-1" checked={licensed === false} onChange={() => setLicensed(false)} />No</label>
+            <label><input type="radio" name="licensed" className="mr-1" checked={licensed === true} onChange={() => setLicensed(true)} />Yes</label>
+          </fieldset>
+          {licensed === true && (
           <div className="grid grid-cols-3 gap-2">
             <label className="text-xs font-medium text-slate-600">Licence state<input className={`${inputCls} mt-1 uppercase`} maxLength={2} value={lic.state} onChange={(e) => setLic({ ...lic, state: e.target.value })} placeholder="NY" /></label>
             <label className="text-xs font-medium text-slate-600">Licence number<input className={`${inputCls} mt-1`} value={lic.number} onChange={(e) => setLic({ ...lic, number: e.target.value })} /></label>
-            <label className="text-xs font-medium text-slate-600">Sponsoring broker<input className={`${inputCls} mt-1`} value={lic.broker} onChange={(e) => setLic({ ...lic, broker: e.target.value })} /></label>
+            <label className="text-xs font-medium text-slate-600">Sponsoring brokerage (or independent)<input className={`${inputCls} mt-1`} value={lic.broker} onChange={(e) => setLic({ ...lic, broker: e.target.value })} /></label>
           </div>
+          )}
           <label className="block text-xs font-medium text-slate-600">Type your full name to sign
             <input className={`${inputCls} mt-1`} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="First and last name" />
           </label>
-          <label className="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I hold an active real estate licence, I have read this agreement and I agree. My typed name is my electronic signature.</label>
+          <label className="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I have read this agreement and I agree. My typed name is my electronic signature.</label>
           {err && <p role="alert" className="text-xs text-red-600">{err}</p>}
           <div className="flex gap-2 justify-end">
             <button type="button" className={btnLine} onClick={onClose}>Not now</button>
-            <button disabled={busy || !doc || !agree || name.trim().length < 3 || lic.state.trim().length !== 2 || lic.number.trim().length < 3 || lic.broker.trim().length < 2} className={btnCls}>{busy ? 'Saving…' : 'I agree and sign'}</button>
+            <button disabled={busy || !doc || !agree || name.trim().length < 3 || licensed === null || (licensed && (lic.state.trim().length !== 2 || lic.number.trim().length < 3 || lic.broker.trim().length < 2))} className={btnCls}>{busy ? 'Saving…' : 'I agree and sign'}</button>
           </div>
           <p className="text-[11px] text-slate-500">We record your name, the date and time, your IP address and the agreement version, and email you a copy.</p>
         </form>

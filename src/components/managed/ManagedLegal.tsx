@@ -38,7 +38,7 @@ export function ManagedTerms() {
         <h2>3. For agents and brokerages</h2>
         <ul>
           <li>When you hand off a file, you see the fee for it before you confirm. The fee for a file is fixed when you request it.</li>
-          <li>Fees are billed after the file closes. If a file does not close, no fee is due, unless your agreement with us says otherwise.</li>
+          <li>Fees are billed once the coordinator’s administrative work on the file is confirmed complete. The fee does not depend on the sale closing, unless your agreement with us says otherwise.</li>
           <li>You agree to give the coordinator accurate information and the documents they need, and to respond to their questions in good time.</li>
           <li>Coordinators are independent contractors matched by RelayManaged. We may reassign a file to another coordinator if needed and will tell you when we do.</li>
         </ul>
@@ -48,7 +48,7 @@ export function ManagedTerms() {
         <h2>4. For coordinators</h2>
         <ul>
           <li>You work as an independent contractor, not as an employee of RelayManaged or of the agent or brokerage. You are responsible for your own taxes, insurance, and equipment.</li>
-          <li>Pay for each file is shown on the offer and is locked when you accept it. It is paid after the file closes, through Stripe.</li>
+          <li>Pay for each file is shown on the offer and is locked when you accept it. It is a fixed fee, paid once the administrative work is confirmed complete, through Stripe. It does not depend on the sale closing.</li>
           <li>Your coordinator agreement, which you accept before receiving files, adds terms on confidentiality, conduct, and working with the people we introduce you to. If it conflicts with these terms, the coordinator agreement controls for coordinator work.</li>
           <li>Keep every file&rsquo;s information confidential. Use it only to do the work on that file.</li>
         </ul>

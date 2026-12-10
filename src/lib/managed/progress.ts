@@ -6,8 +6,8 @@ export interface ProgressFile { id: string; label: string; role: 'client' | 'coo
 export type Seen = Record<string, number>;
 export interface Change { id: string; label: string; href: string; text: string }
 
-const clientText = ['Sent', 'A coordinator accepted it', 'The file is set up', 'Your coordinator is working it', 'Closing: please confirm', 'Closed'];
-const coordText = ['A new offer', 'You accepted it', 'The agent approved the setup', 'It is in progress', 'Closing: waiting on confirmations', 'Closed and paid out'];
+const clientText = ['Sent', 'A coordinator accepted it', 'The file is set up', 'Your coordinator is working it', 'Please confirm the work is complete', 'Complete'];
+const coordText = ['A new offer', 'You accepted it', 'The agent approved the setup', 'It is in progress', 'Complete: waiting on confirmations', 'Complete and paid out'];
 
 export function stageOf(f: ProgressFile): number { return stageIndex(f.journey); }
 

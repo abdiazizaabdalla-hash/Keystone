@@ -26,9 +26,11 @@ export async function POST(request: NextRequest) {
     if (b.agree !== true) return NextResponse.json({ error: 'Tick the box to accept.' }, { status: 422 });
     const name = cleanSignedName(b.name);
     if (!name) return NextResponse.json({ error: 'Type your full name (first and last).' }, { status: 422 });
-    const license = cleanLicense(b.license);
-    if (!license) return NextResponse.json({ error: 'Enter your licence state, licence number and sponsoring broker. This agreement is for licensed professionals only.' }, { status: 422 });
-    const s = await recordSignature(user.id, user.email, name, ip(request), license);
+    const licensed = b.licensed === true;
+    const license = licensed ? cleanLicense(b.license) : null;
+    if (licensed && !license) return NextResponse.json({ error: 'Enter your licence state, licence number and sponsoring brokerage (type independent if you have none).' }, { status: 422 });
+    if (b.licensed !== true && b.licensed !== false) return NextResponse.json({ error: 'Tell us whether you hold a real estate licence.' }, { status: 422 });
+    const s = await recordSignature(user.id, user.email, name, ip(request), licensed, license);
     return NextResponse.json({ ok: true, signed: { name: s.name, at: s.at, version: s.version } });
   } catch (e) { return fail(e, 'agreement sign'); }
 }

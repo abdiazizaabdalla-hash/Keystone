@@ -15,7 +15,7 @@ const STEPS: Record<TourRole, Step[]> = {
     { title: 'Approve the setup', body: 'Once your coordinator is on the file, check that the parties, dates and checklist are right and approve it with one click. You can change anything later.', href: '/dashboard/transactions', cta: 'See your files' },
     { title: 'Work in one shared file', body: 'Documents, signatures, the checklist and messages all live in the file. You, your client and your coordinator see the same thing.', href: '/dashboard/transactions', cta: 'Open a file' },
     { title: 'Message in one place', body: 'Use Messages to reach your coordinator and clients. Replies stay with the file, so nothing gets lost in email.', href: '/dashboard/messages', cta: 'Open Messages' },
-    { title: 'Confirm the closing', body: 'When the file closes, you confirm it. Your coordinator is paid after both sides confirm.' },
+    { title: 'Confirm the work is done', body: 'When the coordinator finishes the administrative work (usually at Clear to Close), you confirm it. Your coordinator is paid after both sides confirm.' },
     { title: 'Payments', body: 'Payments shows each fee, whether it is paid, and a link to every invoice. You can restart this tour any time from the Guided tour button.', href: '/dashboard/managed/payments', cta: 'Open Payments' },
   ],
   broker: [
@@ -24,7 +24,7 @@ const STEPS: Record<TourRole, Step[]> = {
     { title: 'Hand off an agent file', body: 'Choose a file from an agent on your roster, or request a coordinator before the file exists. You are the payer and the agent stays the owner.', href: '/dashboard/managed', cta: 'Go to Home' },
     { title: 'Watch progress', body: 'Open any file to see its checklist, documents and messages. You never have to ask for a status update.', href: '/dashboard/transactions', cta: 'See files' },
     { title: 'Messages', body: 'Your agents, their clients and the coordinator talk inside the file. You can read along at any time.', href: '/dashboard/messages', cta: 'Open Messages' },
-    { title: 'Confirm closings and billing', body: 'When a file closes, confirm it once. The fee is invoiced after both sides confirm.' },
+    { title: 'Confirm completion and billing', body: 'When the work on a file is complete, confirm it once. The fee is invoiced after both sides confirm.' },
     { title: 'Payments', body: 'Payments lists every invoice with a link to view and pay it, plus what is coming at closing. Restart this tour any time from the Guided tour button.', href: '/dashboard/managed/payments', cta: 'Open Payments' },
   ],
   coordinator: [

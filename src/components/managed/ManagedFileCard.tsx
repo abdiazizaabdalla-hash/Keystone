@@ -150,8 +150,8 @@ export default function ManagedFileCard({ kind, fileId, canHandOff, defaultKeyDa
       {['assigned', 'in_progress', 'awaiting_confirmation'].includes(detail.status) && (
         <div className="mt-4 rounded-xl border border-white/10 p-4">
           <ol className="text-sm text-slate-300 space-y-1 mb-3">
-            <li>{detail.closing.confirmations.some((c) => c.party === 'coordinator') ? '✓' : '○'} Coordinator confirms closed and delivered</li>
-            <li>{detail.closing.confirmations.some((c) => c.party === 'client') ? '✓' : '○'} Agent or brokerage confirms closed and satisfied{detail.closing.confirmations.find((c) => c.party === 'client')?.auto ? ' (automatic)' : ''}</li>
+            <li>{detail.closing.confirmations.some((c) => c.party === 'coordinator') ? '✓' : '○'} Coordinator confirms the file is complete</li>
+            <li>{detail.closing.confirmations.some((c) => c.party === 'client') ? '✓' : '○'} Agent or brokerage confirms the file is complete{detail.closing.confirmations.find((c) => c.party === 'client')?.auto ? ' (automatic)' : ''}</li>
             <li>○ Coordinator is paid and the fee is invoiced</li>
           </ol>
           {canConfirm ? (
